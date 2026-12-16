@@ -1,0 +1,533 @@
+{
+  "majors": [
+    {
+      "code": "7140201",
+      "name": "Giáo dục Mầm non"
+    },
+    {
+      "code": "7140202",
+      "name": "Giáo dục Tiểu học"
+    },
+    {
+      "code": "7140205",
+      "name": "Giáo dục Chính trị"
+    },
+    {
+      "code": "7140206",
+      "name": "Giáo dục Thể chất"
+    },
+    {
+      "code": "7140208",
+      "name": "Giáo dục Quốc phòng - An ninh"
+    },
+    {
+      "code": "7140209",
+      "name": "Sư phạm Toán học"
+    },
+    {
+      "code": "7140209TN",
+      "name": "Sư phạm Toán học (Chương trình tài năng)"
+    },
+    {
+      "code": "7140210",
+      "name": "Sư phạm Tin học"
+    },
+    {
+      "code": "7140211",
+      "name": "Sư phạm Vật lí"
+    },
+    {
+      "code": "7140212",
+      "name": "Sư phạm Hóa học"
+    },
+    {
+      "code": "7140213",
+      "name": "Sư phạm Sinh học"
+    },
+    {
+      "code": "7140217",
+      "name": "Sư phạm Ngữ văn"
+    },
+    {
+      "code": "7140218",
+      "name": "Sư phạm Lịch sử"
+    },
+    {
+      "code": "7140219",
+      "name": "Sư phạm Địa lí"
+    },
+    {
+      "code": "7140231",
+      "name": "Sư phạm Tiếng Anh"
+    },
+    {
+      "code": "7140231TN",
+      "name": "Sư phạm Tiếng Anh (Chương trình tài năng)"
+    },
+    {
+      "code": "7140247",
+      "name": "Sư phạm Khoa học tự nhiên"
+    },
+    {
+      "code": "7140249",
+      "name": "Sư phạm Lịch sử - Địa lí"
+    }
+  ],
+  "hostSchools": [
+    {
+      "code": "NA100",
+      "name": "Trường PTDT nội trú THPT tỉnh Nghệ An",
+      "address": "Số 98, đường Mai Hắc Đế, phường Vinh Phú, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA101",
+      "name": "Trường PTDT nội trú THPT số 2 Nghệ An",
+      "address": "Khối Hòa Hợp, phường Vinh Phú, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA102",
+      "name": "Trường PT năng khiếu TDTT Nghệ An",
+      "address": "Số 98 đường Đội Cung, phường Thành Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA104",
+      "name": "Trường THPT 1-5",
+      "address": "Số 83 đường Ba Tơ, xóm Tân Hòa, xã Nghĩa Đàn, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA106",
+      "name": "Trường THPT Anh Sơn 1",
+      "address": "Thôn Thạch Sơn 2, xã Anh Sơn, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA108",
+      "name": "Trường THPT Anh Sơn 2",
+      "address": "Thôn Lĩnh Sơn 1, xã Yên Xuân, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA110",
+      "name": "Trường THPT Anh Sơn 3",
+      "address": "Thôn Đỉnh Thắng, xã Nhân Hòa, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA114",
+      "name": "Trường THPT Bắc Yên Thành",
+      "address": "Xóm Làng Danh, xã Giai Lạc, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA116",
+      "name": "Trường THPT Cát Ngạn",
+      "address": "Xóm Liên Thành, xã Tam Đồng, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA117",
+      "name": "Trường THPT Chuyên - Đại học Vinh",
+      "address": "182 Lê Duẩn, phường Trường Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA118",
+      "name": "Trường THPT Chuyên Phan Bội Châu",
+      "address": "119 Đường Lê Hồng Phong, phường Trường Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA120",
+      "name": "Trường THPT Cờ Đỏ",
+      "address": "Xóm Hồng Thọ, xã Nghĩa Mai, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA122",
+      "name": "Trường THPT Con Cuông",
+      "address": "Khối 5, xã Con Cuông, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA123",
+      "name": "Trường THPT Cửa Lò",
+      "address": "Khối Nghi Hương, phường Cửa Lò, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA124",
+      "name": "Trường THPT Cửa Lò 2",
+      "address": "Khối Nghi Thu 1, phường Cửa Lò, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA125",
+      "name": "Trường THPT Đặng Thai Mai",
+      "address": "Thôn Giang Nam, xã Bích Hào, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA127",
+      "name": "Trường THPT Đặng Thúc Hứa",
+      "address": "Thôn Minh Đức, xã Kim Bảng, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA128",
+      "name": "Trường THPT Diễn Châu 2",
+      "address": "Xóm khối Bắc, xã Đức Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA129",
+      "name": "Trường THPT Diễn Châu 3",
+      "address": "Xóm 2, xã Minh Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA130",
+      "name": "Trường THPT Diễn Châu 4",
+      "address": "Xóm Mỹ Thượng, xã Hải Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA131",
+      "name": "Trường THPT Diễn Châu 5",
+      "address": "Xóm Văn Lâm, xã Tân Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA132",
+      "name": "Trường THPT Đô Lương 1",
+      "address": "Xóm 3 Đà Sơn, xã Đô Lương, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA134",
+      "name": "Trường THPT Đô Lương 2",
+      "address": "Xóm 2, xã Bạch Ngọc, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA135",
+      "name": "Trường THPT Đô Lương 3",
+      "address": "Xóm Quang Sơn 1, xã Văn Hiến, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA136",
+      "name": "Trường THPT Đô Lương 4",
+      "address": "Xóm Long Thọ, xã Bạch Hà, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA137",
+      "name": "Trường THPT Đông Hiếu",
+      "address": "Xóm 8, xã Đông Hiếu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA138",
+      "name": "Trường THPT Hà Huy Tập",
+      "address": "Số 8, đường Phan Bội Châu, phường Thành Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA139",
+      "name": "Trường THPT Hoàng Mai",
+      "address": "Khối An Thịnh, phường Hoàng Mai, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA141",
+      "name": "Trường THPT Hoàng Mai 2",
+      "address": "Khối 5, phường Quỳnh Mai, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA142",
+      "name": "Trường THPT Huỳnh Thúc Kháng",
+      "address": "Số 62, Đường Lê Hồng Phong, phường Thành Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA143",
+      "name": "Trường THPT Kim Liên",
+      "address": "Xóm Liên Sơn, xã Kim Liên, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA144",
+      "name": "Trường THPT Kỳ Sơn",
+      "address": "Xóm 4, xã Mường Xén, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA145",
+      "name": "Trường THPT Lê Hồng Phong",
+      "address": "Xóm Hồng Hà, xã Hưng Nguyên Nam, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA146",
+      "name": "Trường THPT Lê Lợi",
+      "address": "Xóm Tân Thái, Tân Phú, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA147",
+      "name": "Trường THPT Lê Viết Thuật",
+      "address": "Số 147, đường Phong Định Cảng, phường Trường Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA148",
+      "name": "Trường THPT Mường Quạ",
+      "address": "Bản Khe Ló, xã Môn Sơn, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA151",
+      "name": "Trường THPT Nam Đàn 1",
+      "address": "Khối Trường Sơn, xã Vạn An, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA152",
+      "name": "Trường THPT Nam Đàn 2",
+      "address": "Xóm Tân Hoa, xã Thiên Nhẫn, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA153",
+      "name": "Trường THPT Nam Yên Thành",
+      "address": "Xóm 6, xã Hợp Minh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA154",
+      "name": "Trường THPT Nghi Lộc 2",
+      "address": "Xóm 6, xã Phúc Lộc, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA155",
+      "name": "Trường THPT Nghi Lộc 3",
+      "address": "Xóm Tân Nghĩa, phường Vinh Lộc, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA156",
+      "name": "Trường THPT Nghi Lộc 4",
+      "address": "Xóm 2, Trung Lộc, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA158",
+      "name": "Trường THPT Nghi Lộc 5",
+      "address": "Xóm 9, xã Phúc Lộc, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA159",
+      "name": "Trường THPT Nguyễn Cảnh Chân",
+      "address": "Thôn 4a, xã Đại Đồng, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA160",
+      "name": "Trường THPT Nguyễn Đức Mậu",
+      "address": "Thôn 13, xã Quỳnh Phú, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA161",
+      "name": "Trường THPT Nguyễn Duy Trinh",
+      "address": "Ngõ 528, đường Nguyễn Duy Trinh, xóm Quán Hành 4, xã Nghi Lộc, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA163",
+      "name": "Trường THPT Nguyễn Sỹ Sách",
+      "address": "Xóm Dương Tâm, xã Xuân Lâm, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA164",
+      "name": "Trường THPT Nguyễn Trường Tộ",
+      "address": "Xóm Bùi Hạ, xã Yên Trung, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA165",
+      "name": "Trường THPT Nguyễn Xuân Ôn",
+      "address": "Xóm 8, Diễn Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA166",
+      "name": "Trường THPT Phạm Hồng Thái",
+      "address": "Xóm 5, xã Lam Thành, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA167",
+      "name": "Trường THPT Phan Đăng Lưu",
+      "address": "Xóm Trung Dinh, xã Yên Thành, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA168",
+      "name": "Trường THPT Phan Thúc Trực",
+      "address": "Xóm 1, xã Vân Tụ, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA169",
+      "name": "Trường THPT Quế Phong",
+      "address": "Xóm Bắc Sơn, xã Quế Phong, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA170",
+      "name": "Trường THPT Quỳ Châu",
+      "address": "Thôn 4, xã Quỳ Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA172",
+      "name": "Trường THPT Quỳ Hợp",
+      "address": "Khối 11, xã Quỳ Hợp, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA173",
+      "name": "Trường THPT Quỳ Hợp 2",
+      "address": "Xóm Tân Mỹ, xã Tam Hợp, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA174",
+      "name": "Trường THPT Quỳ Hợp 3",
+      "address": "Xóm Quang Minh, xã Quỳ Hợp, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA175",
+      "name": "Trường THPT Quỳnh Lưu 1",
+      "address": "Thôn 4 Quỳnh Hồng, xã Quỳnh Lưu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA176",
+      "name": "Trường THPT Quỳnh Lưu 2",
+      "address": "Thôn 8, xã Quỳnh Văn, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA177",
+      "name": "Trường THPT Quỳnh Lưu 3",
+      "address": "Thôn Phú Thịnh, xã Quỳnh Anh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA179",
+      "name": "Trường THPT Quỳnh Lưu 4",
+      "address": "Thôn Tuần A, xã Quỳnh Tam, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA181",
+      "name": "Trường THPT Tân Kỳ",
+      "address": "Khối 6, xã Tân Kỳ, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA183",
+      "name": "Trường THPT Tân Kỳ 3",
+      "address": "Xóm Thị Tứ, xã Tân An, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA185",
+      "name": "Trường THPT Tây Hiếu",
+      "address": "Khối Tân An, phường Tây Hiếu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA186",
+      "name": "Trường THPT Thái Hoà",
+      "address": "Đường Võ Nguyên Hiến, khối Sơn Tiến, phường Thái Hoà, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA187",
+      "name": "Trường THPT Thái Lão",
+      "address": "Xóm Kỳ Đoài, xã Hưng Nguyên, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA188",
+      "name": "Trường THPT Thanh Chương 1",
+      "address": "Thôn 2A, xã Đại Đồng, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA190",
+      "name": "Trường THPT Thanh Chương 3",
+      "address": "Xóm Liên Chung, xã Cát Ngạn, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA191",
+      "name": "Trường THPT Tương Dương 1",
+      "address": "Xóm Hoà Nam, xã Tương Dương, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA192",
+      "name": "Trường THPT Tương Dương 2",
+      "address": "Bản Bãi Xa, xã Tam Quang, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA193",
+      "name": "Trường THPT Yên Thành 2",
+      "address": "Xóm 2, xã Quan Thành, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA195",
+      "name": "Trường THPT Yên Thành 3",
+      "address": "Xóm Quang Long, xã Quang Đồng, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA196",
+      "name": "Trường Thực hành Sư phạm - Đại học Vinh",
+      "address": "Phường Trường Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA301",
+      "name": "Trường PT CLC Phượng Hoàng",
+      "address": "Phường Trường Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA302",
+      "name": "Trường PT Hermann Gmeiner Vinh",
+      "address": "Phường Trường Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA303",
+      "name": "Trường THPT Cù Chính Lan",
+      "address": "Xã Quỳnh Lưu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA304",
+      "name": "Trường THPT Đinh Bạt Tụy",
+      "address": "Xóm 7 Làng Nam, xã Hưng Nguyên Nam, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA305",
+      "name": "Trường THPT Duy Tân",
+      "address": "Xóm Tân Sơn 6, xã Văn Hiến, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA306",
+      "name": "Trường THPT Lê Doãn Nhã",
+      "address": "Xóm Trần Phú, xã Yên Thành, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA307",
+      "name": "Trường THPT Lý Tự Trọng",
+      "address": "Thôn 5, Cầu Giát, xã Quỳnh Lưu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA308",
+      "name": "Trường THPT Mai Hắc Đế",
+      "address": "Xóm Yên Quả, xã Kim Liên, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA309",
+      "name": "Trường THPT Ngô Trí Hoà",
+      "address": "Khối 3, xã Diễn Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA310",
+      "name": "Trường THPT Nguyễn Du",
+      "address": "Xóm Yên Phú, xã Hùng Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA311",
+      "name": "Trường THPT Nguyễn Huệ",
+      "address": "247B Lê Duẩn, phường Trường Vinh, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA312",
+      "name": "Trường THPT Nguyễn Thức Tự",
+      "address": "Xóm Quán Hành 1, xã Nghi Lộc, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA313",
+      "name": "Trường THPT Nguyễn Trãi",
+      "address": "Số 9, đường Mai Hắc Đế, phường Vinh Hưng, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA314",
+      "name": "Trường THPT Nguyễn Trường Tộ - Vinh",
+      "address": "Số 56, đường Phan Thái Ất, khối Yên Toàn, phường Vinh Phú, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA315",
+      "name": "Trường THPT Nguyễn Văn Tố",
+      "address": "Xóm Nha, Nghi, xã Đức Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA316",
+      "name": "Trường THPT Quang Trung",
+      "address": "Thôn 7, xã Đức Châu, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA317",
+      "name": "Trường THPT Sào Nam",
+      "address": "Xóm Sào Nam, xã Vạn An, tỉnh Nghệ An"
+    },
+    {
+      "code": "NA319",
+      "name": "Trường THPT Trần Đình Phong",
+      "address": "Xóm 5, xã Đông Thành, tỉnh Nghệ An"
+    }
+  ]
+}

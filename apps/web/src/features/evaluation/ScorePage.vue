@@ -1,0 +1,113 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { api } from '@/api/client';
+import type { EvaluationForm } from '@/api/types';
+import BaseButton from '@/components/BaseButton.vue';
+import BasePanel from '@/components/BasePanel.vue';
+import FormField from '@/components/FormField.vue';
+import LoadState from '@/components/LoadState.vue';
+import NoticeBox from '@/components/NoticeBox.vue';
+import StatusPill from '@/components/StatusPill.vue';
+import { ask } from '@/composables/confirm';
+import { useDetailTitle } from '@/composables/pageTitle';
+import { useAction } from '@/composables/useAction';
+import { useApiQuery } from '@/composables/useApiQuery';
+import { formatDateTime, formatNumber, formatScore } from '@/lib/format';
+import { t } from '@/lib/i18n';
+import { sideScore } from '@/lib/score';
+import { useSessionStore } from '@/stores/session';
+import ProposalPanel from './ProposalPanel.vue';
+
+const session = useSessionStore();
+const route = useRoute();
+const router = useRouter();
+const id = route.params.id as string;
+const { data: form, error } = useApiQuery<EvaluationForm>(`/enrollments/${id}/evaluation`);
+useDetailTitle(() => (form.value ? t('Phiếu đánh giá: {name}', { name: form.value.fullName }) : undefined));
+
+// Filled once. A background refetch must not overwrite scores that are being typed.
+const draft = ref<{ scores: Record<string, number | ''>; comment: string }>();
+watch(form, (value) => {
+  if (!value || draft.value) return;
+  draft.value = { scores: Object.fromEntries(value.criteria.map((c) => [c.id, c.score ?? ''])), comment: value.comment ?? '' };
+}, { immediate: true });
+
+const total = computed(() => {
+  const scores = form.value?.criteria.map((c) => draft.value?.scores[c.id]) ?? [];
+  return scores.length > 0 && scores.every((score) => typeof score === 'number')
+    ? sideScore(scores as number[], form.value!.criteria.map((c) => c.maxScore))
+    : null;
+});
+const save = useAction(() => api.put(`/enrollments/${id}/evaluation`, draft.value), { success: 'Đã lưu phiếu nháp.' });
+const submit = () =>
+  ask({
+    title: t('Nộp phiếu đánh giá'),
+    message: t('Nộp phiếu của {name} với điểm {score}? Sau khi nộp, chỉ cán bộ quản lý mới mở lại được.', { name: form.value!.fullName, score: formatScore(total.value) }),
+    confirmLabel: t('Nộp phiếu'),
+    success: 'Đã nộp phiếu đánh giá.',
+    run: async () => {
+      await api.post(`/enrollments/${id}/evaluation/submit`, draft.value);
+      await router.push({ name: 'evaluation' });
+    },
+  });
+</script>
+
+<template>
+  <LoadState v-if="!form || !draft" :error="error" />
+  <BasePanel v-else :title="`${form.studentCode} – ${form.fullName}`" :description="form.groupName ?? undefined">
+    <template #actions>
+      <StatusPill kind="evaluation" :value="form.status" />
+      <RouterLink :to="{ name: 'students-detail', params: { id } }" class="link text-sm">{{ t('Xem hồ sơ kiến tập') }}</RouterLink>
+    </template>
+    <NoticeBox v-if="form.missingEvidence.length">{{ t('Minh chứng bắt buộc chưa được xác nhận: {list}.', { list: form.missingEvidence.join(', ') }) }}</NoticeBox>
+    <p v-if="form.criteria.length === 0" class="py-8 text-center text-base text-muted">{{ t('Kế hoạch này không dùng điểm của phía bạn.') }}</p>
+    <form v-else @submit.prevent="submit">
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr class="bg-head text-left text-xs font-[750] tracking-[0.4px] text-muted uppercase">
+              <th scope="col" class="px-[11px] py-[13px]">{{ t('Tiêu chí') }}</th>
+              <th scope="col" class="px-[11px] py-[13px] text-right whitespace-nowrap">{{ t('Tối đa') }}</th>
+              <th scope="col" class="w-36 px-[11px] py-[13px] pr-6 text-right">{{ t('Điểm') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="criterion in form.criteria" :key="criterion.id" class="border-b border-row">
+              <td class="px-[11px] py-3 text-base leading-normal">{{ criterion.name }}</td>
+              <td class="px-[11px] py-3 text-right text-base tabular-nums">{{ formatNumber(criterion.maxScore) }}</td>
+              <td class="px-[11px] py-3">
+                <input
+                  v-model.number="draft.scores[criterion.id]"
+                  class="input text-right tabular-nums"
+                  type="number"
+                  min="0"
+                  :max="criterion.maxScore"
+                  step="0.01"
+                  required
+                  :disabled="!form.canEdit"
+                  :aria-label="t('Điểm {criterion}', { criterion: criterion.name })"
+                />
+              </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row" colspan="2" class="px-[11px] py-4 text-left text-base">{{ t('Điểm của phía bạn (quy về thang 10)') }}</th>
+              <td class="px-[11px] py-4 pr-6 text-right text-2xl font-bold tabular-nums">{{ formatScore(form.totalScore ?? total) }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <FormField label="Nhận xét chung" optional class="mt-3"><textarea v-model="draft.comment" class="input" maxlength="2000" :disabled="!form.canEdit" /></FormField>
+      <div v-if="form.canEdit" class="mt-4 flex flex-wrap justify-end gap-2">
+        <BaseButton variant="light" :pending="save.pending" @click="save.execute()">{{ t('Lưu nháp') }}</BaseButton>
+        <BaseButton type="submit">{{ t('Nộp phiếu') }}</BaseButton>
+      </div>
+      <p v-else-if="form.submittedAt" class="mt-3 text-sm text-muted">
+        {{ t('Đã nộp lúc {time}. Cần sửa, hãy đề nghị cán bộ quản lý mở lại phiếu.', { time: formatDateTime(form.submittedAt) }) }}
+      </p>
+    </form>
+  </BasePanel>
+  <ProposalPanel v-if="form && session.acts('LECTURER')" :enrollment-id="id" />
+</template>

@@ -1,0 +1,8 @@
+{
+  "name": "@edupractic/contract",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "types": "./index.ts",
+  "exports": { ".": { "types": "./index.ts" } }
+}

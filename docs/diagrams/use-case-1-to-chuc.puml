@@ -1,0 +1,62 @@
+@startuml
+!include theme.iuml
+left to right direction
+title Use Case 1: quản trị và tổ chức đợt kiến tập
+
+actor "Quản trị viên" as admin
+actor "Cán bộ quản lý\nkiến tập" as manager
+actor "Lãnh đạo đơn vị\nphụ trách" as leader
+actor "Người dùng\n(mọi vai trò)" as user
+
+rectangle "EduPractic" {
+  usecase "UC01 Đăng nhập,\nđổi mật khẩu" as UC01
+  usecase "UC23 Nhận\nthông báo" as UC23
+  usecase "UC02 Quản lý tài khoản\nvà vai trò" as UC02
+  usecase "UC03 Quản lý danh mục\ndùng chung" as UC03
+  usecase "UC04 Tra cứu\nnhật ký hệ thống" as UC04
+
+  usecase "UC05 Quản lý hồ sơ sinh viên,\ngiảng viên, giáo viên cơ sở" as UC05
+  usecase "UC06 Quản lý\ncơ sở tiếp nhận" as UC06
+  usecase "UC07 Lập kế hoạch,\ntiêu chí và hạng mục hồ sơ" as UC07
+  usecase "UC09 Công bố,\nkết thúc kế hoạch" as UC09
+  usecase "UC10 Ghi nhận cơ sở\nxác nhận chỉ tiêu" as UC10
+  usecase "UC11 Ghi danh và\nxác nhận sinh viên" as UC11
+  usecase "UC12 Phân công\nđoàn, nhóm" as UC12
+  usecase "Kiểm tra chỉ tiêu\ncủa cơ sở" as QUOTA
+
+  usecase "UC08 Phê duyệt\nkế hoạch" as UC08
+  usecase "Trả lại kèm lý do" as RETURN
+  usecase "UC24 Hủy kế hoạch\nkèm lý do" as CANCEL
+  usecase "UC21 Xem báo cáo,\nthống kê" as UC21
+}
+
+user <|-- admin
+user <|-- manager
+user <|-- leader
+user --> UC01
+user --> UC23
+note bottom of user
+  Cả 6 vai trò đều
+  kế thừa tác nhân này
+end note
+
+admin --> UC02
+admin --> UC03
+admin --> UC04
+
+manager --> UC05
+manager --> UC06
+manager --> UC07
+manager --> UC09
+manager --> UC10
+manager --> UC11
+manager --> UC12
+manager --> UC21
+
+leader --> UC08
+leader --> CANCEL
+leader --> UC21
+
+UC12 ..> QUOTA : <<include>>
+RETURN ..> UC08 : <<extend>>
+@enduml

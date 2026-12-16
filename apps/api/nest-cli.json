@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "sourceRoot": "src",
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "assets": ["assets/**/*"],
+    "plugins": [{ "name": "@nestjs/swagger", "options": { "introspectComments": true, "esmCompatible": true } }]
+  }
+}

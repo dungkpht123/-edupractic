@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.local
+*.tsbuildinfo
+.env
+apps/api/storage/
+apps/api/src/generated/

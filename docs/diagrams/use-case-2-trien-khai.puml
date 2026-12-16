@@ -1,0 +1,48 @@
+@startuml
+!include theme.iuml
+left to right direction
+title Use Case 2: triển khai, theo dõi và đánh giá
+
+actor "Sinh viên" as student
+actor "Giảng viên\nhướng dẫn" as lecturer
+actor "Giáo viên/cán bộ\ntại cơ sở" as mentor
+actor "Cán bộ quản lý\nkiến tập" as manager
+actor "Người hướng dẫn\n(trừu tượng)" as supervisor
+
+rectangle "EduPractic" {
+  usecase "UC25 Xem kế hoạch, nhóm,\nlịch trong phạm vi của mình" as VIEW
+  usecase "UC13 Quản lý\nlịch hoạt động" as UC13
+  usecase "UC14 Xác nhận tham gia\nhoạt động (điểm danh)" as UC14
+  usecase "UC15 Nộp hồ sơ,\nminh chứng" as UC15
+  usecase "UC16 Duyệt hồ sơ,\nminh chứng" as UC16
+  usecase "Yêu cầu bổ sung" as REVISE
+  usecase "UC17 Gửi hướng dẫn,\nnhận xét" as UC17
+  usecase "UC18 Chấm\nphiếu đánh giá" as UC18
+  usecase "UC19 Tổng hợp và\ncông bố kết quả" as UC19
+  usecase "Mở lại phiếu hoặc\nkết quả kèm lý do" as REOPEN
+  usecase "UC20 Xem nhận xét\nvà kết quả của mình" as UC20
+  usecase "UC22 Soạn và gửi\nthông báo" as UC22
+}
+
+supervisor <|-- lecturer
+supervisor <|-- mentor
+
+student --> VIEW
+student --> UC15
+student --> UC20
+
+supervisor --> UC14
+supervisor --> UC16
+supervisor --> UC17
+supervisor --> UC18
+supervisor --> VIEW
+lecturer --> UC13
+lecturer --> UC22
+
+UC13 <-- manager
+UC19 <-- manager
+UC22 <-- manager
+
+REVISE ..> UC16 : <<extend>>
+REOPEN ..> UC19 : <<extend>>
+@enduml

@@ -1,0 +1,56 @@
+@startuml
+!include theme.iuml
+title Quy trình kiến tập, giai đoạn 2: triển khai, đánh giá và kết thúc
+
+|#F6F8F7|Sinh viên|
+|#FFFFFF|Giáo viên cơ sở|
+|#F6F8F7|Giảng viên hướng dẫn|
+|#FFFFFF|Cán bộ quản lý|
+
+|Giảng viên hướng dẫn|
+start
+:Lập lịch hoạt động của nhóm;
+|Sinh viên|
+:Tham gia hoạt động;
+|Giáo viên cơ sở|
+:Xác nhận tham gia,
+gửi nhận xét;
+
+|Sinh viên|
+repeat
+  :Nộp hồ sơ, minh chứng;
+  |Giảng viên hướng dẫn|
+  :Xem xét hồ sơ, minh chứng;
+  note right
+    Hạng mục do cơ sở phụ trách
+    thì giáo viên cơ sở duyệt
+  end note
+backward :Yêu cầu bổ sung;
+repeat while (Đạt yêu cầu?) is (Chưa) not (Đạt)
+:Xác nhận minh chứng,
+gửi nhận xét;
+
+fork
+  |Giáo viên cơ sở|
+  :Chấm và nộp phiếu
+  đánh giá tại cơ sở;
+fork again
+  |Giảng viên hướng dẫn|
+  :Chấm và nộp phiếu
+  đánh giá giảng viên;
+end fork
+
+|Cán bộ quản lý|
+:Tổng hợp điểm theo trọng số, xếp loại;
+note right
+  Chặn nếu thiếu phiếu của
+  bên có trọng số > 0
+end note
+:Công bố kết quả;
+|Sinh viên|
+:Xem nhận xét và kết quả;
+|Cán bộ quản lý|
+:Kết thúc kế hoạch,
+khóa dữ liệu của đợt;
+stop
+@enduml

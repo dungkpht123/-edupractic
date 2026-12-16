@@ -1,0 +1,198 @@
+@import 'tailwindcss';
+
+/* Windows too short for the full menu get a tighter one. */
+@custom-variant short (@media (max-height: 1080px));
+
+/* Design tokens taken from the prototype (index.html at the repository root). */
+@theme {
+  --color-brand: #16834f;
+  --color-brand-hover: #116b40;
+  --color-brand-ink: #116b40;
+  --color-brand-soft: #e8f4ec;
+  --color-brand-soft-hover: #d9ecdf;
+  --color-sidebar: #16834f;
+  --color-sidebar-active: #ffffff;
+  --color-sidebar-active-ink: #116b40;
+  --color-accent: #f07822;
+  --color-accent-soft: #fff0e4;
+  --color-accent-ink: #a94c0d;
+  --color-canvas: #f6f8f7;
+  --color-surface: #ffffff;
+  --color-hover: #f8fcf9;
+  --color-hover-line: #a9d2b8;
+  --color-ink: #26332d;
+  /* Darker than the prototype's #7b8982, which misses the WCAG AA contrast of 4.5. */
+  --color-muted: #66746c;
+  --color-line: #e5ebe7;
+  --color-row: #edf1ee;
+  --color-head: #f8faf8;
+  --color-field: #9aafa3;
+  --color-field-hover: #6f917f;
+  --color-field-ring: #16834f2e;
+  --color-track: #e8efea;
+  --color-neutral: #eef1ef;
+  --color-neutral-hover: #e3e8e4;
+  --color-neutral-ink: #5b685f;
+  --color-notice: #fff8ef;
+  --color-notice-line: #f5e2cc;
+  --color-notice-ink: #79684f;
+  --color-danger: #b3261e;
+  --color-danger-hover: #931a14;
+  --color-danger-ink: #b3261e;
+  --color-danger-soft: #fdeeed;
+  --color-welcome-from: #e6f4eb;
+  --color-welcome-to: #fff3e8;
+  --color-toast: #20392b;
+
+  --font-sans: Inter, 'Segoe UI', Arial, sans-serif;
+
+  /* Sizes carry no line height, like the prototype. */
+  --text-*: initial;
+  --text-2xs: 10px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 17px;
+  --text-2xl: 21px;
+  --text-3xl: 24px;
+  --text-4xl: 29px;
+
+  --radius-control: 10px;
+  --radius-panel: 17px;
+  --shadow-panel: 0 4px 14px #1c412a08;
+  --shadow-float: 0 8px 24px rgb(28 65 42 / 0.07);
+  --shadow-menu: 0 12px 32px rgb(28 65 42 / 0.16);
+
+  /* The prototype switches at max-width 700px and 1050px. */
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 701px;
+  --breakpoint-desktop: 1051px;
+}
+
+/* Dark theme: the same tokens with other values, so no component needs a dark variant. */
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-brand-hover: #1a9459;
+  --color-brand-ink: #86d8aa;
+  --color-brand-soft: #1d3a2b;
+  --color-brand-soft-hover: #254a37;
+  --color-sidebar: #10291c;
+  --color-sidebar-active: #1d5238;
+  --color-sidebar-active-ink: #ffffff;
+  --color-accent-soft: #3d2614;
+  --color-accent-ink: #f6ac74;
+  --color-canvas: #111815;
+  --color-surface: #19221e;
+  --color-hover: #202c26;
+  --color-hover-line: #40705a;
+  --color-ink: #e4ebe7;
+  --color-muted: #9caca3;
+  --color-line: #2d3a34;
+  --color-row: #27332d;
+  --color-head: #1f2a25;
+  --color-field: #5c7268;
+  --color-field-hover: #86a894;
+  --color-field-ring: #86d8aa33;
+  --color-track: #2d3a34;
+  --color-neutral: #2a3630;
+  --color-neutral-hover: #34423b;
+  --color-neutral-ink: #bac7bf;
+  --color-notice: #2a2217;
+  --color-notice-line: #4a3a24;
+  --color-notice-ink: #dfcba9;
+  --color-danger-ink: #ff9f96;
+  --color-danger-soft: #3b1f1d;
+  --color-welcome-from: #1a3428;
+  --color-welcome-to: #33281c;
+  --color-toast: #2d5540;
+  --shadow-panel: none;
+  --shadow-float: 0 8px 24px rgb(0 0 0 / 0.4);
+  --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.5);
+}
+
+[data-theme='dark'] select.input {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23bac7bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 7.5 10 12.5 15 7.5'/></svg>");
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html {
+    line-height: normal;
+  }
+  body {
+    @apply bg-canvas font-sans text-md text-ink;
+  }
+  button,
+  select,
+  summary,
+  input[type='checkbox'],
+  input[type='radio'] {
+    @apply cursor-pointer;
+  }
+  button:disabled {
+    @apply cursor-not-allowed opacity-55;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* One control for every screen: tall enough to read Vietnamese, with a clear edge and a calm focus ring. */
+  .input {
+    @apply block w-full min-w-0 rounded-xl border border-field bg-surface px-3.5 py-2.5 text-[15px] leading-normal text-ink transition-[border-color,box-shadow] duration-150 placeholder:text-muted;
+    min-height: 44px;
+  }
+  .input:hover:not(:disabled):not(:focus) {
+    border-color: var(--color-field-hover);
+  }
+  .input:focus {
+    border-color: var(--color-brand);
+    outline: none;
+    box-shadow: 0 0 0 3px var(--color-field-ring);
+  }
+  .input:user-invalid {
+    border-color: var(--color-danger);
+  }
+  .input:disabled {
+    @apply cursor-not-allowed border-line bg-canvas text-muted;
+  }
+  .input-sm {
+    min-height: 36px;
+    padding-block: 6px;
+    font-size: 13px;
+    border-radius: 10px;
+  }
+  .input[type='date']::-webkit-calendar-picker-indicator,
+  .input[type='datetime-local']::-webkit-calendar-picker-indicator,
+  .input[type='month']::-webkit-calendar-picker-indicator,
+  .input[type='time']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
+  select.input {
+    appearance: none;
+    padding-right: 2.4rem;
+    background-repeat: no-repeat;
+    background-position: right 0.8rem center;
+    background-size: 1rem;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235b685f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M5 7.5 10 12.5 15 7.5'/></svg>");
+  }
+  textarea.input {
+    @apply min-h-28 resize-y leading-relaxed;
+  }
+  .toolbar .input {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  .check {
+    @apply size-[18px] shrink-0 rounded-sm accent-brand;
+  }
+  .link {
+    @apply cursor-pointer text-left font-bold text-brand-ink underline-offset-3 hover:underline;
+  }
+}

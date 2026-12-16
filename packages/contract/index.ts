@@ -1,0 +1,537 @@
+// Response shapes of the API described in docs/06-api-endpoints.md.
+
+export type Role = 'ADMIN' | 'MANAGER' | 'LEADER' | 'LECTURER' | 'MENTOR' | 'STUDENT' | 'SUPER_ADMIN';
+export type SupervisorKind = 'LECTURER' | 'MENTOR';
+export type UserStatus = 'PENDING' | 'ACTIVE' | 'LOCKED';
+export type Gender = 'MALE' | 'FEMALE' | 'OTHER';
+export type PlanStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'PUBLISHED' | 'CLOSED' | 'CANCELLED';
+export type ReceptionStatus = 'PENDING' | 'CONFIRMED' | 'DECLINED';
+export type EnrollmentStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'NOT_COMPLETED' | 'WITHDRAWN';
+/** Stored status plus the time-dependent states derived on read. */
+export type EnrollmentDisplay = EnrollmentStatus | 'ONGOING';
+export type ActivityStatus = 'PLANNED' | 'COMPLETED' | 'CANCELLED';
+export type ActivityDisplay = 'UPCOMING' | 'ONGOING' | 'OVERDUE' | 'COMPLETED' | 'CANCELLED';
+export type AttendanceStatus = 'PRESENT' | 'EXCUSED' | 'ABSENT';
+export type SubmissionStatus = 'SUBMITTED' | 'NEEDS_REVISION' | 'CONFIRMED' | 'RECALLED';
+export type EvidenceStatus = 'NOT_SUBMITTED' | 'SUBMITTED' | 'NEEDS_REVISION' | 'CONFIRMED';
+export type FeedbackStatus = 'DRAFT' | 'SENT';
+export type EvaluationStatus = 'DRAFT' | 'SUBMITTED';
+export type EvaluationDisplay = 'NOT_STARTED' | EvaluationStatus;
+export type ResultStatus = 'AGGREGATED' | 'PUBLISHED';
+export type NotificationStatus = 'DRAFT' | 'SENT';
+export type JournalStatus = 'DRAFT' | 'SUBMITTED' | 'NEEDS_REVISION' | 'CONFIRMED';
+export type DocumentCategory = 'EVALUATION_FORM' | 'JOURNAL_FORM' | 'REPORT_FORM' | 'OTHER_FORM' | 'GUIDE';
+export type DirectiveKind = 'GUIDANCE' | 'ADJUSTMENT';
+/** 3 is the summer term. */
+export type Semester = 1 | 2 | 3;
+
+export interface Items<T> { data: T[] }
+export interface Paged<T> extends Items<T> { meta: { page: number; pageSize: number; total: number } }
+export interface Ref { id: string; name: string }
+
+export interface Me {
+  id: string;
+  username: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  roles: Role[];
+  mustChangePassword: boolean;
+}
+export interface Session { accessToken: string; user: Me }
+/** The signed-in person's own record. Fields that do not belong to their role are null. */
+export interface Profile {
+  username: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  roles: Role[];
+  lecturerCode: string | null;
+  academicTitle: string | null;
+  position: string | null;
+  hostSchoolName: string | null;
+  studentCode: string | null;
+  className: string | null;
+  cohort: string | null;
+  majorName: string | null;
+}
+export interface PermissionInfo { code: string; group: string; label: string }
+export interface PermissionMatrix { roles: Role[]; permissions: PermissionInfo[]; grants: { role: Role; code: string }[] }
+
+export interface UserRow {
+  id: string;
+  code: string;
+  username: string;
+  fullName: string;
+  email: string | null;
+  phone: string | null;
+  roles: Role[];
+  status: UserStatus;
+  lastLoginAt: string | null;
+}
+export interface AuditRow {
+  id: number;
+  at: string;
+  actor: string;
+  actorRole: Role | null;
+  action: string;
+  entityType: string;
+  label: string;
+  reason: string | null;
+}
+
+export interface AcademicYear { id: string; name: string; startDate: string; endDate: string }
+export interface Major { id: string; code: string; name: string; faculty: string | null; isActive: boolean }
+export interface StudentClass { id: string; code: string; name: string; majorId: string; majorName: string; cohort: string | null; isActive: boolean }
+
+export interface StudentRow {
+  id: string;
+  studentCode: string;
+  fullName: string;
+  classId: string;
+  className: string;
+  cohort: string | null;
+  majorName: string;
+  facultyName: string | null;
+  email: string | null;
+  phone: string | null;
+  dateOfBirth: string | null;
+  gender: Gender | null;
+  accountStatus: UserStatus;
+}
+export interface StudentDetail extends StudentRow { enrollments: EnrollmentRow[] }
+export interface LecturerRow {
+  id: string;
+  lecturerCode: string;
+  academicTitle: string | null;
+  fullName: string;
+  displayName: string;
+  email: string | null;
+  phone: string | null;
+  groupCount: number;
+  accountStatus: UserStatus;
+}
+export interface MentorRow {
+  id: string;
+  fullName: string;
+  position: string | null;
+  hostSchoolId: string;
+  hostSchoolName: string;
+  email: string | null;
+  phone: string | null;
+  accountStatus: UserStatus;
+}
+
+export interface HostSchoolRow {
+  id: string;
+  code: string;
+  name: string;
+  address: string;
+  contactName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  receptionConditions: string | null;
+  isActive: boolean;
+  planCount: number;
+}
+export interface HostSchoolDetail extends HostSchoolRow {
+  history: { planId: string; planCode: string; planName: string; quota: number; placed: number; status: ReceptionStatus }[];
+  mentors: MentorRow[];
+}
+
+export interface PlanRow {
+  id: string;
+  code: string;
+  name: string;
+  academicYearId: string;
+  academicYear: string;
+  semester: Semester | null;
+  startDate: string;
+  endDate: string;
+  status: PlanStatus;
+}
+export interface PlanDetail extends PlanRow {
+  objectives: string | null;
+  content: string | null;
+  submittedBy: Ref | null;
+  approvedBy: Ref | null;
+}
+export interface PlanHistoryRow { id: string; fromStatus: PlanStatus | null; toStatus: PlanStatus; actor: string; comment: string | null; at: string }
+export interface Criterion { id: string; evaluatorKind: SupervisorKind; name: string; maxScore: number }
+export interface GradeLevel { id: string; label: string; minScore: number; isPassing: boolean }
+export interface EvaluationConfig {
+  lecturerWeight: number | null;
+  mentorWeight: number | null;
+  criteria: Criterion[];
+  gradeLevels: GradeLevel[];
+}
+export interface Requirement {
+  id: string;
+  title: string;
+  description: string | null;
+  dueAt: string;
+  isMandatory: boolean;
+  reviewerKind: SupervisorKind;
+}
+/** Blocking items stop the next step; warnings do not. */
+export interface Readiness { blocking: string[]; warnings: string[] }
+
+export interface PlanSchoolRow {
+  hostSchoolId: string;
+  code: string;
+  name: string;
+  address: string;
+  quota: number;
+  placed: number;
+  remaining: number;
+  status: ReceptionStatus;
+  note: string | null;
+}
+
+export interface EnrollmentRow {
+  id: string;
+  planId: string;
+  planName: string;
+  studentId: string;
+  studentCode: string;
+  fullName: string;
+  className: string;
+  cohort: string | null;
+  majorName: string;
+  groupId: string | null;
+  groupName: string | null;
+  hostSchoolName: string | null;
+  status: EnrollmentStatus;
+  display: EnrollmentDisplay;
+}
+export interface EnrollmentDetail extends EnrollmentRow {
+  phone: string | null;
+  email: string | null;
+  dateOfBirth: string | null;
+  lecturerName: string | null;
+  mentorName: string | null;
+  withdrawalReason: string | null;
+  attendance: { activityId: string; code: string; title: string; startAt: string; display: ActivityDisplay; status: AttendanceStatus | null }[];
+}
+
+export interface GroupRow {
+  id: string;
+  planId: string;
+  name: string;
+  delegationId: string;
+  delegationCode: string;
+  hostSchoolId: string;
+  hostSchoolName: string;
+  studentCount: number;
+  lecturerId: string | null;
+  lecturerName: string | null;
+  mentorId: string | null;
+  mentorName: string | null;
+}
+export interface GroupDetail extends GroupRow {
+  members: { enrollmentId: string; studentCode: string; fullName: string; className: string; phone: string | null; display: EnrollmentDisplay }[];
+}
+export interface DelegationRow {
+  id: string;
+  code: string;
+  hostSchoolId: string;
+  hostSchoolName: string;
+  quota: number;
+  placed: number;
+  groups: GroupRow[];
+}
+
+export interface ActivityRow {
+  id: string;
+  code: string;
+  planId: string;
+  groupId: string;
+  groupName: string;
+  title: string;
+  description: string | null;
+  location: string | null;
+  startAt: string;
+  endAt: string;
+  status: ActivityStatus;
+  display: ActivityDisplay;
+  cancelReason: string | null;
+  attendanceDone: number;
+  attendanceTotal: number;
+  /** The signed-in student's own part in this activity. Null for everyone else. */
+  mine: { status: AttendanceStatus | null; checkedInAt: string | null; canCheckIn: boolean } | null;
+}
+export interface AttendanceRow {
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  status: AttendanceStatus | null;
+  note: string | null;
+  /** When the student said "I am here". It is a hint for the supervisor, not a mark. */
+  checkedInAt: string | null;
+}
+
+export interface JournalRow {
+  id: string;
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  groupName: string | null;
+  day: string;
+  content: string;
+  reflection: string | null;
+  status: JournalStatus;
+  submittedAt: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewComment: string | null;
+  checkedBy: string | null;
+  checkedAt: string | null;
+  checkedComment: string | null;
+  /** The student may still change and hand in this entry. */
+  canEdit: boolean;
+  canConfirm: boolean;
+  canReturn: boolean;
+  canCheck: boolean;
+}
+
+export interface DocumentRow {
+  id: string;
+  category: DocumentCategory;
+  title: string;
+  description: string | null;
+  groupId: string | null;
+  groupName: string | null;
+  requirementTitle: string | null;
+  originalName: string;
+  sizeBytes: number;
+  uploadedBy: string;
+  uploadedAt: string;
+  canRemove: boolean;
+}
+
+/** STUDENT: the student, both supervisors and the office. GROUP: without the students. */
+export type ThreadKind = 'STUDENT' | 'GROUP';
+export interface ThreadRow {
+  id: string;
+  kind: ThreadKind;
+  title: string;
+  subtitle: string;
+  lastMessage: string | null;
+  lastAt: string | null;
+  unread: number;
+}
+export interface MessageRow { id: string; authorName: string; authorRole: Role; content: string; at: string; isMine: boolean }
+export interface Thread { id: string; kind: ThreadKind; title: string; canWrite: boolean; data: MessageRow[] }
+
+export interface DirectiveRow {
+  id: string;
+  kind: DirectiveKind;
+  content: string;
+  author: string;
+  at: string;
+  answer: string | null;
+  answeredBy: string | null;
+  answeredAt: string | null;
+}
+
+export interface EvidenceRow {
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  groupName: string | null;
+  requirementId: string;
+  requirementTitle: string;
+  isMandatory: boolean;
+  reviewerKind: SupervisorKind;
+  dueAt: string;
+  status: EvidenceStatus;
+  submissionId: string | null;
+  submittedAt: string | null;
+  isLate: boolean;
+  canReview: boolean;
+}
+export interface SubmissionFile { id: string; originalName: string; sizeBytes: number; mimeType: string }
+export interface Submission {
+  id: string;
+  requirementId: string;
+  attemptNo: number;
+  status: SubmissionStatus;
+  note: string | null;
+  submittedAt: string;
+  isLate: boolean;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  reviewComment: string | null;
+  files: SubmissionFile[];
+}
+export interface EvidenceItem extends Requirement {
+  current: EvidenceStatus;
+  canSubmit: boolean;
+  canReview: boolean;
+  /** Why this student cannot hand the item in. Empty when they can, or when the reader is not the student. */
+  blockedReason: string | null;
+  /** The forms this item has to follow. */
+  templates: { id: string; title: string; originalName: string }[];
+  attempts: Submission[];
+}
+
+export interface FeedbackRow {
+  id: string;
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  groupName: string | null;
+  activityId: string | null;
+  activityTitle: string | null;
+  authorId: string;
+  authorName: string;
+  authorKind: SupervisorKind;
+  content: string;
+  status: FeedbackStatus;
+  updatedAt: string;
+}
+
+export interface EvaluationRow {
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  groupName: string | null;
+  status: EvaluationDisplay;
+  totalScore: number | null;
+}
+export interface EvaluationForm {
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  groupName: string | null;
+  evaluatorKind: SupervisorKind;
+  status: EvaluationDisplay;
+  criteria: (Criterion & { score: number | null })[];
+  totalScore: number | null;
+  comment: string | null;
+  submittedAt: string | null;
+  canEdit: boolean;
+  missingEvidence: string[];
+}
+export interface ResultRow {
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  groupName: string | null;
+  lecturerForm: { id: string | null; status: EvaluationDisplay; score: number | null };
+  mentorForm: { id: string | null; status: EvaluationDisplay; score: number | null };
+  finalScore: number | null;
+  gradeLabel: string | null;
+  /** The grade the lecturer proposed. */
+  proposedGrade: string | null;
+  status: ResultStatus | 'NONE';
+}
+export interface ProposalSide { status: EvaluationDisplay; score: number | null; comment: string | null }
+/** Both forms of one student side by side, and the grade the lecturer proposes from them. */
+export interface ProposalForm {
+  lecturer: ProposalSide;
+  /** The score and comment stay hidden from the lecturer until their own form is in. */
+  mentor: ProposalSide;
+  lecturerWeight: number;
+  mentorWeight: number;
+  finalScore: number | null;
+  /** The grade that the final score reaches. */
+  suggestedGradeId: string | null;
+  gradeLevels: { id: string; label: string }[];
+  proposal: { gradeLevelId: string; gradeLabel: string; note: string; by: string; at: string } | null;
+  canPropose: boolean;
+}
+export interface Result {
+  lecturerScore: number | null;
+  mentorScore: number | null;
+  lecturerWeight: number;
+  mentorWeight: number;
+  finalScore: number;
+  gradeLabel: string;
+  isPassing: boolean;
+  outcome: EnrollmentStatus;
+  missingEvidence: string[];
+  status: ResultStatus;
+  publishedAt: string | null;
+}
+
+export interface InboxRow { id: string; code: string; title: string; content: string; sender: string; sentAt: string; readAt: string | null }
+export interface NotificationRow {
+  id: string;
+  code: string;
+  title: string;
+  content: string;
+  targetRole: Role | null;
+  targetPlanId: string | null;
+  targetGroupId: string | null;
+  audience: string;
+  status: NotificationStatus;
+  createdAt: string;
+  sentAt: string | null;
+  recipientCount: number;
+  readCount: number;
+}
+
+export interface Metric { key: string; label: string; done: number; total: number }
+/** One thing the signed-in person can open from the front page. */
+export interface DashboardTask {
+  title: string;
+  /** Already translated when it is a rule. A person's own words when detailKind is comment. */
+  detail: string;
+  detailKind: '' | 'block' | 'comment';
+  at: string | null;
+  badge: string | null;
+  badgeKind: 'evidence' | 'activity' | 'plan' | null;
+  page: string;
+  query: Record<string, string>;
+}
+/** An activity on the student's own group calendar, with the mark recorded for that student. */
+export interface DashboardEvent {
+  title: string;
+  startAt: string;
+  endAt: string;
+  place: string | null;
+  attendance: AttendanceStatus | null;
+}
+export interface Dashboard {
+  stats: { icon: string; label: string; value: string; hint: string }[];
+  recent: { text: string; at: string; source: string }[];
+  quick: { page: string; title: string; hint: string }[];
+  progress: Metric[];
+  tasks: DashboardTask[];
+  agenda: DashboardEvent[];
+}
+export interface ReportSummary {
+  students: number;
+  schools: number;
+  groups: number;
+  progress: Metric[];
+  grades: { label: string; count: number }[];
+}
+export interface ReportBreakdownRow {
+  id: string;
+  name: string;
+  sub: string;
+  students: number;
+  quota: number | null;
+  evidence: Metric;
+  activities: Metric;
+  journals: Metric;
+  results: Metric;
+}
+
+export type CompareBy = 'cohort' | 'major' | 'faculty' | 'school' | 'plan';
+/** Figures of one cohort, major, faculty, school or plan. Only published results count. */
+export interface CompareRow {
+  id: string;
+  name: string;
+  students: number;
+  /** Students with a published result. */
+  graded: number;
+  completed: number;
+  averageScore: number | null;
+  evidenceDone: number;
+  evidenceTotal: number;
+  grades: { label: string; count: number }[];
+}
+export interface CompareReport { plans: number; schools: number; total: CompareRow; data: CompareRow[] }

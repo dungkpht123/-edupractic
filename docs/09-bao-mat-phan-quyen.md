@@ -1,0 +1,96 @@
+# 9. Bảo mật và phân quyền
+
+## 9.1. Mô hình phân quyền
+
+Mỗi request phải qua hai lớp kiểm tra:
+
+1. **Vai trò:** vai trò đang dùng có được làm thao tác này không. Không được thì trả 403.
+2. **Phạm vi:** đối tượng có thuộc phạm vi của người này không. Không thuộc thì trả 404, để không lộ việc đối tượng có tồn tại.
+
+Lớp thứ hai là phần dễ sai nhất. Một giảng viên có quyền duyệt minh chứng vẫn không được duyệt minh chứng của nhóm khác khi đổi `id` trên URL.
+
+**Vai trò đang dùng.** Người có nhiều vai trò gửi kèm header `X-Active-Role`. Server xác nhận người đó thật sự có vai trò này và chỉ áp dụng quyền của vai trò đó. Vai trò được ghi vào nhật ký.
+
+**Ma trận quyền nằm trong code**, không cho sửa trên giao diện. "Phân quyền" ở trang Tài khoản là gán vai trò cho người dùng. Quyền ở đây gắn với quy tắc nghiệp vụ, nên cho sửa tự do có thể tạo ra tổ hợp phá vỡ quy trình, ví dụ sinh viên tự duyệt minh chứng.
+
+## 9.2. Ma trận quyền
+
+T tạo và sửa, X xem, – không có quyền. "Nhóm" là nhóm được phân công, "Mình" là dữ liệu của chính người đó.
+
+| Dữ liệu | QT | QL | LĐ | GV | CS | SV |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Tài khoản, vai trò | T | – | – | – | – | – |
+| Danh mục dùng chung | T | X | X | – | – | – |
+| Nhật ký hệ thống | X | – | – | – | – | – |
+| Hồ sơ sinh viên | – | T | X | X Nhóm | X Nhóm (rút gọn) | X Mình |
+| Cơ sở tiếp nhận | – | T | X | – | – | – |
+| Kế hoạch | – | T | X, duyệt, hủy | X | X | X |
+| Ghi danh, đoàn, nhóm | – | T | X | X Nhóm | X Nhóm | X Mình |
+| Lịch hoạt động | – | T | X | T Nhóm | X Nhóm, đánh dấu hoàn thành | X Mình |
+| Điểm danh | – | X | X | T Nhóm | T Nhóm | X Mình |
+| Minh chứng | – | X | X | X Nhóm, duyệt | X Nhóm, duyệt | T Mình |
+| Nhận xét | – | X | X | T Nhóm | T Nhóm | X Mình, đã gửi |
+| Phiếu đánh giá | – | X, mở lại | X | T phiếu phía mình | T phiếu phía mình | – |
+| Kết quả | – | T | X | X Nhóm, đã công bố | X Nhóm, đã công bố | X Mình, đã công bố |
+| Báo cáo | – | X | X | – | – | – |
+| Soạn thông báo | – | T | – | T Nhóm | – | – |
+
+"Rút gọn" là mã sinh viên, họ tên, lớp, điện thoại. Giáo viên cơ sở không thấy ngày sinh.
+
+### Tách biệt trách nhiệm
+
+- Người trình kế hoạch không được tự duyệt, kể cả khi có cả hai vai trò. CSDL chặn trực tiếp.
+- Quản trị viên cấp quyền nhưng không xem điểm và minh chứng.
+- Cán bộ quản lý tổng hợp kết quả nhưng không nhập hay sửa được điểm của người chấm.
+- Cán bộ quản lý tạo hồ sơ người dùng nhưng không tự cấp được tài khoản đăng nhập hay vai trò quản lý.
+
+## 9.3. Xác thực và phiên đăng nhập
+
+| Nội dung | Thiết kế |
+|---|---|
+| Mật khẩu | Băm Argon2id, tối thiểu 10 ký tự, chặn mật khẩu phổ biến |
+| Mật khẩu tạm | Sinh ngẫu nhiên, chỉ hiện một lần cho quản trị viên, bắt buộc đổi khi đăng nhập lần đầu |
+| Access token | JWT 15 phút, chỉ giữ trong bộ nhớ trang, không lưu `localStorage` |
+| Refresh token | Chuỗi ngẫu nhiên 7 ngày, cookie `HttpOnly`, `Secure`, `SameSite=Strict`. CSDL chỉ lưu bản băm SHA-256 |
+| Xoay vòng | Mỗi lần làm mới sinh token mới. Dùng lại token cũ sau 10 giây thì thu hồi toàn bộ phiên đó. Khoảng 10 giây dành cho trường hợp mở nhiều tab |
+| Khóa tài khoản | Guard đọc trạng thái và vai trò từ CSDL ở mỗi request, nên khóa hoặc đổi quyền có hiệu lực ngay |
+| Dò mật khẩu | Sai 5 lần thì khóa tạm 15 phút, kèm giới hạn tần suất theo IP. Thông báo lỗi không cho biết tài khoản có tồn tại hay không |
+| Quên mật khẩu | Quản trị viên đặt lại, vì chưa có gửi email |
+
+## 9.4. Các rủi ro chính và cách xử lý
+
+| Rủi ro | Ở đâu | Cách xử lý |
+|---|---|---|
+| Xem dữ liệu người khác bằng cách đổi `id` | Mọi endpoint có `:id`, đặc biệt là tải file | `AccessScopeService` dùng chung, test từng endpoint với đối tượng ngoài phạm vi |
+| XSS | Prototype ghép dữ liệu vào `innerHTML`, nhập tên có thẻ HTML sẽ chạy được | Vue tự thoát ký tự, cấm `v-html` bằng ESLint, thêm CSP |
+| File tải lên độc hại | Minh chứng | Chỉ nhận PDF, DOCX, JPG, PNG. Kiểm tra nội dung đầu file, không tin phần mở rộng. Tối đa 10MB mỗi file, 5 file mỗi lần. Tên lưu ngẫu nhiên, nằm ngoài thư mục web, luôn trả về dạng tải xuống |
+| Gán trường trái phép | Gửi thêm `status`, `approvedById` | DTO khai báo rõ trường, từ chối trường lạ |
+| CSRF | Hai endpoint dùng cookie | `SameSite=Strict` và kiểm tra `Origin`. Các endpoint khác dùng header nên không bị ảnh hưởng |
+| SQL injection | Truy vấn khóa dòng | Prisma tham số hóa, cấm `$queryRawUnsafe` |
+| Sửa điểm sau công bố | Đánh giá | Chỉ qua luồng mở lại có lý do, lưu giá trị trước và sau |
+| Xóa dấu vết | Nhật ký | Trigger chặn sửa, xóa. Tài khoản CSDL của ứng dụng không phải chủ sở hữu bảng, nên không tắt được trigger |
+| Lộ dữ liệu trong log | Log ứng dụng | Che mật khẩu, token, email, điện thoại |
+
+Giới hạn loại file và dung lượng là đề xuất, có thể đổi trong cấu hình.
+
+## 9.5. Nhật ký thao tác
+
+Ghi lại: đăng nhập và đăng nhập thất bại, thay đổi tài khoản và vai trò, mọi chuyển trạng thái kế hoạch, phân công và chuyển nhóm, đổi lịch, duyệt minh chứng, nộp và mở lại phiếu, tổng hợp và công bố kết quả, tải file minh chứng.
+
+Mỗi dòng gồm người thao tác, vai trò đang dùng, thời điểm, IP, đối tượng, giá trị trước và sau, lý do nếu có. Không ghi mật khẩu hoặc token.
+
+Nhật ký có thể chứa điểm trong phần trước và sau. Vì quản trị viên không được xem điểm, màn hình nhật ký ẩn giá trị của các đối tượng đánh giá.
+
+## 9.6. Dữ liệu cá nhân
+
+Hệ thống lưu họ tên, ngày sinh, giới tính, điện thoại, email và kết quả học tập. Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 có hiệu lực từ 01/01/2026, kèm Nghị định 356/2025/NĐ-CP.
+
+Về kỹ thuật, thiết kế chỉ thu thập trường cần dùng, giới hạn người xem theo phạm vi và ghi nhật ký truy cập file. Ba việc sau cần **nhà trường quyết định**, không phải quyết định kỹ thuật: căn cứ xử lý dữ liệu và thông báo cho sinh viên, thời hạn lưu trữ, người phụ trách bảo vệ dữ liệu. Tôi không đối chiếu từng điều khoản của luật, nên phần này cần người có chuyên môn pháp lý xem lại trước khi vận hành thật.
+
+## 9.7. Vận hành
+
+- Toàn bộ khóa bí mật nằm trong biến môi trường, không commit. Ứng dụng từ chối khởi động nếu thiếu.
+- Bắt buộc HTTPS, bật HSTS.
+- Sao lưu hằng ngày cả CSDL lẫn thư mục file, vì thiếu một trong hai thì minh chứng không dùng được. Phải thử khôi phục trước khi vận hành.
+- CSDL không mở cổng ra ngoài.
+- Quét lỗ hổng thư viện trong CI.

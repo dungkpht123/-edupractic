@@ -1,0 +1,20 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  # Only reports install statistics.
+  '@scarf/scarf': false
+  # Download the engine that runs migrations.
+  '@prisma/engines': true
+  prisma: true
+  # Only runs a script to switch to Vue 2; its default is already Vue 3.
+  vue-demi: false
+
+minimumReleaseAgeExclude:
+  - '@vue/language-core@3.4.2'
+  - vite@8.4.4
+  - vue-tsc@3.4.2
+  - '@nestjs/common@12.7.0'
+  - '@nestjs/core@12.7.0'
+  - '@nestjs/platform-express@12.7.0'

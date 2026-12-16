@@ -1,0 +1,74 @@
+import { defineStore } from 'pinia';
+import { computed, ref, shallowRef } from 'vue';
+import { api, credentials } from '@/api/client';
+import type { Me, Role, Session } from '@/api/types';
+import { queryClient } from '@/lib/queryClient';
+import { usePlanStore } from '@/stores/plan';
+
+const ROLE_KEY = 'edupractic.role';
+
+export const useSessionStore = defineStore('session', () => {
+  const user = shallowRef<Me | null>(null);
+  const role = ref<Role | null>(null);
+  const permissions = ref<string[] | null>(null);
+  const isSignedIn = computed(() => user.value !== null);
+  /** Only the role chosen for this session. An administrator does not inherit the office roles. */
+  const acts = (...roles: Role[]) => role.value !== null && roles.includes(role.value);
+  /** Super Admin sees every screen. Other roles follow the edited permission matrix once it has loaded. */
+  function canOpen(roles: Role[], permits: string[] = []) {
+    if (role.value === 'SUPER_ADMIN') return true;
+    if (permissions.value) return permits.some((code) => permissions.value!.includes(code));
+    return role.value !== null && roles.includes(role.value);
+  }
+  function loadPermissions() {
+    if (!role.value) return;
+    void api.get<{ codes: string[] }>('/role-permissions/mine').then((answer) => (permissions.value = answer.codes)).catch(() => (permissions.value = null));
+  }
+
+  function apply(session: Session) {
+    credentials.token = session.accessToken;
+    user.value = session.user;
+    const remembered = sessionStorage.getItem(ROLE_KEY) as Role | null;
+    setRole(remembered && session.user.roles.includes(remembered) ? remembered : session.user.roles[0]!);
+  }
+  function setRole(next: Role) {
+    const changed = role.value !== null && role.value !== next;
+    role.value = next;
+    credentials.role = next;
+    sessionStorage.setItem(ROLE_KEY, next);
+    permissions.value = null;
+    loadPermissions();
+    if (!changed) return;
+    usePlanStore().clear();
+    queryClient.clear();
+  }
+  function clear() {
+    credentials.token = null;
+    credentials.role = null;
+    user.value = null;
+    role.value = null;
+    permissions.value = null;
+    sessionStorage.removeItem(ROLE_KEY);
+    queryClient.clear();
+  }
+
+  let restoring: Promise<void> | null = null;
+  /** Signs in again from the refresh cookie after a page load. Runs once. */
+  const restore = () =>
+    (restoring ??= api.post<Session>('/auth/refresh').then(apply, () => {}));
+
+  async function login(form: { username: string; password: string; remember: boolean }) {
+    const session = await api.post<Session>('/auth/login', form);
+    queryClient.clear();
+    apply(session);
+  }
+  async function logout() {
+    await api.post('/auth/logout').catch(() => {});
+    clear();
+  }
+  async function reload() {
+    user.value = await api.get<Me>('/auth/me');
+  }
+
+  return { user, role, permissions, isSignedIn, acts, canOpen, setRole, clear, restore, login, logout, reload };
+});

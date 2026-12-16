@@ -1,0 +1,43 @@
+@startuml
+!include theme.iuml
+title Quy trình kiến tập, giai đoạn 1: lập kế hoạch và tổ chức
+
+|#F6F8F7|Cán bộ quản lý|
+|#FFFFFF|Lãnh đạo đơn vị|
+
+|Cán bộ quản lý|
+start
+repeat
+  :Lập hoặc sửa kế hoạch: thời gian, nội dung,
+  trọng số, tiêu chí, thang xếp loại, hạng mục hồ sơ;
+  :Trình duyệt;
+  |Lãnh đạo đơn vị|
+  :Rà soát kế hoạch;
+backward :Trả lại kèm lý do;
+repeat while (Phê duyệt?) is (Không) not (Có)
+
+|Cán bộ quản lý|
+fork
+  :Liên hệ cơ sở, ghi nhận
+  xác nhận tiếp nhận và chỉ tiêu;
+fork again
+  :Ghi danh sinh viên,
+  xác nhận đủ điều kiện;
+end fork
+:Lập đoàn và nhóm,
+gán giảng viên và giáo viên cơ sở;
+:Xếp sinh viên đã xác nhận vào nhóm;
+note right
+  Hệ thống chặn nếu cơ sở
+  chưa xác nhận hoặc hết chỉ tiêu
+end note
+if (Còn thiếu phân công?) then (Có)
+  :Hệ thống cảnh báo,
+  cho phép bổ sung sau công bố;
+else (Không)
+endif
+:Công bố kế hoạch;
+:Hệ thống gửi thông báo cho
+sinh viên, giảng viên, giáo viên cơ sở;
+stop
+@enduml

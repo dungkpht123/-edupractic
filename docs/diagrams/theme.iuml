@@ -1,0 +1,32 @@
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI", "DejaVu Sans", sans-serif
+skinparam defaultFontSize 13
+skinparam backgroundColor #FFFFFF
+skinparam ArrowColor #116B40
+skinparam roundCorner 10
+skinparam usecase {
+  BackgroundColor #E8F4EC
+  BorderColor #16834F
+}
+skinparam actor {
+  BackgroundColor #FFF0E4
+  BorderColor #B95812
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #7B8982
+}
+skinparam activity {
+  BackgroundColor #E8F4EC
+  BorderColor #16834F
+  DiamondBackgroundColor #FFF0E4
+  DiamondBorderColor #B95812
+}
+skinparam state {
+  BackgroundColor #E8F4EC
+  BorderColor #16834F
+}
+skinparam note {
+  BackgroundColor #FFF8EF
+  BorderColor #F5E2CC
+}

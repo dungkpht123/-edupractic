@@ -1,0 +1,160 @@
+@startuml
+!include theme.iuml
+hide circle
+hide methods
+skinparam linetype ortho
+skinparam nodesep 55
+skinparam ranksep 95
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #16834F
+  HeaderBackgroundColor #E8F4EC
+}
+title ERD 2: lịch, minh chứng, đánh giá, thông báo, nhật ký
+
+entity "internship_plans\n(xem ERD 1)" as internship_plans #FFF0E4 {
+  * id : uuid <<PK>>
+}
+entity "internship_groups\n(xem ERD 1)" as internship_groups #FFF0E4 {
+  * id : uuid <<PK>>
+}
+entity "enrollments\n(xem ERD 1)" as enrollments #FFF0E4 {
+  * id : uuid <<PK>>
+  --
+  * plan_id : uuid <<FK>>
+}
+entity "users\n(xem ERD 1)" as users #FFF0E4 {
+  * id : uuid <<PK>>
+}
+entity activities {
+  * id : uuid <<PK>>
+  --
+  * seq : int <<UK>>
+  * group_id : uuid <<FK>>
+  * title : varchar
+  * start_at, end_at : timestamptz
+  * status : activity_status
+}
+entity attendances {
+  * activity_id : uuid <<PK,FK>>
+  * enrollment_id : uuid <<PK,FK>>
+  --
+  * status : attendance_status
+  * recorded_by_id : uuid <<FK>>
+}
+entity evidence_requirements {
+  * id : uuid <<PK>>
+  --
+  * (plan_id, title) <<UK>>
+  * due_at : timestamptz
+  * is_mandatory : boolean
+  * reviewer_kind : supervisor_kind
+}
+entity submissions {
+  * id : uuid <<PK>>
+  --
+  * (enrollment_id, plan_id) <<FK>>
+  * (requirement_id, plan_id) <<FK>>
+  * (enrollment_id, requirement_id, attempt_no) <<UK>>
+  * status : submission_status
+  reviewed_by_id : uuid <<FK>>
+}
+entity submission_files {
+  * id : uuid <<PK>>
+  --
+  * submission_id : uuid <<FK>>
+  * storage_key : varchar <<UK>>
+  * sha256 : char(64)
+}
+entity feedbacks {
+  * id : uuid <<PK>>
+  --
+  * enrollment_id : uuid <<FK>>
+  activity_id : uuid <<FK>>
+  * author_id : uuid <<FK>>
+  * status : feedback_status
+}
+entity evaluation_criteria {
+  * id : uuid <<PK>>
+  --
+  * (plan_id, evaluator_kind, name) <<UK>>
+  * max_score : numeric(5,2)
+}
+entity grade_levels {
+  * id : uuid <<PK>>
+  --
+  * (plan_id, label) <<UK>>
+  * (plan_id, min_score) <<UK>>
+  * is_passing : boolean
+}
+entity evaluations {
+  * id : uuid <<PK>>
+  --
+  * (enrollment_id, plan_id) <<FK>>
+  * (enrollment_id, evaluator_kind) <<UK>>
+  * evaluator_id : uuid <<FK>>
+  * status : evaluation_status
+  total_score : numeric(4,2)
+}
+entity evaluation_scores {
+  * evaluation_id : uuid <<PK,FK>>
+  * criterion_id : uuid <<PK,FK>>
+  --
+  * plan_id, evaluator_kind <<FK>>
+  * score : numeric(5,2)
+}
+entity enrollment_results {
+  * enrollment_id : uuid <<PK,FK>>
+  --
+  * (grade_level_id, plan_id) <<FK>>
+  * final_score : numeric(4,2)
+  * status : result_status
+}
+entity notifications {
+  * id : uuid <<PK>>
+  --
+  * seq : int <<UK>>
+  sender_id : uuid <<FK>>
+  target_role : role
+  target_plan_id : uuid <<FK>>
+  target_group_id : uuid <<FK>>
+  * status : notification_status
+}
+entity notification_recipients {
+  * notification_id : uuid <<PK,FK>>
+  * user_id : uuid <<PK,FK>>
+  --
+  read_at : timestamptz
+}
+entity audit_logs {
+  * id : bigint <<PK>>
+  --
+  actor_id : uuid <<FK>>
+  actor_role : role
+  * action : varchar
+  * entity_type, entity_id : varchar
+  before, after : jsonb
+}
+
+internship_groups ||--o{ activities
+activities ||--o{ attendances
+enrollments ||--o{ attendances
+internship_plans ||--o{ evidence_requirements
+evidence_requirements ||--o{ submissions
+enrollments ||--o{ submissions
+submissions ||--o{ submission_files
+enrollments ||--o{ feedbacks
+activities |o--o{ feedbacks
+internship_plans ||--o{ evaluation_criteria
+internship_plans ||--o{ grade_levels
+enrollments ||--o{ evaluations
+evaluations ||--o{ evaluation_scores
+evaluation_criteria ||--o{ evaluation_scores
+enrollments ||--o| enrollment_results
+grade_levels ||--o{ enrollment_results
+notifications ||--o{ notification_recipients
+internship_plans |o--o{ notifications
+internship_groups |o--o{ notifications
+users ||--o{ notification_recipients
+users |o--o{ audit_logs
+@enduml

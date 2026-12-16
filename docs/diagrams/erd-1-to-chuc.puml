@@ -1,0 +1,140 @@
+@startuml
+!include theme.iuml
+hide circle
+hide methods
+skinparam linetype ortho
+skinparam nodesep 55
+skinparam ranksep 70
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #16834F
+  HeaderBackgroundColor #E8F4EC
+}
+title ERD 1: người dùng, kế hoạch và phân công
+
+entity users {
+  * id : uuid <<PK>>
+  --
+  * username : varchar <<UK>>
+  email : varchar <<UK>>
+  password_hash : text
+  * full_name : varchar
+  * status : user_status
+}
+entity user_roles {
+  * user_id : uuid <<PK,FK>>
+  * role : role <<PK>>
+}
+entity refresh_tokens {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * family_id : uuid
+  * token_hash : char(64) <<UK>>
+}
+entity majors {
+  * id : uuid <<PK>>
+  --
+  * code : varchar <<UK>>
+}
+entity student_classes {
+  * id : uuid <<PK>>
+  --
+  * code : varchar <<UK>>
+  * major_id : uuid <<FK>>
+}
+entity student_profiles {
+  * user_id : uuid <<PK,FK>>
+  --
+  * student_code : varchar <<UK>>
+  * class_id : uuid <<FK>>
+}
+entity lecturer_profiles {
+  * user_id : uuid <<PK,FK>>
+  --
+  * lecturer_code : varchar <<UK>>
+}
+entity mentor_profiles {
+  * user_id : uuid <<PK,FK>>
+  --
+  * host_school_id : uuid <<FK>>
+}
+entity host_schools {
+  * id : uuid <<PK>>
+  --
+  * code : varchar <<UK>>
+  * name : varchar
+}
+entity academic_years {
+  * id : uuid <<PK>>
+  --
+  * name : varchar <<UK>>
+}
+entity internship_plans {
+  * id : uuid <<PK>>
+  --
+  * code : varchar <<UK>>
+  * academic_year_id : uuid <<FK>>
+  * start_date, end_date : date
+  * status : plan_status
+  lecturer_weight, mentor_weight : int
+  submitted_by_id : uuid <<FK>>
+  approved_by_id : uuid <<FK>>
+}
+entity plan_status_history {
+  * id : uuid <<PK>>
+  --
+  * plan_id : uuid <<FK>>
+  * actor_id : uuid <<FK>>
+  * to_status : plan_status
+}
+entity plan_host_schools {
+  * plan_id : uuid <<PK,FK>>
+  * host_school_id : uuid <<PK,FK>>
+  --
+  * quota : int
+  * status : reception_status
+}
+entity delegations {
+  * id : uuid <<PK>>
+  --
+  * (plan_id, host_school_id) <<FK>>
+  * (plan_id, code) <<UK>>
+}
+entity internship_groups {
+  * id : uuid <<PK>>
+  --
+  * (delegation_id, plan_id) <<FK>>
+  * (plan_id, name) <<UK>>
+  lecturer_id : uuid <<FK>>
+  mentor_id : uuid <<FK>>
+}
+entity enrollments {
+  * id : uuid <<PK>>
+  --
+  * (plan_id, student_id) <<UK>>
+  * student_id : uuid <<FK>>
+  (group_id, plan_id) <<FK>>
+  * status : enrollment_status
+}
+
+users ||--o{ user_roles
+users ||--o{ refresh_tokens
+users ||--o| student_profiles
+users ||--o| lecturer_profiles
+users ||--o| mentor_profiles
+majors ||--o{ student_classes
+student_classes ||--o{ student_profiles
+host_schools ||--o{ mentor_profiles
+academic_years ||--o{ internship_plans
+internship_plans ||--o{ plan_status_history
+internship_plans ||--o{ plan_host_schools
+host_schools ||--o{ plan_host_schools
+plan_host_schools ||--o{ delegations
+delegations ||--o{ internship_groups
+lecturer_profiles |o--o{ internship_groups
+mentor_profiles |o--o{ internship_groups
+internship_groups |o--o{ enrollments
+student_profiles ||--o{ enrollments
+internship_plans ||--o{ enrollments
+@enduml

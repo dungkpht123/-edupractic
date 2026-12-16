@@ -1,0 +1,51 @@
+@startuml
+!include theme.iuml
+hide empty description
+skinparam nodesep 110
+skinparam ranksep 55
+title Trạng thái được lưu của kế hoạch, ghi danh và minh chứng
+
+state "Kế hoạch" as plan {
+  state "DRAFT\nDự thảo" as P1
+  state "SUBMITTED\nChờ duyệt" as P2
+  state "APPROVED\nĐã duyệt" as P3
+  state "PUBLISHED\nĐã công bố" as P4
+  state "CLOSED\nĐã kết thúc" as P5
+  state "CANCELLED\nĐã hủy" as P6
+  [*] --> P1
+  P1 --> P2 : <U+00A0><U+00A0><U+00A0>trình duyệt<U+00A0><U+00A0><U+00A0>
+  P2 --> P1 : <U+00A0><U+00A0><U+00A0>trả lại (lý do)<U+00A0><U+00A0><U+00A0>
+  P2 --> P3 : <U+00A0><U+00A0><U+00A0>phê duyệt<U+00A0><U+00A0><U+00A0>
+  P3 --> P4 : <U+00A0><U+00A0><U+00A0>công bố<U+00A0><U+00A0><U+00A0>
+  P4 --> P5 : <U+00A0><U+00A0><U+00A0>kết thúc<U+00A0><U+00A0><U+00A0>
+  P3 --> P6 : <U+00A0><U+00A0><U+00A0>hủy (lý do)<U+00A0><U+00A0><U+00A0>
+  P4 --> P6 : <U+00A0><U+00A0><U+00A0>hủy (lý do)<U+00A0><U+00A0><U+00A0>
+}
+
+state "Ghi danh sinh viên" as enrollment {
+  state "PENDING\nChờ xác nhận" as E1
+  state "CONFIRMED\nĐã xác nhận" as E2
+  state "COMPLETED\nHoàn thành" as E3
+  state "NOT_COMPLETED\nKhông hoàn thành" as E4
+  state "WITHDRAWN\nĐã rút" as E5
+  [*] --> E1
+  E1 --> E2 : <U+00A0><U+00A0><U+00A0>xác nhận<U+00A0><U+00A0><U+00A0>
+  E1 --> E5 : <U+00A0><U+00A0><U+00A0>rút (lý do)<U+00A0><U+00A0><U+00A0>
+  E2 --> E5 : <U+00A0><U+00A0><U+00A0>rút (lý do)<U+00A0><U+00A0><U+00A0>
+  E2 --> E3 : <U+00A0><U+00A0><U+00A0>công bố kết quả, đạt<U+00A0><U+00A0><U+00A0>
+  E2 --> E4 : <U+00A0><U+00A0><U+00A0>công bố kết quả, không đạt<U+00A0><U+00A0><U+00A0>
+  E3 --> E2 : <U+00A0><U+00A0><U+00A0>mở lại kết quả<U+00A0><U+00A0><U+00A0>
+  E4 --> E2 : <U+00A0><U+00A0><U+00A0>mở lại kết quả<U+00A0><U+00A0><U+00A0>
+}
+
+state "Một lần nộp minh chứng" as submission {
+  state "SUBMITTED\nChờ duyệt" as S1
+  state "CONFIRMED\nĐã xác nhận" as S2
+  state "NEEDS_REVISION\nCần bổ sung" as S3
+  state "RECALLED\nĐã thu hồi" as S4
+  [*] --> S1
+  S1 --> S2 : <U+00A0><U+00A0><U+00A0>xác nhận<U+00A0><U+00A0><U+00A0>
+  S1 --> S3 : <U+00A0><U+00A0><U+00A0>yêu cầu bổ sung<U+00A0><U+00A0><U+00A0>
+  S1 --> S4 : <U+00A0><U+00A0><U+00A0>sinh viên thu hồi<U+00A0><U+00A0><U+00A0>
+}
+@enduml

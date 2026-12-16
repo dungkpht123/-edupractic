@@ -1,0 +1,85 @@
+<script setup lang="ts">
+import { Plus } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import { RouterLink } from 'vue-router';
+import { api } from '@/api/client';
+import type { DelegationRow, GroupRow, Items } from '@/api/types';
+import BaseButton from '@/components/BaseButton.vue';
+import BasePanel from '@/components/BasePanel.vue';
+import DataTable, { type Column } from '@/components/DataTable.vue';
+import ExportButton from '@/components/ExportButton.vue';
+import EmptyState from '@/components/EmptyState.vue';
+import LoadState from '@/components/LoadState.vue';
+import { ask } from '@/composables/confirm';
+import { useApiQuery } from '@/composables/useApiQuery';
+import { useCurrentPlan } from '@/composables/useCurrentPlan';
+import { t } from '@/lib/i18n';
+import { pageNamed } from '@/router/navigation';
+import { useSessionStore } from '@/stores/session';
+import DelegationForm from './DelegationForm.vue';
+import GroupForm from './GroupForm.vue';
+
+const session = useSessionStore();
+const { plan, planPath, isWorking } = useCurrentPlan();
+const { data, error } = useApiQuery<Items<DelegationRow>>(planPath('/delegations'));
+const canEdit = computed(() => session.acts('MANAGER') && isWorking.value);
+const columns = computed<Column[]>(() => [
+  { key: 'name', label: 'Tên nhóm', nowrap: true }, { key: 'studentCount', label: 'Số sinh viên', align: 'right' }, { key: 'lecturerName', label: 'Giảng viên phụ trách' },
+  { key: 'mentorName', label: 'Giáo viên cơ sở' }, ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+]);
+
+/** undefined: closed. null: a new delegation. */
+const editingDelegation = ref<DelegationRow | null>();
+const editingGroup = ref<{ delegation: DelegationRow; group: GroupRow | null }>();
+
+const removeDelegation = (row: DelegationRow) =>
+  ask({
+    title: t('Xóa đoàn'), message: t('Xóa đoàn {code}?', { code: row.code }), confirmLabel: t('Xóa'), danger: true, success: 'Đã xóa đoàn.',
+    run: () => api.delete(`/delegations/${row.id}`),
+  });
+const removeGroup = (row: GroupRow) =>
+  ask({
+    title: t('Xóa nhóm'), message: t('Xóa {name}?', { name: row.name }), confirmLabel: t('Xóa'), danger: true, success: 'Đã xóa nhóm.',
+    run: () => api.delete(`/groups/${row.id}`),
+  });
+</script>
+
+<template>
+  <BasePanel :title="plan?.name" :description="t(pageNamed('groups').description)">
+    <template #actions>
+      <ExportButton v-if="plan" :path="`/plans/${plan.id}/groups/export`" />
+      <BaseButton v-if="canEdit" @click="editingDelegation = null"><Plus :size="15" /><span>{{ t('Lập đoàn') }}</span></BaseButton>
+    </template>
+    <LoadState v-if="!data" :error="error" />
+    <EmptyState v-else-if="data.data.length === 0">
+      <template v-if="isWorking">{{ t('Chưa có đoàn nào. Cơ sở cần xác nhận tiếp nhận trước khi lập đoàn.') }}</template>
+      <template v-else>{{ t('Chỉ phân công được sau khi kế hoạch đã được phê duyệt.') }}</template>
+    </EmptyState>
+    <section v-for="delegation in data?.data" v-else :key="delegation.id" class="mb-4 overflow-hidden rounded-xl border border-line last:mb-0">
+      <header class="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
+        <div>
+          <h3 class="text-base font-bold">{{ delegation.code }} · {{ delegation.hostSchoolName }}</h3>
+          <p class="mt-1 text-sm text-muted">{{ t('Đã xếp {placed}/{quota} chỉ tiêu', { placed: delegation.placed, quota: delegation.quota }) }}</p>
+        </div>
+        <div v-if="canEdit" class="flex gap-1.5">
+          <BaseButton size="sm" variant="light" @click="editingGroup = { delegation, group: null }">{{ t('Thêm nhóm') }}</BaseButton>
+          <BaseButton size="sm" variant="gray" @click="editingDelegation = delegation">{{ t('Đổi mã') }}</BaseButton>
+          <BaseButton v-if="delegation.groups.length === 0" size="sm" variant="gray" @click="removeDelegation(delegation)">{{ t('Xóa') }}</BaseButton>
+        </div>
+      </header>
+      <DataTable :columns="columns" :data="{ data: delegation.groups }" :row-key="(row) => row.id" empty="Đoàn chưa có nhóm nào.">
+        <template #name="{ row }"><RouterLink :to="{ name: 'groups-detail', params: { id: row.id } }" class="link">{{ row.name }}</RouterLink></template>
+        <template #lecturerName="{ row }"><span :class="{ 'font-bold text-accent-ink': !row.lecturerName }">{{ row.lecturerName ?? t('Chưa phân công') }}</span></template>
+        <template #mentorName="{ row }"><span :class="{ 'font-bold text-accent-ink': !row.mentorName }">{{ row.mentorName ?? t('Chưa phân công') }}</span></template>
+        <template #actions="{ row }">
+          <div class="flex justify-end gap-1.5">
+            <BaseButton size="sm" variant="light" @click="editingGroup = { delegation, group: row }">{{ t('Phân công') }}</BaseButton>
+            <BaseButton v-if="row.studentCount === 0" size="sm" variant="gray" @click="removeGroup(row)">{{ t('Xóa') }}</BaseButton>
+          </div>
+        </template>
+      </DataTable>
+    </section>
+  </BasePanel>
+  <DelegationForm v-if="editingDelegation !== undefined && plan" :plan-id="plan.id" :delegation="editingDelegation" @close="editingDelegation = undefined" />
+  <GroupForm v-if="editingGroup" :delegation="editingGroup.delegation" :group="editingGroup.group" @close="editingGroup = undefined" />
+</template>

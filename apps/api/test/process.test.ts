@@ -1,0 +1,326 @@
+// What happens while a placement runs: own details, forms, check-in, journal, messages, directives, the proposed grade and the comparison.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { dayFromNow, hoursFromNow, startServer } from './server.ts';
+import { createDraft, createPeople, idOf } from './world.ts';
+
+const server = await startServer('process');
+const { admin, db } = server;
+const { academicYearId, classId, schools, lecturers, mentors, students, manager, leader } = await createPeople(server);
+type Person = typeof admin;
+const [lecturer, otherLecturer] = lecturers.map((row) => row.client) as [Person, Person];
+const [mentor, otherMentor] = mentors.map((row) => row.client) as [Person, Person];
+const [first, second, third] = students.map((row) => row.client) as [Person, Person, Person];
+const outsiders = [otherLecturer, otherMentor, third];
+const inbox = async (person: Person): Promise<any[]> => (await person.get('/notifications/inbox?pageSize=200')).data;
+const titles = async (person: Person) => (await inbox(person)).map((row) => row.title as string);
+
+const planId = await createDraft(manager, academicYearId, 'KH-01');
+for (const hostSchoolId of schools) await manager.post(`/plans/${planId}/host-schools`, { hostSchoolId, quota: 5 });
+await manager.post(`/plans/${planId}/enrollments`, { studentIds: students.map((s) => s.id) });
+const requirementId = await idOf(manager, `/plans/${planId}/requirements`, () => true);
+
+const form = (fields: Record<string, string>, file?: File) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.append(key, value);
+  if (file) data.append('file', file);
+  return data;
+};
+const pdf = (name: string) => new File([`%PDF-1.4\n${name}`], name, { type: 'application/pdf' });
+
+// The first two students are in the first group, the third one is in a group of the other school.
+let groupId: string;
+let otherGroupId: string;
+const enrollmentOf = new Map<Person, string>();
+
+test('the leader gives directions while a plan is reviewed, and the office answers', async () => {
+  const url = `/plans/${planId}/directives`;
+  const directive = { kind: 'ADJUSTMENT', content: 'Giãn lịch dự giờ sang tuần ba' };
+  await leader.refused(422, 'POST', url, directive, 'PLAN_LOCKED');
+  await manager.post(`/plans/${planId}/submit`);
+  await manager.refused(403, 'POST', url, directive);
+  await leader.refused(400, 'POST', url, { kind: 'ADJUSTMENT', content: ' ' });
+  const { id } = await leader.post(url, directive);
+  assert.equal((await inbox(manager))[0].title, 'Lãnh đạo yêu cầu điều chỉnh');
+  assert.ok((await manager.get('/dashboard')).tasks.some((task: any) => task.title === '1 ý kiến chỉ đạo chưa phản hồi'));
+
+  await leader.refused(403, 'POST', `/directives/${id}/answer`, { answer: 'x' });
+  await manager.post(`/directives/${id}/answer`, { answer: 'Đã giãn lịch' });
+  await manager.refused(409, 'POST', `/directives/${id}/answer`, { answer: 'Lần hai' }, 'STATE_CHANGED');
+  const [row] = (await leader.get(url)).data;
+  assert.deepEqual([row.kind, row.author, row.answer, row.answeredBy], ['ADJUSTMENT', 'Lê Văn Lãnh Đạo', 'Đã giãn lịch', 'Trần Thị Quản Lý']);
+  assert.ok((await titles(leader)).includes('Ý kiến chỉ đạo đã được phản hồi'));
+  for (const person of [lecturer, mentor, first]) await person.refused(403, 'GET', url);
+});
+
+test('the office hands out the forms of a plan', async () => {
+  const url = `/plans/${planId}/documents`;
+  const report = { category: 'REPORT_FORM', title: 'Mẫu báo cáo thu hoạch', requirementId };
+  // The plan is waiting for the leader's decision.
+  await manager.refused(422, 'POST', url, form(report, pdf('mau.pdf')), 'PLAN_LOCKED');
+  await leader.post(`/plans/${planId}/approve`);
+  assert.equal(await manager.refused(422, 'POST', url, form(report)), 'Vui lòng chọn một tệp.');
+  await manager.refused(400, 'POST', url, form({ ...report, category: 'KHAC' }, pdf('mau.pdf')));
+  await manager.refused(422, 'POST', url, form(report, new File(['MZ...'], 'mau.pdf')));
+  await manager.post(url, form(report, pdf('Mẫu báo cáo.pdf')));
+  await manager.post(url, form({ category: 'JOURNAL_FORM', title: 'Mẫu nhật ký' }, pdf('Mẫu nhật ký.pdf')));
+  assert.deepEqual((await leader.get(url)).data.map((d: any) => [d.title, d.requirementTitle]), [['Mẫu nhật ký', null], ['Mẫu báo cáo thu hoạch', 'Nhật ký kiến tập']]);
+  await leader.refused(403, 'POST', url, form({ category: 'GUIDE', title: 'x' }, pdf('x.pdf')));
+});
+
+test('the plan is published with its groups', async () => {
+  for (const row of (await manager.get(`/plans/${planId}/enrollments`)).data) {
+    await manager.post(`/enrollments/${row.id}/confirm`);
+    enrollmentOf.set(students.find((s) => s.id === row.studentId)!.client, row.id);
+  }
+  const groups: string[] = [];
+  for (const [index, hostSchoolId] of schools.entries()) {
+    await manager.post(`/plans/${planId}/host-schools/${hostSchoolId}/confirm`);
+    const code = `ĐK0${index + 1}`;
+    await manager.post(`/plans/${planId}/delegations`, { code, hostSchoolId });
+    const delegationId = await idOf(manager, `/plans/${planId}/delegations`, (d) => d.code === code);
+    groups.push((await manager.post(`/delegations/${delegationId}/groups`, { name: `Nhóm 0${index + 1}`, lecturerId: lecturers[index]!.id, mentorId: mentors[index]!.id })).id);
+  }
+  [groupId, otherGroupId] = groups as [string, string];
+  await manager.post(`/groups/${groupId}/members`, { enrollmentIds: [enrollmentOf.get(first), enrollmentOf.get(second)] });
+  await manager.post(`/groups/${otherGroupId}/members`, { enrollmentIds: [enrollmentOf.get(third)] });
+  await manager.post(`/plans/${planId}/publish`);
+});
+
+test('everyone keeps their own details up to date, and only those', async () => {
+  for (const person of [admin, manager, leader, lecturer, mentor, first]) {
+    const before = await person.get('/profile');
+    const email = `${before.username}@truong.edu.vn`;
+    await person.patch('/profile', { email, phone: '0988', position: 'Tổ trưởng Toán', fullName: 'Tên Khác', roles: ['ADMIN'], studentCode: 'X' });
+    assert.deepEqual(await person.get('/profile'), { ...before, email, phone: '0988', position: person === mentor ? 'Tổ trưởng Toán' : null });
+  }
+  assert.equal((await mentor.get('/profile')).hostSchoolName, 'Trường THPT Nguyễn Đức Cảnh');
+  await mentor.refused(409, 'PATCH', '/profile', { email: 'quanly@truong.edu.vn', phone: '', position: '' }, 'DUPLICATE');
+});
+
+test('a supervisor shares files with their own group, and only that group can read them', async () => {
+  const url = `/plans/${planId}/documents`;
+  await lecturer.refused(422, 'POST', url, form({ category: 'GUIDE', title: 'Gửi cả đợt' }, pdf('a.pdf')));
+  await lecturer.refused(404, 'POST', url, form({ category: 'GUIDE', title: 'Nhóm khác', groupId: otherGroupId }, pdf('a.pdf')));
+  await lecturer.refused(422, 'POST', url, form({ category: 'GUIDE', title: 'Gắn hạng mục', groupId, requirementId }, pdf('a.pdf')));
+  const { id } = await lecturer.post(url, form({ category: 'GUIDE', title: 'Hướng dẫn dự giờ', groupId }, pdf('Hướng dẫn.pdf')));
+  const [notice] = await inbox(first);
+  assert.deepEqual([notice.title, notice.content], ['Tài liệu mới: Hướng dẫn dự giờ', 'Phạm Minh Đức đã gửi tài liệu cho bạn.']);
+
+  assert.equal((await first.get(url)).meta.total, 3);
+  assert.equal((await third.get(url)).meta.total, 2);
+  const file = await first.call('GET', `/documents/${id}/download`);
+  assert.equal(file.body.toString(), '%PDF-1.4\nHướng dẫn.pdf');
+  assert.match(file.headers.get('content-disposition')!, /^attachment/);
+  for (const outsider of outsiders) await outsider.refused(404, 'GET', `/documents/${id}/download`);
+
+  // The evidence item carries the form it has to follow.
+  const [item] = (await first.get(`/enrollments/${enrollmentOf.get(first)}/submissions`)).data;
+  assert.deepEqual(item.templates.map((row: any) => row.title), ['Mẫu báo cáo thu hoạch']);
+  await first.get(`/documents/${item.templates[0].id}/download`);
+
+  await first.refused(403, 'DELETE', `/documents/${id}`);
+  await mentor.refused(422, 'DELETE', `/documents/${id}`);
+  await lecturer.refused(422, 'DELETE', `/documents/${item.templates[0].id}`);
+  await lecturer.delete(`/documents/${id}`);
+  await first.refused(404, 'GET', `/documents/${id}/download`);
+  assert.equal((await first.get(url)).meta.total, 2);
+});
+
+test('a student checks in once, near the time, and the supervisor still decides', async () => {
+  const add = (title: string, from: number, to: number) =>
+    mentor.post(`/plans/${planId}/activities`, { title, startAt: hoursFromNow(from), endAt: hoursFromNow(to), groupIds: [groupId] });
+  await add('Sinh hoạt chuyên môn', -0.1, 0.1);
+  await add('Dự giờ tuần sau', 24 * 6, 24 * 6 + 1);
+  const activity = async (person: Person, title: string) => (await person.get(`/plans/${planId}/activities?search=${encodeURIComponent(title)}`)).data[0];
+  const now = await activity(first, 'Sinh hoạt chuyên môn');
+  const later = await activity(first, 'Dự giờ tuần sau');
+  assert.deepEqual(now.mine, { status: null, checkedInAt: null, canCheckIn: true });
+  assert.equal(later.mine.canCheckIn, false);
+  assert.equal((await activity(lecturer, 'Sinh hoạt chuyên môn')).mine, null);
+
+  await first.refused(422, 'POST', `/activities/${later.id}/check-in`);
+  await third.refused(404, 'POST', `/activities/${now.id}/check-in`);
+  const twice = await Promise.all([first.call('POST', `/activities/${now.id}/check-in`), first.call('POST', `/activities/${now.id}/check-in`)]);
+  assert.deepEqual(twice.map((answer) => answer.status).sort(), [204, 409]);
+  const [own, other] = (await mentor.get(`/activities/${now.id}/attendances`)).data;
+  assert.ok(own.checkedInAt);
+  assert.deepEqual([own.status, other.checkedInAt], [null, null]);
+
+  const items = [{ enrollmentId: enrollmentOf.get(first), status: 'PRESENT' }, { enrollmentId: enrollmentOf.get(second), status: 'ABSENT' }];
+  await mentor.put(`/activities/${now.id}/attendances`, { items });
+  assert.equal((await activity(first, 'Sinh hoạt chuyên môn')).mine.status, 'PRESENT');
+  assert.match(await second.refused(422, 'POST', `/activities/${now.id}/check-in`), /đã điểm danh/);
+  await mentor.post(`/activities/${now.id}/complete`);
+});
+
+test('the journal goes from the student to the mentor, and the lecturer checks it', async () => {
+  const url = `/enrollments/${enrollmentOf.get(first)}/journal`;
+  const list = `/plans/${planId}/journal`;
+  const entry = (day: string, content = 'Dự giờ tiết 2 lớp 10A1') => ({ day, content, reflection: 'Cần chuẩn bị kỹ hơn' });
+  await first.refused(422, 'POST', url, entry(dayFromNow(2)));
+  await first.refused(422, 'POST', url, entry(dayFromNow(-40)));
+  await first.refused(400, 'POST', url, entry('hôm qua'));
+  await second.refused(404, 'POST', url, entry(dayFromNow(-1)));
+  const { id } = await first.post(url, entry(dayFromNow(-1)));
+  await first.refused(409, 'POST', url, entry(dayFromNow(-1)), 'DUPLICATE');
+  const { id: other } = await first.post(url, entry(dayFromNow(-2), 'Chủ nhiệm lớp'));
+  await first.refused(409, 'PATCH', `/journal/${other}`, entry(dayFromNow(-1)), 'DUPLICATE');
+
+  // A draft belongs to the student alone.
+  for (const person of [lecturer, mentor, manager]) assert.equal((await person.get(list)).meta.total, 0);
+  await mentor.refused(404, 'POST', `/journal/${id}/confirm`, {});
+  assert.equal((await first.get(list)).data[0].canEdit, true);
+  await first.post(`/journal/${id}/submit`);
+  await first.refused(422, 'PATCH', `/journal/${id}`, entry(dayFromNow(-1), 'Sửa lén'));
+  await first.refused(422, 'DELETE', `/journal/${id}`);
+  assert.equal((await inbox(mentor))[0].title, 'Nhật ký chờ xác nhận');
+
+  for (const outsider of outsiders) assert.equal((await outsider.get(list)).meta.total, 0);
+  for (const outsider of [otherLecturer, otherMentor]) await outsider.refused(404, 'POST', `/journal/${id}/request-revision`, { reason: 'x' });
+  await lecturer.refused(403, 'POST', `/journal/${id}/confirm`, {});
+  await mentor.refused(403, 'POST', `/journal/${id}/check`, {});
+  await mentor.refused(400, 'POST', `/journal/${id}/request-revision`, {}, 'REASON_REQUIRED');
+
+  await lecturer.post(`/journal/${id}/check`, { comment: 'Nêu rõ phương pháp' });
+  await mentor.post(`/journal/${id}/request-revision`, { reason: 'Ghi rõ tên giáo viên dạy' });
+  assert.equal((await inbox(first))[0].title, 'Nhật ký cần sửa');
+  assert.ok((await first.get(`/dashboard?planId=${planId}`)).tasks.some((task: any) => task.page === 'journal' && task.badge === 'NEEDS_REVISION'));
+  await first.patch(`/journal/${id}`, entry(dayFromNow(-1), 'Dự giờ cô Lan, lớp 10A1'));
+  await first.post(`/journal/${id}/submit`);
+  // What is handed in again has to be checked again.
+  let [row] = (await lecturer.get(`${list}?mine=1`)).data;
+  assert.deepEqual([row.status, row.checkedAt, row.canCheck, row.canConfirm], ['SUBMITTED', null, true, false]);
+  const answers = await Promise.all([mentor.call('POST', `/journal/${id}/confirm`, {}), mentor.call('POST', `/journal/${id}/confirm`, {})]);
+  assert.deepEqual(answers.map((answer) => answer.status).sort(), [204, 409]);
+  await lecturer.post(`/journal/${id}/check`, {});
+  assert.equal((await lecturer.get(`${list}?mine=1`)).meta.total, 0);
+  [row] = (await first.get(`${list}?status=CONFIRMED`)).data;
+  assert.deepEqual([row.reviewedBy, row.checkedBy, row.canEdit], ['Đỗ Văn Cơ Sở 1', 'TS. Phạm Minh Đức', false]);
+
+  await first.delete(`/journal/${other}`);
+  const file = await leader.get(`${list}/export?format=xlsx`);
+  assert.equal(file.subarray(0, 2).toString(), 'PK');
+  const { progress } = await manager.get(`/plans/${planId}/reports/summary`);
+  assert.deepEqual(progress.find((m: any) => m.key === 'journals'), { key: 'journals', label: 'Nhật ký đã được xác nhận', done: 1, total: 1 });
+});
+
+test('a student asks, the supervisors answer, and nobody else listens in', async () => {
+  const threads = `/plans/${planId}/threads`;
+  const own = enrollmentOf.get(first)!;
+  const [thread] = (await first.get(threads)).data;
+  assert.deepEqual([thread.id, thread.kind, thread.unread], [own, 'STUDENT', 0]);
+  await first.post(`/threads/${own}/messages`, { content: 'Em nộp giáo án ở đâu ạ?' });
+  await first.post(`/threads/${own}/messages`, { content: 'Em cảm ơn thầy cô.' });
+  // Two messages, one notice, until the thread is opened.
+  assert.equal((await titles(lecturer)).filter((title) => title.startsWith('Tin nhắn mới')).length, 1);
+  assert.equal((await titles(manager)).filter((title) => title.startsWith('Tin nhắn mới')).length, 0);
+
+  const seen = (await lecturer.get(threads)).data[0];
+  assert.deepEqual([seen.id, seen.unread, seen.lastMessage], [own, 2, 'Em cảm ơn thầy cô.']);
+  const { data, canWrite } = await lecturer.get(`/threads/${own}`);
+  assert.deepEqual([canWrite, data.map((m: any) => [m.authorRole, m.isMine])], [true, [['STUDENT', false], ['STUDENT', false]]]);
+  await lecturer.post(`/threads/${own}/read`, { until: data[0].at });
+  assert.equal((await lecturer.get(threads)).data[0].unread, 1);
+  await lecturer.post(`/threads/${own}/read`, { until: data[1].at });
+  assert.equal((await lecturer.get(threads)).data[0].unread, 0);
+  await lecturer.post(`/threads/${own}/messages`, { content: 'Em nộp ở mục Minh chứng.' });
+  assert.equal((await first.get(threads)).data[0].unread, 1);
+
+  for (const outsider of [...outsiders, second]) {
+    await outsider.refused(404, 'GET', `/threads/${own}`);
+    await outsider.refused(404, 'POST', `/threads/${own}/messages`, { content: 'x' });
+  }
+  await first.refused(400, 'POST', `/threads/${own}/messages`, { content: '   ' });
+  await leader.refused(403, 'GET', threads);
+});
+
+test('both supervisors and the office agree in the thread of the group, which students do not see', async () => {
+  const threads = `/plans/${planId}/threads`;
+  await mentor.post(`/threads/${groupId}/messages`, { content: 'Em Ánh dạy tốt, tôi đề nghị 9 điểm.' });
+  assert.ok((await titles(manager)).includes('Tin nhắn mới từ Đỗ Văn Cơ Sở 1'));
+  assert.equal((await lecturer.get(`${threads}?kind=GROUP`)).data[0].unread, 1);
+  assert.equal((await manager.get(`${threads}?kind=GROUP`)).meta.total, 2);
+  for (const person of [first, third, otherLecturer, otherMentor]) await person.refused(404, 'GET', `/threads/${groupId}`);
+  assert.deepEqual((await first.get(threads)).data.map((row: any) => row.kind), ['STUDENT']);
+});
+
+test('the lecturer sums up both forms and proposes a grade before the result is worked out', async () => {
+  const id = enrollmentOf.get(first)!;
+  const submit = async (person: Person, enrollmentId: string, share: number, comment: string) => {
+    const { criteria } = await person.get(`/enrollments/${enrollmentId}/evaluation`);
+    await person.post(`/enrollments/${enrollmentId}/evaluation/submit`, { scores: Object.fromEntries(criteria.map((k: any) => [k.id, k.maxScore * share])), comment });
+  };
+  await submit(mentor, id, 0.9, 'Tác phong tốt');
+  // The lecturer scores without knowing the mentor's score.
+  let state = await lecturer.get(`/enrollments/${id}/proposal`);
+  assert.deepEqual([state.mentor, state.canPropose, state.finalScore], [{ status: 'SUBMITTED', score: null, comment: null }, false, null]);
+  const grade = (label: string) => state.gradeLevels.find((g: any) => g.label === label).id;
+  await lecturer.refused(422, 'PUT', `/enrollments/${id}/proposal`, { gradeLevelId: grade('Giỏi'), note: 'Sớm' });
+  await submit(lecturer, id, 0.8, 'Hồ sơ đầy đủ');
+  state = await lecturer.get(`/enrollments/${id}/proposal`);
+  assert.deepEqual([state.mentor.score, state.finalScore, state.suggestedGradeId, state.canPropose], [9, 8.6, grade('Giỏi'), true]);
+  await otherLecturer.refused(404, 'GET', `/enrollments/${id}/proposal`);
+  await mentor.refused(403, 'GET', `/enrollments/${id}/proposal`);
+  await lecturer.refused(400, 'PUT', `/enrollments/${id}/proposal`, { gradeLevelId: grade('Giỏi'), note: '' });
+  await lecturer.put(`/enrollments/${id}/proposal`, { gradeLevelId: grade('Giỏi'), note: 'Hai phía thống nhất' });
+  const row = (await manager.get(`/plans/${planId}/results`)).data.find((r: any) => r.enrollmentId === id);
+  assert.deepEqual([row.proposedGrade, row.status], ['Giỏi', 'NONE']);
+
+  await submit(lecturer, enrollmentOf.get(second)!, 0.5, '');
+  await submit(mentor, enrollmentOf.get(second)!, 0.6, '');
+  await manager.post(`/plans/${planId}/results/aggregate`);
+  await lecturer.refused(422, 'PUT', `/enrollments/${id}/proposal`, { gradeLevelId: grade('Đạt'), note: 'Muộn' });
+});
+
+test('a supervisor reads the report of their own groups, and grades only once they are published', async () => {
+  const report = (person: Person) => person.get(`/plans/${planId}/reports/summary`);
+  const grades = (summary: any) => summary.grades.map((g: any) => g.count);
+  assert.deepEqual(grades(await report(manager)), [1, 1, 0]);
+  for (const person of [lecturer, mentor]) {
+    const summary = await report(person);
+    assert.deepEqual([summary.students, summary.schools, summary.groups, grades(summary)], [2, 1, 1, [0, 0, 0]]);
+    assert.deepEqual((await person.get(`/plans/${planId}/reports/by-group`)).data.map((row: any) => row.name), ['Nhóm 01']);
+    assert.equal((await person.get(`/plans/${planId}/reports/by-school`)).data.length, 1);
+  }
+  await manager.post(`/plans/${planId}/results/publish`);
+  assert.deepEqual(grades(await report(lecturer)), [1, 1, 0]);
+  assert.deepEqual(grades(await report(otherLecturer)), [0, 0, 0]);
+  await first.refused(403, 'GET', `/plans/${planId}/reports/summary`);
+  const file = await mentor.get(`/plans/${planId}/reports/export?format=pdf&part=group`);
+  assert.equal(file.subarray(0, 5).toString(), '%PDF-');
+});
+
+test('the office compares cohorts, majors, faculties and schools over the plans it chooses', async () => {
+  const read = (query: string) => leader.get(`/reports/compare?${query}`);
+  const names = async (query: string) => (await read(query)).data.map((row: any) => row.name);
+  assert.deepEqual(await names('by=cohort'), ['Chưa ghi khóa']);
+  const majorId = await idOf(admin, '/majors', () => true);
+  await admin.patch(`/majors/${majorId}`, { code: 'SPT', name: 'Sư phạm Toán', faculty: 'Khoa Toán', isActive: true });
+  await admin.patch(`/classes/${classId}`, { code: 'T01', name: 'Toán K50', majorId, cohort: 'K50', isActive: true });
+
+  const { plans, schools: schoolCount, total } = await read('by=cohort');
+  assert.deepEqual([plans, schoolCount, await names('by=cohort'), await names('by=faculty')], [1, 2, ['K50'], ['Khoa Toán']]);
+  // 8.6 and 5 x 40% + 6 x 60% = 5.6.
+  assert.deepEqual([total.students, total.graded, total.completed, total.averageScore], [3, 2, 0, 7.1]);
+  assert.deepEqual(total.grades, [{ label: 'Giỏi', count: 1 }, { label: 'Đạt', count: 1 }]);
+  assert.deepEqual((await read('by=school')).data.map((row: any) => [row.name, row.students, row.graded]), [['Trường THPT Lê Lợi', 1, 0], ['Trường THPT Nguyễn Đức Cảnh', 2, 2]]);
+  assert.equal((await read(`by=major&majorId=${majorId}&academicYearId=${academicYearId}`)).total.students, 3);
+  assert.deepEqual(await names('semester=1'), []);
+  await leader.refused(400, 'GET', '/reports/compare?by=ten');
+  for (const person of [admin, lecturer, mentor, first]) await person.refused(403, 'GET', '/reports/compare');
+  const file = await manager.get('/reports/compare/export?by=school&format=xlsx');
+  assert.equal(file.subarray(0, 2).toString(), 'PK');
+});
+
+test('a closed plan keeps its journal, files and messages, but nothing can be added', async () => {
+  await manager.post(`/enrollments/${enrollmentOf.get(third)}/withdraw`, { reason: 'Chuyển trường' });
+  await manager.post(`/plans/${planId}/close`);
+  await first.refused(422, 'POST', `/enrollments/${enrollmentOf.get(first)}/journal`, { day: dayFromNow(-3), content: 'Muộn' }, 'PLAN_LOCKED');
+  await first.refused(422, 'POST', `/threads/${enrollmentOf.get(first)}/messages`, { content: 'Muộn' }, 'PLAN_LOCKED');
+  await lecturer.refused(422, 'POST', `/plans/${planId}/documents`, form({ category: 'GUIDE', title: 'Muộn', groupId }, pdf('a.pdf')), 'PLAN_LOCKED');
+  assert.equal((await first.get(`/threads/${enrollmentOf.get(first)}`)).canWrite, false);
+  assert.equal((await first.get(`/plans/${planId}/journal`)).meta.total, 1);
+  assert.equal((await first.get(`/plans/${planId}/documents`)).meta.total, 2);
+  assert.equal(await db.message.count(), 4);
+});
