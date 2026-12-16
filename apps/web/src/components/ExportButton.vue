@@ -14,6 +14,7 @@ type Scope = 'all' | 'page' | 'selected';
 /** The button gives an Excel file of the ticked rows, or of every row when none is ticked. The arrow offers the other files. */
 const props = defineProps<{ path: string; query?: Query; total?: number; selection?: Selection }>();
 const open = useMenu();
+const alignLeft = ref(false);
 const pending = ref(false);
 const chosen = computed(() => props.selection?.count(props.total ?? 0) ?? 0);
 
@@ -24,6 +25,14 @@ const scopes = computed<{ value: Scope; label: Label }[]>(() => [
   { value: 'all', label: 'Tất cả kết quả' },
   ...(props.selection ? [{ value: 'page', label: 'Trang hiện tại' } as const, { value: 'selected', label: 'Các dòng đã chọn' } as const] : []),
 ]);
+
+/** The menu (w-56) hangs from the right edge of the button, or from the left edge where the dialog or page would cut it off. */
+function toggle(event: MouseEvent) {
+  const arrow = event.currentTarget as HTMLElement;
+  const edge = arrow.closest('dialog, main')?.getBoundingClientRect().left ?? 0;
+  alignLeft.value = arrow.getBoundingClientRect().right - edge < 224;
+  open.value = !open.value;
+}
 
 async function run(format: Format, scope: Scope) {
   if (pending.value) return;
@@ -47,11 +56,11 @@ async function run(format: Format, scope: Scope) {
         <LoaderCircle v-if="pending" :size="17" class="animate-spin" aria-hidden="true" /><FileSpreadsheet v-else :size="17" aria-hidden="true" />
         <span>{{ pending ? t('Đang tạo tệp...') : t('Xuất Excel') }}<template v-if="chosen && !pending"> ({{ chosen }})</template></span>
       </button>
-      <button type="button" class="px-2 transition-colors enabled:hover:bg-brand-soft" :disabled="pending" :aria-label="t('Chọn cách xuất tệp')" :aria-expanded="open" @click="open = !open">
+      <button type="button" class="px-2 transition-colors enabled:hover:bg-brand-soft" :disabled="pending" :aria-label="t('Chọn cách xuất tệp')" :aria-expanded="open" @click="toggle">
         <ChevronDown :size="16" aria-hidden="true" />
       </button>
     </div>
-    <div v-if="open" class="export-options absolute top-full right-0 z-30 mt-2 max-h-[55dvh] w-56 max-w-[calc(100vw-40px)] overflow-auto rounded-xl border border-line bg-surface p-1.5 shadow-menu">
+    <div v-if="open" class="export-options absolute top-full z-30 mt-2 max-h-[55dvh] w-56 max-w-[calc(100vw-40px)] overflow-auto rounded-xl border border-line bg-surface p-1.5 shadow-menu" :class="alignLeft ? 'left-0' : 'right-0'">
       <div v-for="format in formats" :key="format.value" role="group" :aria-label="t(format.label)" class="not-first:mt-1 not-first:border-t not-first:border-line not-first:pt-1">
         <p class="flex items-center gap-2 px-3 pt-2 pb-1 text-sm font-bold text-muted"><component :is="format.icon" :size="15" aria-hidden="true" />{{ t(format.label) }}</p>
         <button

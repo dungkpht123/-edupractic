@@ -74,7 +74,6 @@ function reset() {
   .list-actions { width: 100%; justify-content: space-between; }
   .list-actions > :deep(button) { flex: 1 1 auto; }
   .toolbar { gap: 8px; }
-  .list-actions :deep(.export-options) { left: 0; right: auto; }
 }
 @container (max-width: 350px) {
   .list-actions > :deep(button), .list-actions :deep(.export-split button) {
