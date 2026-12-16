@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
+import { CalendarDays, List, Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { api } from '@/api/client';
 import type { ActivityRow, GroupRow, Items, Paged } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
+import LoadState from '@/components/LoadState.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
 import StatusPill from '@/components/StatusPill.vue';
@@ -22,12 +23,17 @@ import { done, missing, total, waiting } from '@/lib/stats';
 import { useSessionStore } from '@/stores/session';
 import ActivityForm from './ActivityForm.vue';
 import AttendanceModal from './AttendanceModal.vue';
+import ActivityCalendar from './ActivityCalendar.vue';
 
 const session = useSessionStore();
 const { plan, planPath, isOpen, isWorking } = useCurrentPlan();
 const list = useListQuery(['status', 'groupId']);
 const picked = useSelection(() => `${plan.value?.id ?? ''}|${session.role}|${list.search.value}|${list.sort.value}|${list.dir.value}|${JSON.stringify(list.filters.value)}`);
 const { data, error } = useApiQuery<Paged<ActivityRow>>(planPath('/activities'), list.params);
+const calendarMode = ref(false);
+const calendarPath = computed(() => (calendarMode.value ? planPath('/activities')() : null));
+const calendarQuery = computed(() => ({ ...list.params.value, page: 1, pageSize: 5000 }));
+const { data: calendarData, error: calendarError } = useApiQuery<Paged<ActivityRow>>(calendarPath, calendarQuery, 60_000);
 const stats = computed(() => {
   if (!data.value?.counts) return [];
   const { UPCOMING = 0, ONGOING = 0, OVERDUE = 0, COMPLETED = 0, CANCELLED = 0 } = data.value.counts;
@@ -71,9 +77,17 @@ const cancel = (row: ActivityRow) =>
       @update:model-value="list.set({ groupId: $event })"
     />
     <FilterSelect label="Tất cả trạng thái" :options="optionsOf('activity')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
-    <template v-if="canPlan" #actions><BaseButton @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm hoạt động') }}</span></BaseButton></template>
+    <template #actions>
+      <div class="flex flex-wrap gap-2">
+        <BaseButton :variant="calendarMode ? 'light' : 'gray'" @click="calendarMode = true"><CalendarDays :size="15" /><span>{{ t('Lịch tuần') }}</span></BaseButton>
+        <BaseButton :variant="calendarMode ? 'gray' : 'light'" @click="calendarMode = false"><List :size="15" /><span>{{ t('Danh sách') }}</span></BaseButton>
+        <BaseButton v-if="canPlan" @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm hoạt động') }}</span></BaseButton>
+      </div>
+    </template>
   </ListToolbar>
-  <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="isStudent ? 650 : 900" empty="Chưa có hoạt động nào." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
+  <ActivityCalendar v-if="calendarMode && calendarData" :activities="calendarData.data" />
+  <LoadState v-else-if="calendarMode" :error="calendarError" />
+  <DataTable v-else panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="isStudent ? 650 : 900" empty="Chưa có hoạt động nào." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #title="{ row }">
       <b>{{ row.title }}</b>
       <span v-if="row.location" class="block text-muted">{{ row.location }}</span>
