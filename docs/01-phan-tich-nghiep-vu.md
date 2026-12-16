@@ -35,9 +35,11 @@ EduPractic quản lý trọn một đợt kiến tập sư phạm: lập kế ho
 
 **Trong phạm vi:** 12 trang nghiệp vụ của prototype, đăng nhập, phân quyền, nhật ký thao tác.
 
+**Bổ sung theo đặc tả chức năng ngày 16/12/2026:** nhật ký kiến tập từng ngày, tài liệu và biểu mẫu, trao đổi hai chiều trong hệ thống, sinh viên tự xác nhận có mặt, ý kiến chỉ đạo của lãnh đạo, đề xuất xếp loại của giảng viên, số liệu toàn trường và so sánh giữa các khóa, ngành, khoa, cơ sở, giảng viên đóng hoặc mở lại việc nhận bài. Các quy tắc tương ứng là BR-27 đến BR-34.
+
 **Yêu cầu bổ sung ngày 16/12/2026** gồm tìm kiếm và lọc, đánh số thứ tự, phân trang, chọn nhiều bản ghi, thao tác theo quyền, xuất Excel và PDF, in phiếu, chấm điểm và xếp loại. Xem [ma trận chức năng và cách nghiệm thu YC01–YC05](Yeu-cau-Cursor-EduPractic.md).
 
-Các hạng mục chưa được yêu cầu gồm chat hai chiều, gửi email hoặc SMS, nhập dữ liệu hàng loạt từ Excel, sinh viên tự đăng ký cơ sở, kết nối hệ thống đào tạo của trường và ứng dụng di động.
+Các hạng mục chưa được yêu cầu gồm gửi email hoặc SMS, nhập dữ liệu hàng loạt từ Excel, sinh viên tự đăng ký cơ sở, kết nối hệ thống đào tạo của trường và ứng dụng di động.
 
 ## 1.3. Thuật ngữ
 
@@ -53,17 +55,25 @@ Các hạng mục chưa được yêu cầu gồm chat hai chiều, gửi email 
 | Lần nộp | `Submission` | Một lần nộp cho một hạng mục. Bị trả lại thì nộp lần mới, lần cũ vẫn giữ |
 | Phiếu đánh giá | `Evaluation` | Điểm theo tiêu chí của một phía: giảng viên hoặc cơ sở |
 | Kết quả | `EnrollmentResult` | Điểm tổng hợp và xếp loại cuối cùng |
+| Nhật ký kiến tập | `JournalEntry` | Một ngày kiến tập của một sinh viên |
+| Tự xác nhận có mặt | `CheckIn` | Sinh viên báo mình có mặt. Điểm danh của người hướng dẫn mới là kết quả |
+| Tài liệu, biểu mẫu | `Document` | Tệp gửi cho cả đợt hoặc cho một nhóm |
+| Tin nhắn | `Message` | Một câu hỏi, trả lời trong cuộc trao đổi của sinh viên hoặc của nhóm |
+| Ý kiến chỉ đạo | `PlanDirective` | Chỉ đạo hoặc yêu cầu điều chỉnh của lãnh đạo, kèm phản hồi của cán bộ quản lý |
+| Đề xuất xếp loại | `GradeProposal` | Nhận xét tổng hợp và mức xếp loại giảng viên đề xuất |
+| Đóng nhận bài | `SubmissionClosure` | Một hạng mục không nhận bài nữa từ một nhóm |
 
 ## 1.4. Vai trò người dùng
 
 | Vai trò | Mã | Trách nhiệm | Phạm vi dữ liệu |
 |---|---|---|---|
+| Quản trị cấp cao | `SUPER_ADMIN` | Sửa ma trận quyền của các vai trò | Toàn bộ hệ thống |
 | Quản trị viên | `ADMIN` | Tài khoản, vai trò, danh mục dùng chung, nhật ký | Không xem điểm, minh chứng, nhận xét |
-| Cán bộ quản lý kiến tập | `MANAGER` | Điều phối toàn bộ đợt kiến tập | Mọi kế hoạch |
-| Lãnh đạo đơn vị phụ trách | `LEADER` | Phê duyệt, hủy kế hoạch, xem báo cáo | Xem mọi kế hoạch, không sửa dữ liệu điều hành |
-| Giảng viên hướng dẫn | `LECTURER` | Lập lịch, duyệt minh chứng, nhận xét, chấm điểm | Nhóm được phân công |
-| Giáo viên, cán bộ tại cơ sở | `MENTOR` | Xác nhận tham gia, nhận xét, chấm điểm tại cơ sở | Nhóm được phân công |
-| Sinh viên | `STUDENT` | Nộp minh chứng, xem lịch, nhận xét, kết quả | Chỉ dữ liệu của mình |
+| Cán bộ quản lý kiến tập | `MANAGER` | Điều phối toàn bộ đợt kiến tập, quản lý tài khoản (trừ tài khoản quản trị), biểu mẫu | Mọi kế hoạch |
+| Lãnh đạo đơn vị phụ trách | `LEADER` | Phê duyệt, hủy kế hoạch, gửi ý kiến chỉ đạo, xem và so sánh số liệu toàn trường | Xem mọi kế hoạch, không sửa dữ liệu điều hành |
+| Giảng viên hướng dẫn | `LECTURER` | Lập lịch, kiểm tra nhật ký, duyệt minh chứng, đóng hoặc mở nhận bài, nhận xét, chấm điểm, đề xuất xếp loại | Nhóm được phân công |
+| Giáo viên, cán bộ tại cơ sở | `MENTOR` | Lập lịch, xác nhận tham gia và nhật ký, nhận xét, chấm điểm tại cơ sở | Nhóm được phân công |
+| Sinh viên | `STUDENT` | Tự xác nhận có mặt, viết nhật ký, nộp minh chứng, trao đổi với người hướng dẫn, xem lịch, nhận xét, kết quả | Chỉ dữ liệu của mình |
 
 Một người có thể giữ nhiều vai trò, ví dụ giảng viên kiêm cán bộ quản lý. Ô "Vai trò đang xem" trên sidebar dùng để chuyển giữa các vai trò **thật sự được cấp**. Ai chỉ có một vai trò thì không thấy ô chọn này. `STUDENT` và `MENTOR` không kết hợp với vai trò khác.
 
@@ -93,7 +103,9 @@ Ma trận quyền chi tiết nằm ở [tài liệu 9](09-bao-mat-phan-quyen.md)
 | Thêm cơ sở dự kiến, ghi danh sinh viên | ✓ | – | ✓ | ✓ | – |
 | Xác nhận cơ sở, lập đoàn và nhóm, phân công | – | – | ✓ | ✓ | – |
 | Lập lịch hoạt động | – | – | ✓ | ✓ | – |
-| Điểm danh, nộp và duyệt minh chứng, nhận xét, chấm điểm | – | – | – | ✓ | – |
+| Điểm danh, nhật ký, nộp và duyệt minh chứng, đóng và mở nhận bài, nhận xét, trao đổi, chấm điểm | – | – | – | ✓ | – |
+| Tải lên tài liệu, biểu mẫu (người hướng dẫn chỉ khi đã công bố) | ✓ | – | ✓ | ✓ | – |
+| Lãnh đạo gửi ý kiến chỉ đạo | – | ✓ | ✓ | ✓ | – |
 | Giảng viên, giáo viên cơ sở, sinh viên nhìn thấy | – | – | – | ✓ | Chỉ xem |
 
 Công bố không đòi hỏi phân công đã xong, vì dữ liệu mẫu cho thấy kế hoạch được công bố khi vẫn còn sinh viên chờ xác nhận. Hệ thống chỉ cảnh báo các phần còn thiếu.
@@ -118,7 +130,7 @@ Cột "Nơi bảo đảm" cho biết quy tắc được chặn ở đâu. **CSDL
 | BR-12 | Chỉ điểm danh sinh viên đang thuộc nhóm, từ khi hoạt động bắt đầu, mỗi người một lần mỗi hoạt động | Service, CSDL (một lần) |
 | BR-13 | Mỗi hạng mục chỉ có một lần nộp đang chờ duyệt hoặc đã xác nhận | CSDL |
 | BR-14 | Hạng mục do phía nào phụ trách thì đúng người của phía đó trong nhóm được duyệt. Yêu cầu bổ sung phải có lý do | Service, CSDL (lý do) |
-| BR-15 | Nộp sau hạn vẫn được nhận nhưng bị đánh dấu nộp muộn | Service |
+| BR-15 | Nộp sau hạn vẫn được nhận nhưng bị đánh dấu nộp muộn. Giảng viên phụ trách nhóm nhận thông báo nộp trễ, kể cả khi hạng mục do giáo viên cơ sở duyệt | Service |
 | BR-16 | Nhận xét đã gửi thì không sửa, không xóa | Service |
 | BR-17 | Mỗi sinh viên có tối đa một phiếu của mỗi phía. Điểm từ 0 đến mức tối đa của tiêu chí, tiêu chí phải đúng kế hoạch và đúng phía | CSDL |
 | BR-18 | Chỉ tổng hợp khi đã nộp đủ phiếu của các phía có trọng số lớn hơn 0 | Service |
@@ -130,6 +142,14 @@ Cột "Nơi bảo đảm" cho biết quy tắc được chặn ở đâu. **CSDL
 | BR-24 | Thay người phụ trách giữa đợt: dữ liệu đã tạo giữ nguyên tác giả, phiếu nháp và việc chưa xử lý chuyển cho người mới | Service |
 | BR-25 | Không xóa vật lý dữ liệu đã phát sinh liên kết, chỉ khóa hoặc ngừng sử dụng | CSDL |
 | BR-26 | Nhật ký thao tác không thể sửa hoặc xóa | CSDL |
+| BR-27 | Sinh viên tự xác nhận có mặt từ 30 phút trước giờ bắt đầu đến hết ngày diễn ra, khi người hướng dẫn chưa điểm danh. Điểm danh của người hướng dẫn là kết quả cuối cùng | Service, CSDL (một lần) |
+| BR-28 | Mỗi sinh viên có một nhật ký cho mỗi ngày, trong thời gian kiến tập và không ở tương lai. Đã nộp thì không sửa hoặc xóa được cho đến khi được yêu cầu sửa | CSDL (một ngày), Service |
+| BR-29 | Giáo viên cơ sở xác nhận nhật ký, giảng viên kiểm tra và ghi nhận xét, mỗi bên chỉ làm phần của mình trong nhóm mình phụ trách. Cả hai bên đều yêu cầu sửa được khi nhật ký chưa được xác nhận, phải có lý do | Service |
+| BR-30 | Cán bộ quản lý gửi tài liệu cho cả đợt hoặc một nhóm và gắn được biểu mẫu với hạng mục hồ sơ. Người hướng dẫn chỉ gửi cho nhóm mình phụ trách. Chỉ người tải lên hoặc cán bộ quản lý xóa được | Service |
+| BR-31 | Cuộc trao đổi của sinh viên gồm sinh viên đó, giảng viên và giáo viên cơ sở của nhóm, cán bộ quản lý. Cuộc trao đổi của nhóm gồm hai người hướng dẫn và cán bộ quản lý, sinh viên không thấy | Service |
+| BR-32 | Lãnh đạo gửi ý kiến chỉ đạo từ khi kế hoạch được trình. Mỗi ý kiến được phản hồi một lần, không sửa, không xóa | Service |
+| BR-33 | Giảng viên đề xuất xếp loại khi đã nộp đủ phiếu và chưa tổng hợp kết quả. Đề xuất chỉ để tham khảo, điểm và xếp loại vẫn do server tính (BR-19). Sinh viên không thấy đề xuất | Service |
+| BR-34 | Giảng viên đóng hoặc mở lại việc nhận một hạng mục, riêng cho từng nhóm mình phụ trách. Khi đã đóng, sinh viên không nộp hoặc thu hồi được và người duyệt không yêu cầu bổ sung được. Bài đã nộp vẫn được xác nhận. Sinh viên chưa nộp nhận thông báo khi đóng và khi mở lại | Service |
 
 ### Công thức tính điểm
 
@@ -158,6 +178,7 @@ Số chữ số làm tròn ảnh hưởng đến xếp loại ở ranh giới. V
 | Nhóm kiến tập | Số nhóm của kế hoạch |
 | Hoàn thành hoạt động | Hoạt động đã hoàn thành / hoạt động chưa bị hủy |
 | Hồ sơ sinh viên đã cập nhật | Sinh viên đủ ngày sinh, giới tính, điện thoại, email / sinh viên tham gia |
+| Nhật ký đã được xác nhận | Nhật ký giáo viên cơ sở đã xác nhận / nhật ký sinh viên đã nộp |
 | Minh chứng đã xác nhận | Hạng mục bắt buộc đã xác nhận / (sinh viên tham gia × số hạng mục bắt buộc) |
 | Kết quả đã tổng hợp | Số kết quả / sinh viên tham gia |
 

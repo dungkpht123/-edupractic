@@ -1,6 +1,6 @@
 # 4. ERD PostgreSQL
 
-Cơ sở dữ liệu có 30 bảng, chia thành hai sơ đồ. Dấu chấm đầu dòng là cột bắt buộc, `<<UK>>` là duy nhất, cặp cột trong ngoặc là khóa ghép.
+Cơ sở dữ liệu có 40 bảng. Hai sơ đồ dưới đây vẽ 30 bảng của thiết kế ban đầu, 10 bảng thêm sau nằm ở bảng mục 4.3 và trong [schema đang chạy](../apps/api/prisma/schema.prisma). Dấu chấm đầu dòng là cột bắt buộc, `<<UK>>` là duy nhất, cặp cột trong ngoặc là khóa ghép.
 
 Để sơ đồ dễ đọc, các khóa ngoại chỉ ghi "ai thực hiện" (người duyệt, người chấm, người điểm danh) có trong danh sách cột nhưng không vẽ đường nối về `users`.
 
@@ -18,15 +18,18 @@ Cơ sở dữ liệu có 30 bảng, chia thành hai sơ đồ. Dấu chấm đ�
 
 | Nhóm | Bảng |
 |---|---|
-| Định danh | `users`, `user_roles`, `refresh_tokens` |
+| Định danh | `users`, `user_roles`, `refresh_tokens`, `role_permissions` |
 | Hồ sơ | `student_profiles`, `lecturer_profiles`, `mentor_profiles` |
 | Danh mục | `academic_years`, `majors`, `student_classes`, `host_schools` |
-| Kế hoạch | `internship_plans`, `plan_status_history`, `plan_host_schools` |
-| Phân công | `delegations`, `internship_groups`, `enrollments` |
-| Lịch | `activities`, `attendances` |
-| Minh chứng | `evidence_requirements`, `submissions`, `submission_files` |
+| Kế hoạch | `internship_plans`, `plan_status_history`, `plan_host_schools`, `plan_directives` |
+| Phân công | `delegations`, `internship_groups`, `enrollments`, `group_memberships` |
+| Lịch | `activities`, `attendances`, `check_ins` |
+| Nhật ký kiến tập | `journal_entries` |
+| Minh chứng | `evidence_requirements`, `submissions`, `submission_files`, `submission_closures` |
+| Tài liệu | `documents` |
 | Nhận xét | `feedbacks` |
-| Đánh giá | `evaluation_criteria`, `grade_levels`, `evaluations`, `evaluation_scores`, `enrollment_results` |
+| Đánh giá | `evaluation_criteria`, `grade_levels`, `evaluations`, `evaluation_scores`, `grade_proposals`, `enrollment_results` |
+| Trao đổi | `messages`, `message_reads` |
 | Hệ thống | `notifications`, `notification_recipients`, `audit_logs` |
 
 ## 4.4. Các quyết định thiết kế
@@ -42,6 +45,12 @@ Cơ sở dữ liệu có 30 bảng, chia thành hai sơ đồ. Dấu chấm đ�
 **Mỗi lần nộp là một dòng trong `submissions`.** Trạng thái hiện tại của hạng mục là lần nộp có số thứ tự lớn nhất, bỏ qua các lần sinh viên đã thu hồi. Không có cột trạng thái tổng hợp nên không thể lệch với lịch sử.
 
 **Một hoạt động thuộc một nhóm.** Khi tạo cho nhiều nhóm, hệ thống tạo mỗi nhóm một bản, vì mỗi nhóm có trạng thái hoàn thành và điểm danh riêng.
+
+**Cuộc trao đổi không có bảng riêng.** Mỗi tin nhắn thuộc một ghi danh (trao đổi của sinh viên) hoặc một nhóm (trao đổi giữa người hướng dẫn), CHECK bảo đảm đúng một trong hai. `message_reads` ghi mỗi người đã đọc đến đâu.
+
+**Đóng nhận bài là một dòng trong `submission_closures`.** Có dòng cho cặp nhóm và hạng mục nghĩa là đã đóng, mở lại thì xóa dòng. Lịch sử đóng, mở nằm trong `audit_logs`.
+
+**Học kỳ, khoa, khóa học** là ba cột `internship_plans.semester`, `majors.faculty`, `student_classes.cohort`, đều để trống được. Trang so sánh gom dòng trống vào "Chưa ghi khóa" và "Chưa ghi khoa".
 
 **Tiêu chí và thang xếp loại thuộc từng kế hoạch.** Trường đổi quy định năm sau thì kết quả năm trước không bị ảnh hưởng.
 

@@ -23,6 +23,7 @@ const session = useSessionStore();
 
 const { data, error } = useApiQuery<Items<EvidenceItem>>(() => `/enrollments/${props.enrollmentId}/submissions`);
 const item = computed(() => data.value?.data.find((r) => r.id === props.requirementId));
+const isLate = computed(() => !!item.value?.canSubmit && item.value.dueAt < new Date().toISOString());
 const latest = computed(() => item.value?.attempts.find((attempt) => attempt.status === 'SUBMITTED'));
 
 // Student
@@ -66,6 +67,7 @@ const message = computed(() => submit.error || recall.error || accept.error || r
         <button v-for="file in item.templates" :key="file.id" type="button" class="link" :disabled="template.pending" @click="template.execute(file)">{{ t('Tải mẫu: {title}', { title: file.title }) }}</button>
       </p>
       <NoticeBox v-if="item.blockedReason">{{ item.blockedReason }}</NoticeBox>
+      <NoticeBox v-else-if="isLate">{{ t('Đã quá hạn nộp. Bạn vẫn nộp được, bài sẽ được ghi là nộp trễ và giảng viên nhận thông báo.') }}</NoticeBox>
 
       <form v-if="item.canSubmit" class="mt-4 grid gap-3.5 rounded-xl bg-canvas p-4" @submit.prevent="submit.execute()">
         <FormField label="Tệp minh chứng" hint="PDF, DOCX, JPG hoặc PNG. Tối đa 5 tệp, mỗi tệp 10 MB.">
@@ -112,14 +114,15 @@ const message = computed(() => submit.error || recall.error || accept.error || r
         </li>
       </ol>
 
+      <NoticeBox v-if="item.canReview && item.isClosed">{{ t('Hạng mục này đã đóng nhận bài nên chưa thể yêu cầu bổ sung. Giảng viên cần mở lại trước.') }}</NoticeBox>
       <FormField v-if="item.canReview" label="Nhận xét khi duyệt" hint="Bắt buộc khi yêu cầu bổ sung." class="mt-4"><textarea v-model="comment" class="input" maxlength="500" /></FormField>
       <FormError :message="message" />
     </template>
     <template #actions>
       <BaseButton variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton>
-      <BaseButton v-if="session.role === 'STUDENT' && latest" variant="light" :pending="recall.pending" @click="recall.execute()">{{ t('Thu hồi lần nộp') }}</BaseButton>
+      <BaseButton v-if="session.role === 'STUDENT' && latest && !item?.isClosed" variant="light" :pending="recall.pending" @click="recall.execute()">{{ t('Thu hồi lần nộp') }}</BaseButton>
       <template v-if="item?.canReview">
-        <BaseButton variant="light" :disabled="!comment.trim() || accept.pending" :pending="revise.pending" @click="revise.execute()">{{ t('Yêu cầu bổ sung') }}</BaseButton>
+        <BaseButton variant="light" :disabled="!comment.trim() || item.isClosed || accept.pending" :pending="revise.pending" @click="revise.execute()">{{ t('Yêu cầu bổ sung') }}</BaseButton>
         <BaseButton :disabled="revise.pending" :pending="accept.pending" @click="accept.execute()">{{ t('Xác nhận') }}</BaseButton>
       </template>
     </template>

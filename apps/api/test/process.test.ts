@@ -20,6 +20,9 @@ const planId = await createDraft(manager, academicYearId, 'KH-01');
 for (const hostSchoolId of schools) await manager.post(`/plans/${planId}/host-schools`, { hostSchoolId, quota: 5 });
 await manager.post(`/plans/${planId}/enrollments`, { studentIds: students.map((s) => s.id) });
 const requirementId = await idOf(manager, `/plans/${planId}/requirements`, () => true);
+// Already past its deadline, and reviewed by the school mentor.
+await manager.post(`/plans/${planId}/requirements`, { title: 'Báo cáo thu hoạch', dueAt: hoursFromNow(-24), isMandatory: false, reviewerKind: 'MENTOR' });
+const reportId = await idOf(manager, `/plans/${planId}/requirements`, (row) => row.title === 'Báo cáo thu hoạch');
 
 const form = (fields: Record<string, string>, file?: File) => {
   const data = new FormData();
@@ -125,7 +128,7 @@ test('a supervisor shares files with their own group, and only that group can re
   for (const outsider of outsiders) await outsider.refused(404, 'GET', `/documents/${id}/download`);
 
   // The evidence item carries the form it has to follow.
-  const [item] = (await first.get(`/enrollments/${enrollmentOf.get(first)}/submissions`)).data;
+  const item = (await first.get(`/enrollments/${enrollmentOf.get(first)}/submissions`)).data.find((row: any) => row.id === requirementId);
   assert.deepEqual(item.templates.map((row: any) => row.title), ['Mẫu báo cáo thu hoạch']);
   await first.get(`/documents/${item.templates[0].id}/download`);
 
@@ -258,6 +261,64 @@ test('both supervisors and the office agree in the thread of the group, which st
   assert.equal((await manager.get(`${threads}?kind=GROUP`)).meta.total, 2);
   for (const person of [first, third, otherLecturer, otherMentor]) await person.refused(404, 'GET', `/threads/${groupId}`);
   assert.deepEqual((await first.get(threads)).data.map((row: any) => row.kind), ['STUDENT']);
+});
+
+test('a late file is taken and the lecturer is told, until the lecturer closes the item', async () => {
+  const handIn = (person: Person) => `/enrollments/${enrollmentOf.get(person)}/requirements/${reportId}/submissions`;
+  const upload = (name: string) => {
+    const data = new FormData();
+    data.append('files', pdf(name));
+    return data;
+  };
+  const itemOf = async (person: Person) => (await person.get(`/enrollments/${enrollmentOf.get(person)}/submissions`)).data.find((row: any) => row.id === reportId);
+  await first.post(handIn(first), upload('bao-cao.pdf'));
+  assert.equal((await itemOf(first)).attempts[0].isLate, true);
+  // The mentor reviews this item, and the lecturer still hears about it. Nobody from the other group does.
+  for (const person of [mentor, lecturer]) {
+    const [notice] = await inbox(person);
+    assert.equal(notice.title, 'Có bài nộp trễ hạn');
+    assert.match(notice.content, /^Nguyễn Thị Ánh nộp Báo cáo thu hoạch trễ hạn\. Hạn nộp là .+\d{4}\.$/);
+  }
+  for (const person of [otherLecturer, otherMentor]) assert.ok(!(await titles(person)).includes('Có bài nộp trễ hạn'));
+
+  // Only the lecturer of the group may close an item.
+  const url = `/groups/${groupId}/requirements/${reportId}`;
+  for (const person of [manager, leader, mentor, first]) {
+    await person.refused(403, 'POST', `${url}/close`);
+    await person.refused(403, 'GET', `/plans/${planId}/submission-closures`);
+  }
+  await otherLecturer.refused(404, 'POST', `${url}/close`);
+  await lecturer.refused(404, 'POST', `/groups/${groupId}/requirements/${planId}/close`);
+  await lecturer.post(`${url}/close`);
+  await lecturer.refused(409, 'POST', `${url}/close`, undefined, 'STATE_CHANGED');
+  const rowOf = async () => (await lecturer.get(`/plans/${planId}/submission-closures`)).data.find((row: any) => row.requirementId === reportId);
+  const row = await rowOf();
+  assert.deepEqual([row.groupId, row.handedIn, row.students, row.closedBy], [groupId, 1, 2, 'TS. Phạm Minh Đức']);
+  assert.ok(row.closedAt);
+  assert.ok((await manager.get(`/plans/${planId}/submissions?requirementId=${reportId}`)).data.every((r: any) => r.isClosed === (r.groupName === 'Nhóm 01')));
+
+  // The student who still owes the item is told and cannot hand it in. The other group is not affected.
+  assert.equal((await inbox(second))[0].title, 'Đã đóng nhận: Báo cáo thu hoạch');
+  assert.ok(!(await titles(first)).includes('Đã đóng nhận: Báo cáo thu hoạch'));
+  const closed = await itemOf(second);
+  assert.deepEqual([closed.canSubmit, closed.isClosed, closed.blockedReason], [false, true, 'Giảng viên đã đóng nhận bài']);
+  assert.match(await second.refused(422, 'POST', handIn(second), upload('tre.pdf')), /đóng nhận Báo cáo thu hoạch/);
+  await third.post(handIn(third), upload('nhom-khac.pdf'));
+  // What was handed in stays, can still be confirmed, and cannot be sent back or taken back while nothing new is accepted.
+  const { id } = (await itemOf(first)).attempts[0];
+  await first.refused(422, 'POST', `/submissions/${id}/recall`);
+  await mentor.refused(422, 'POST', `/submissions/${id}/request-revision`, { reason: 'Thiếu phần kết luận' });
+
+  await lecturer.post(`${url}/reopen`);
+  await lecturer.refused(409, 'POST', `${url}/reopen`, undefined, 'STATE_CHANGED');
+  assert.equal((await rowOf()).closedAt, null);
+  assert.equal((await inbox(second))[0].title, 'Mở lại nhận: Báo cáo thu hoạch');
+  await second.post(handIn(second), upload('tre.pdf'));
+  await mentor.post(`/submissions/${id}/request-revision`, { reason: 'Thiếu phần kết luận' });
+  await lecturer.post(`${url}/close`);
+  await first.refused(422, 'POST', handIn(first), upload('bo-sung.pdf'));
+  await lecturer.post(`${url}/reopen`);
+  await first.post(handIn(first), upload('bo-sung.pdf'));
 });
 
 test('the lecturer sums up both forms and proposes a grade before the result is worked out', async () => {

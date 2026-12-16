@@ -13,7 +13,7 @@ const twoDigits = (value: number) => String(value).padStart(2, '0');
 </script>
 
 <template>
-  <section v-if="plan" class="mb-4 flex flex-wrap items-center gap-x-7 gap-y-5 rounded-panel border border-line bg-linear-105 from-summary-from to-summary-to px-4 py-4 shadow-panel tablet:px-5 tablet:py-[18px]">
+  <section v-if="plan" class="mb-4 flex flex-wrap items-center gap-x-5 gap-y-5 rounded-panel border border-line bg-linear-105 from-summary-from to-summary-to px-4 py-4 shadow-panel tablet:px-5 tablet:py-[18px] wide:gap-x-7">
     <div class="flex min-w-0 flex-[1_1_330px] items-center gap-4">
       <span class="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-brand text-white"><GraduationCap :size="27" aria-hidden="true" /></span>
       <div class="min-w-0">
@@ -25,9 +25,9 @@ const twoDigits = (value: number) => String(value).padStart(2, '0');
         </p>
       </div>
     </div>
-    <ul v-if="stats?.length" class="grid flex-[2_1_560px] grid-cols-2 gap-x-4 gap-y-4 tablet:flex tablet:flex-wrap tablet:justify-between desktop:border-l desktop:border-line desktop:pl-7">
-      <li v-for="stat in stats" :key="stat.label" class="flex items-center gap-3">
-        <span class="grid size-11 shrink-0 place-items-center rounded-xl" :class="tones[stat.tone]"><component :is="stat.icon" :size="21" aria-hidden="true" /></span>
+    <ul v-if="stats?.length" class="grid flex-[2_1_560px] grid-cols-2 gap-x-4 gap-y-4 desktop:flex desktop:justify-between desktop:border-l desktop:border-line desktop:pl-5 wide:pl-7">
+      <li v-for="stat in stats" :key="stat.label" class="flex min-w-0 items-center gap-2.5 wide:gap-3">
+        <span class="grid size-10 shrink-0 place-items-center rounded-xl wide:size-11" :class="tones[stat.tone]"><component :is="stat.icon" :size="21" aria-hidden="true" /></span>
         <div>
           <span class="block text-sm leading-snug text-muted">{{ stat.label }}</span>
           <strong class="mt-0.5 block text-2xl leading-tight font-extrabold tabular-nums">{{ stat.value }}<span v-if="stat.note" class="ml-1.5 text-xs font-normal text-muted">{{ stat.note }}</span></strong>

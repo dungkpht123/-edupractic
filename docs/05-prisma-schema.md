@@ -7,6 +7,8 @@
 
 Hai file này là bản thiết kế. Ở PHASE 2 chúng được chép vào `apps/api/prisma` và `constraints.sql` được gộp vào migration đầu tiên.
 
+Các bảng thêm sau thiết kế chỉ có trong [schema đang chạy](../apps/api/prisma/schema.prisma) (40 model) và [các migration](../apps/api/prisma/migrations/).
+
 ## 5.1. Đã kiểm chứng
 
 Kiểm tra ngày 16/12/2026 với Prisma 7.10.1 và PostgreSQL 18.7 chạy trong container tạm:

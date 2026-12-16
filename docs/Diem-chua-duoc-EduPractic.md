@@ -3,6 +3,20 @@
 **Ngày tổng hợp: 16/12/2026**  
 **Đề tài:** Xây dựng hệ thống thông tin quản lý hoạt động kiến tập sư phạm cho sinh viên Trường Đại học X.
 
+## Cập nhật tối 16/12/2026
+
+Các điểm dưới đây đã được xử lý sau khi bản tổng hợp này được viết. Phần còn lại của tài liệu giữ nguyên như lúc tổng hợp.
+
+| Điểm đã nêu | Hiện trạng |
+|---|---|
+| Mục 2.1, sinh viên không biết vì sao không nộp được | Mỗi hạng mục ghi rõ lý do: chưa xếp nhóm, đang chờ duyệt, đã xác nhận, đợt đã đóng hoặc giảng viên đã đóng nhận bài |
+| Mục 2.2, sinh viên ít thao tác chủ động | Thêm nhật ký từng ngày, tự xác nhận có mặt, trao đổi với người hướng dẫn |
+| Nhật ký, phiếu tự phản ánh (P1) | Có trang Nhật ký kiến tập, giáo viên cơ sở xác nhận, giảng viên kiểm tra |
+| Chat ngoài phạm vi (mục 5) | Đã đưa vào phạm vi: trang Trao đổi |
+| Nộp trễ | Vẫn nhận bài, báo cho giảng viên. Giảng viên đóng được hạng mục khi cần |
+
+Sinh viên tự đăng ký cơ sở, yêu cầu xem xét kết quả, nhập Excel và gửi email vẫn chưa có.
+
 ## 1. Nhận xét chung
 
 Các chức năng hiện có nhìn chung **phù hợp với đề tài**: quản lý kế hoạch, cơ sở tiếp nhận, đoàn/nhóm, lịch hoạt động, điểm danh, minh chứng, nhận xét, đánh giá, kết quả và báo cáo. Sinh viên là người tham gia đợt kiến tập, không phải người điều hành, nên việc không cho sinh viên sửa kế hoạch, phân công hay điểm là phù hợp với mô hình phân quyền.

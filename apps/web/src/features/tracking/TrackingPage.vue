@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LockKeyhole } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import type { EvidenceRow, Items, Paged, Requirement } from '@/api/types';
@@ -19,13 +20,16 @@ import { t } from '@/lib/i18n';
 import { optionsOf, supervisorLabel } from '@/lib/labels';
 import { done, missing, sumOf, total, waiting } from '@/lib/stats';
 import { useSessionStore } from '@/stores/session';
+import ClosuresModal from './ClosuresModal.vue';
 import EvidenceList from './EvidenceList.vue';
 import EvidenceModal from './EvidenceModal.vue';
 
 const session = useSessionStore();
 const isStudent = computed(() => session.role === 'STUDENT');
 const isSupervisor = computed(() => session.role === 'LECTURER' || session.role === 'MENTOR');
-const { plan, planPath } = useCurrentPlan();
+const { plan, planPath, isOpen } = useCurrentPlan();
+const canClose = computed(() => isOpen.value && session.canOpen(['LECTURER'], ['evidence.close']));
+const closing = ref(false);
 const { enrollmentId, error: enrollmentError } = useMyEnrollment();
 
 const list = useListQuery(['status', 'requirementId', 'mine']);
@@ -69,12 +73,13 @@ const columns: Column[] = [
         <input type="checkbox" class="check" :checked="list.filters.value.mine === '1'" @change="list.set({ mine: list.filters.value.mine ? '' : '1' })" />
         <span>{{ t('Chỉ hồ sơ chờ tôi duyệt') }}</span>
       </label>
+      <template v-if="canClose" #actions><BaseButton @click="closing = true"><LockKeyhole :size="15" aria-hidden="true" /><span>{{ t('Đóng, mở nhận bài') }}</span></BaseButton></template>
     </ListToolbar>
     <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => `${row.enrollmentId}:${row.requirementId}`" :min-width="820" empty="Không có hồ sơ nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
       <template #studentCode="{ row }"><RouterLink :to="{ name: 'students-detail', params: { id: row.enrollmentId } }" class="link">{{ row.studentCode }}</RouterLink></template>
       <template #fullName="{ row }"><b>{{ row.fullName }}</b><br /><span class="text-muted">{{ row.groupName ?? t('Chưa có nhóm') }}</span></template>
       <template #requirementTitle="{ row }">{{ row.requirementTitle }}<span v-if="!row.isMandatory" class="text-muted"> ({{ t('không bắt buộc') }})</span></template>
-      <template #dueAt="{ row }">{{ formatDate(row.dueAt) }}</template>
+      <template #dueAt="{ row }">{{ formatDate(row.dueAt) }}<span v-if="row.isClosed" class="mt-0.5 block text-xs font-semibold text-accent-ink">{{ t('Đã đóng nhận bài') }}</span></template>
       <template #reviewerKind="{ row }">{{ supervisorLabel(row.reviewerKind) }}</template>
       <template #status="{ row }">
         <StatusPill kind="evidence" :value="row.status" />
@@ -88,5 +93,6 @@ const columns: Column[] = [
       </template>
     </DataTable>
   </template>
+  <ClosuresModal v-if="closing && plan" :plan-id="plan.id" @close="closing = false" />
   <EvidenceModal v-if="opened" :enrollment-id="opened.enrollmentId" :requirement-id="opened.requirementId" :student-name="opened.fullName" @close="opened = null" />
 </template>

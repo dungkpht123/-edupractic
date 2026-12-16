@@ -12,6 +12,16 @@ Mở [trang đăng nhập](http://127.0.0.1:5173/login). Tra mật khẩu theo t
 | `65a140209007` | Sinh viên khóa 65 | Xem yêu cầu chỉnh sửa phiếu dự giờ và nộp lại. |
 | `64a140209001` | Sinh viên khóa 64 | Mở kết quả đã công bố của `DEMO-KT-26A`. |
 
+Các luồng mới cần hai tài khoản cùng nhóm, dữ liệu mẫu chưa có sẵn nên phải tự tạo:
+
+| Luồng | Cách thử |
+|---|---|
+| Nhật ký | Sinh viên `65a140209001` viết và nộp nhật ký hôm nay, `demo.hd01` xác nhận, `gvkt01` kiểm tra. |
+| Đóng nhận bài | `gvkt01` mở Theo dõi & minh chứng, chọn "Đóng, mở nhận bài", đóng một hạng mục. Sinh viên của nhóm Toán chưa nộp sẽ nhận thông báo và không nộp được. |
+| Nộp trễ | Sau hạn của hạng mục, sinh viên nộp bài. `gvkt01` nhận thông báo "Có bài nộp trễ hạn". |
+| Trao đổi | `65a140209001` gửi câu hỏi ở trang Trao đổi, `gvkt01` hoặc `demo.hd01` trả lời. |
+| Chỉ đạo | `demo.ld` mở `DEMO-KT-27A`, gửi yêu cầu điều chỉnh. `demo.ql` phản hồi. |
+
 Xem trước [danh sách tài khoản](Demo-giao-dien-tai-khoan.png) và [biểu mẫu thêm tài khoản](Demo-them-tai-khoan.png).
 
 ## Phạm vi

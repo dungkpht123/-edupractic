@@ -11,7 +11,9 @@ Lớp thứ hai là phần dễ sai nhất. Một giảng viên có quyền duy�
 
 **Vai trò đang dùng.** Người có nhiều vai trò gửi kèm header `X-Active-Role`. Server xác nhận người đó thật sự có vai trò này và chỉ áp dụng quyền của vai trò đó. Vai trò được ghi vào nhật ký.
 
-**Ma trận quyền nằm trong code**, không cho sửa trên giao diện. "Phân quyền" ở trang Tài khoản là gán vai trò cho người dùng. Quyền ở đây gắn với quy tắc nghiệp vụ, nên cho sửa tự do có thể tạo ra tổ hợp phá vỡ quy trình, ví dụ sinh viên tự duyệt minh chứng.
+**Ma trận quyền mặc định nằm trong code** ([permissions.ts](../apps/api/src/modules/auth/permissions.ts)). Quản trị cấp cao sửa được ma trận này, bản đã sửa lưu ở bảng `role_permissions` và thay cho bản mặc định. Phạm vi dữ liệu ở lớp 2 và các quy tắc BR không phụ thuộc ma trận, nên cấp thêm quyền không cho ai duyệt bài của nhóm khác hoặc tự duyệt kế hoạch của mình.
+
+**Thêm quyền mới phải thêm cả vào migration.** Khi bảng `role_permissions` đã có dữ liệu, quyền chỉ khai báo trong code sẽ bị từ chối. Quy tắc đường dẫn trong `permissions.ts` xét từ trên xuống, quy tắc riêng phải đứng trước quy tắc chung.
 
 ## 9.2. Ma trận quyền
 
@@ -19,20 +21,26 @@ T tạo và sửa, X xem, – không có quyền. "Nhóm" là nhóm được ph�
 
 | Dữ liệu | QT | QL | LĐ | GV | CS | SV |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
-| Tài khoản, vai trò | T | – | – | – | – | – |
+| Tài khoản, vai trò | T | T, trừ tài khoản quản trị | X | – | – | – |
 | Danh mục dùng chung | T | X | X | – | – | – |
-| Nhật ký hệ thống | X | – | – | – | – | – |
+| Lịch sử hoạt động | X | X | X | – | – | – |
 | Hồ sơ sinh viên | – | T | X | X Nhóm | X Nhóm (rút gọn) | X Mình |
 | Cơ sở tiếp nhận | – | T | X | – | – | – |
 | Kế hoạch | – | T | X, duyệt, hủy | X | X | X |
+| Ý kiến chỉ đạo | – | X, phản hồi | T | – | – | – |
 | Ghi danh, đoàn, nhóm | – | T | X | X Nhóm | X Nhóm | X Mình |
-| Lịch hoạt động | – | T | X | T Nhóm | X Nhóm, đánh dấu hoàn thành | X Mình |
-| Điểm danh | – | X | X | T Nhóm | T Nhóm | X Mình |
-| Minh chứng | – | X | X | X Nhóm, duyệt | X Nhóm, duyệt | T Mình |
+| Lịch hoạt động | – | T | X | T Nhóm | T Nhóm | X Mình |
+| Điểm danh | – | X | X | T Nhóm | T Nhóm | X Mình, tự xác nhận có mặt |
+| Nhật ký kiến tập | – | X | X | X Nhóm, kiểm tra | X Nhóm, xác nhận | T Mình |
+| Minh chứng, báo cáo | – | X | X | X Nhóm, duyệt, đóng hoặc mở nhận bài | X Nhóm, duyệt | T Mình |
+| Tài liệu, biểu mẫu | – | T | X | T Nhóm | T Nhóm | X |
 | Nhận xét | – | X | X | T Nhóm | T Nhóm | X Mình, đã gửi |
 | Phiếu đánh giá | – | X, mở lại | X | T phiếu phía mình | T phiếu phía mình | – |
+| Đề xuất xếp loại | – | X | X | T Nhóm | – | – |
 | Kết quả | – | T | X | X Nhóm, đã công bố | X Nhóm, đã công bố | X Mình, đã công bố |
-| Báo cáo | – | X | X | – | – | – |
+| Báo cáo của đợt | – | X | X | X Nhóm | X Nhóm | – |
+| Số liệu toàn trường, so sánh | – | X | X | – | – | – |
+| Trao đổi | – | T | – | T Nhóm | T Nhóm | T Mình |
 | Soạn thông báo | – | T | – | T Nhóm | – | – |
 
 "Rút gọn" là mã sinh viên, họ tên, lớp, điện thoại. Giáo viên cơ sở không thấy ngày sinh.
@@ -42,7 +50,8 @@ T tạo và sửa, X xem, – không có quyền. "Nhóm" là nhóm được ph�
 - Người trình kế hoạch không được tự duyệt, kể cả khi có cả hai vai trò. CSDL chặn trực tiếp.
 - Quản trị viên cấp quyền nhưng không xem điểm và minh chứng.
 - Cán bộ quản lý tổng hợp kết quả nhưng không nhập hay sửa được điểm của người chấm.
-- Cán bộ quản lý tạo hồ sơ người dùng nhưng không tự cấp được tài khoản đăng nhập hay vai trò quản lý.
+- Cán bộ quản lý quản lý tài khoản của mọi người trừ quản trị viên, không cấp được vai trò quản trị. Mọi thay đổi vai trò đều ghi vào lịch sử hoạt động.
+- Giảng viên đề xuất xếp loại nhưng không sửa được kết quả. Đề xuất không hiện với sinh viên.
 
 ## 9.3. Xác thực và phiên đăng nhập
 
@@ -75,7 +84,7 @@ Giới hạn loại file và dung lượng là đề xuất, có thể đổi tr
 
 ## 9.5. Nhật ký thao tác
 
-Ghi lại: đăng nhập và đăng nhập thất bại, thay đổi tài khoản và vai trò, mọi chuyển trạng thái kế hoạch, phân công và chuyển nhóm, đổi lịch, duyệt minh chứng, nộp và mở lại phiếu, tổng hợp và công bố kết quả, tải file minh chứng.
+Ghi lại: đăng nhập và đăng nhập thất bại, thay đổi tài khoản và vai trò, mọi chuyển trạng thái kế hoạch, phân công và chuyển nhóm, đổi lịch, duyệt minh chứng, đóng và mở nhận bài, xác nhận và kiểm tra nhật ký, ý kiến chỉ đạo, nộp và mở lại phiếu, tổng hợp và công bố kết quả, tải file minh chứng.
 
 Mỗi dòng gồm người thao tác, vai trò đang dùng, thời điểm, IP, đối tượng, giá trị trước và sau, lý do nếu có. Không ghi mật khẩu hoặc token.
 

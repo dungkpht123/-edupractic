@@ -1,8 +1,6 @@
-# EduPractic: tài liệu PHASE 1
+# EduPractic: tài liệu
 
-Phân tích và thiết kế hệ thống quản lý kiến tập sư phạm. Giai đoạn này chưa có code ứng dụng.
-
-**Trạng thái:** chờ xác nhận trước khi bắt đầu PHASE 2.
+Phân tích và thiết kế hệ thống quản lý kiến tập sư phạm. Ứng dụng đã có trong `apps/api` và `apps/web`. Tài liệu 1, 2, 4, 6 và 9 được cập nhật ngày 16/12/2026 theo đặc tả chức năng QL, LD, GV, GCS, SV.
 
 | # | Tài liệu |
 |---|---|
@@ -30,7 +28,7 @@ Nếu không có ý kiến, tôi làm theo cột "Mặc định".
 | 3 | Lãnh đạo có phải duyệt kết quả trước khi công bố? | Không, chỉ duyệt kế hoạch | Thêm một trạng thái kết quả |
 | 4 | Hệ thống phục vụ một đơn vị hay nhiều khoa? | Một đơn vị | Thêm bảng khoa và một lớp phạm vi dữ liệu |
 | 5 | Ai ghi danh sinh viên? | Cán bộ quản lý thêm danh sách | Thêm luồng sinh viên đăng ký |
-| 6 | "Trao đổi" trong trang Thông báo có nghĩa là chat hai chiều? | Không, chỉ có thông báo một chiều và nhận xét | Thêm module tin nhắn |
+| 6 | "Trao đổi" trong trang Thông báo có nghĩa là chat hai chiều? | Đã chốt ngày 16/12/2026: có. Trang Trao đổi cho sinh viên, người hướng dẫn và cán bộ quản lý, xem BR-31 | Đã làm |
 | 7 | Có cần xuất file, nhập Excel và gửi email? | Bắt buộc xuất file theo [YC01–YC05](Yeu-cau-Cursor-EduPractic.md). Nhập Excel và gửi email chưa được yêu cầu. | Danh sách nghiệp vụ, phiếu đánh giá và báo cáo |
 | 8 | Đồng ý 5 điều chỉnh giao diện ở mục 7.3? | Đồng ý | Chỉ giao diện |
 | 9 | Tách `education` thành repository Git riêng? | Có, xem [mục cuối tài liệu 8](08-cau-truc-thu-muc.md) | Cách làm việc với Git |

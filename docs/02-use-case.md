@@ -1,6 +1,6 @@
 # 2. Use Case Diagram
 
-Hệ thống có 25 use case, chia thành hai sơ đồ để dễ đọc. File nguồn PlantUML nằm cạnh file SVG trong [diagrams/](diagrams/).
+Hệ thống có 33 use case. Hai sơ đồ dưới đây vẽ 25 use case ban đầu, UC26 đến UC33 được bổ sung ngày 16/12/2026 và có trong bảng ở mục 2.3. File nguồn PlantUML nằm cạnh file SVG trong [diagrams/](diagrams/).
 
 ## 2.1. Quản trị và tổ chức đợt kiến tập
 
@@ -17,9 +17,9 @@ Hệ thống có 25 use case, chia thành hai sơ đồ để dễ đọc. File 
 | Mã | Use case | Tác nhân | Trang trên giao diện |
 |---|---|---|---|
 | UC01 | Đăng nhập, đổi mật khẩu | Tất cả | Đăng nhập, Cài đặt |
-| UC02 | Quản lý tài khoản và vai trò | Quản trị viên | Tài khoản & phân quyền |
+| UC02 | Quản lý tài khoản và vai trò | Quản trị viên, cán bộ quản lý (trừ tài khoản quản trị) | Tài khoản & phân quyền |
 | UC03 | Quản lý danh mục dùng chung | Quản trị viên | Cài đặt |
-| UC04 | Tra cứu nhật ký hệ thống | Quản trị viên | Tài khoản & phân quyền |
+| UC04 | Tra cứu lịch sử hoạt động | Quản trị viên, cán bộ quản lý, lãnh đạo | Tài khoản & phân quyền |
 | UC05 | Quản lý hồ sơ sinh viên, giảng viên, giáo viên cơ sở | Cán bộ quản lý | Hồ sơ sinh viên, Cơ sở tiếp nhận |
 | UC06 | Quản lý cơ sở tiếp nhận | Cán bộ quản lý | Cơ sở tiếp nhận |
 | UC07 | Lập kế hoạch, tiêu chí, hạng mục hồ sơ | Cán bộ quản lý | Kế hoạch kiến tập |
@@ -28,7 +28,7 @@ Hệ thống có 25 use case, chia thành hai sơ đồ để dễ đọc. File 
 | UC10 | Ghi nhận cơ sở xác nhận chỉ tiêu | Cán bộ quản lý | Cơ sở tiếp nhận |
 | UC11 | Ghi danh và xác nhận sinh viên | Cán bộ quản lý | Hồ sơ sinh viên |
 | UC12 | Phân công đoàn, nhóm | Cán bộ quản lý | Đoàn, nhóm & phân công |
-| UC13 | Quản lý lịch hoạt động | Cán bộ quản lý, giảng viên | Lịch trình & nhiệm vụ |
+| UC13 | Quản lý lịch hoạt động | Cán bộ quản lý, giảng viên, giáo viên cơ sở | Lịch trình & nhiệm vụ |
 | UC14 | Xác nhận tham gia hoạt động | Giảng viên, giáo viên cơ sở | Lịch trình & nhiệm vụ |
 | UC15 | Nộp hồ sơ, minh chứng | Sinh viên | Theo dõi & minh chứng |
 | UC16 | Duyệt hồ sơ, minh chứng | Giảng viên, giáo viên cơ sở | Theo dõi & minh chứng |
@@ -36,13 +36,21 @@ Hệ thống có 25 use case, chia thành hai sơ đồ để dễ đọc. File 
 | UC18 | Chấm phiếu đánh giá | Giảng viên, giáo viên cơ sở | Đánh giá & kết quả |
 | UC19 | Tổng hợp và công bố kết quả | Cán bộ quản lý | Đánh giá & kết quả |
 | UC20 | Xem nhận xét và kết quả của mình | Sinh viên | Hướng dẫn & nhận xét, Đánh giá & kết quả |
-| UC21 | Xem báo cáo, thống kê | Cán bộ quản lý, lãnh đạo | Báo cáo & thống kê |
+| UC21 | Xem báo cáo, thống kê | Cán bộ quản lý, lãnh đạo, người hướng dẫn trong nhóm của mình | Báo cáo & thống kê |
 | UC22 | Soạn và gửi thông báo | Cán bộ quản lý, giảng viên | Thông báo |
 | UC23 | Nhận thông báo | Tất cả | Thông báo |
 | UC24 | Hủy kế hoạch | Lãnh đạo | Kế hoạch kiến tập |
 | UC25 | Xem kế hoạch, nhóm, lịch trong phạm vi của mình | Giảng viên, giáo viên cơ sở, sinh viên | Kế hoạch, Đoàn nhóm, Lịch trình |
+| UC26 | Viết, nộp nhật ký từng ngày; xác nhận và kiểm tra nhật ký | Sinh viên, giáo viên cơ sở, giảng viên | Nhật ký kiến tập |
+| UC27 | Tự xác nhận có mặt | Sinh viên | Lịch trình & nhiệm vụ |
+| UC28 | Quản lý biểu mẫu, gửi tài liệu hướng dẫn | Cán bộ quản lý, giảng viên, giáo viên cơ sở | Tài liệu & biểu mẫu |
+| UC29 | Hỏi đáp, trao đổi | Sinh viên, giảng viên, giáo viên cơ sở, cán bộ quản lý | Trao đổi |
+| UC30 | Gửi và phản hồi ý kiến chỉ đạo | Lãnh đạo, cán bộ quản lý | Kế hoạch kiến tập |
+| UC31 | Tổng hợp hai phiếu và đề xuất xếp loại | Giảng viên | Đánh giá & kết quả |
+| UC32 | Xem số liệu toàn trường, so sánh khóa, ngành, khoa, cơ sở | Cán bộ quản lý, lãnh đạo | Toàn trường |
+| UC33 | Đóng, mở lại nhận bài của nhóm | Giảng viên | Theo dõi & minh chứng |
 
-Lãnh đạo ngoài UC08, UC21, UC24 còn có quyền xem mọi dữ liệu điều hành của kế hoạch.
+Lãnh đạo ngoài UC08, UC21, UC24, UC30, UC32 còn có quyền xem mọi dữ liệu điều hành của kế hoạch.
 
 ## 2.4. Đặc tả các use case quan trọng
 
@@ -77,6 +85,16 @@ Bốn use case dưới đây quyết định tính đúng đắn của dữ li�
 | Luồng thay thế | 2a. Yêu cầu bổ sung: bắt buộc nhập lý do. Sinh viên nộp lần mới, lần cũ vẫn được lưu |
 | Ngoại lệ | Sinh viên vừa thu hồi: báo trạng thái đã thay đổi |
 | Quy tắc | BR-13, BR-14, BR-15 |
+
+### UC33 Đóng, mở lại nhận bài của nhóm
+
+| | |
+|---|---|
+| Điều kiện trước | Kế hoạch đã công bố. Giảng viên phụ trách nhóm |
+| Luồng chính | 1. Sinh viên nộp sau hạn: bài được nhận, ghi là nộp trễ, giảng viên nhận thông báo. 2. Giảng viên mở "Đóng, mở nhận bài", chọn hạng mục của nhóm và đóng. 3. Sinh viên chưa nộp nhận thông báo và không nộp được nữa |
+| Luồng thay thế | Mở lại: sinh viên chưa nộp nhận thông báo và nộp được |
+| Ngoại lệ | Sinh viên đang nộp đúng lúc đóng: hai thao tác xếp hàng, bài đến trước được nhận, bài đến sau bị từ chối |
+| Quy tắc | BR-15, BR-34 |
 
 ### UC19 Tổng hợp và công bố kết quả
 
