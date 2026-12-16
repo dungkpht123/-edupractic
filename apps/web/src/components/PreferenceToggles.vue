@@ -3,14 +3,11 @@ import { Languages, Moon, Sun } from '@lucide/vue';
 import { lang, t } from '@/lib/i18n';
 import { theme, toggleTheme } from '@/lib/theme';
 
-const props = defineProps<{ grouped?: boolean }>();
-const style = props.grouped
-  ? 'flex min-w-11 flex-1 items-center justify-center gap-1.5 self-stretch px-2.5 text-sm font-[750] text-neutral-ink hover:bg-hover'
-  : 'flex h-[42px] min-w-[42px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-2.5 text-sm font-[750] text-neutral-ink hover:border-hover-line hover:bg-hover';
+const style = 'flex h-[46px] min-w-[46px] items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-[750] text-neutral-ink hover:border-hover-line hover:bg-hover';
 </script>
 
 <template>
-  <div class="flex" :class="grouped ? 'items-stretch self-stretch divide-x divide-line' : 'items-center gap-2'">
+  <div class="flex items-center gap-2">
     <button
       type="button"
       :class="style"

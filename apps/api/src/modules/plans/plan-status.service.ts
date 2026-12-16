@@ -1,15 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { Readiness } from '@edupractic/contract';
-import { currentUser } from '../../common/context.ts';
+import { context, currentUser } from '../../common/context.ts';
 import { rule, stateChanged } from '../../common/errors.ts';
 import { formatDate } from '../../common/format.ts';
 import { stored, t } from '../../common/i18n.ts';
 import { audit, notify } from '../../db/log.ts';
-import { participants, usersWithRole } from '../../db/people.ts';
 import { type Db, PrismaService } from '../../db/prisma.service.ts';
 import { getPlan, working } from '../../db/scope.ts';
 import type { InternshipPlan } from '../../generated/prisma/client.ts';
-import type { PlanStatus } from '../../generated/prisma/enums.ts';
+import type { PlanStatus, Role } from '../../generated/prisma/enums.ts';
 
 type SignedBy = Partial<Pick<InternshipPlan, 'submittedById' | 'approvedById'>>;
 
@@ -34,8 +33,8 @@ export class PlanStatusService {
 
   approve(id: string) {
     return this.change(id, ['SUBMITTED'], 'APPROVED', async (tx, plan) => {
-      // BR-08: the person who submitted the plan cannot approve it, whichever role they are using.
-      if (plan.submittedById === currentUser().id) rule(t('Người trình kế hoạch không được tự phê duyệt.'));
+      // BR-08: an administrator may approve their own plan, and the history shows it.
+      if (plan.submittedById === currentUser().id && context().role !== 'ADMIN') rule(t('Người trình kế hoạch không được tự phê duyệt.'));
       await audit(tx, 'plan.approve', stored('Phê duyệt kế hoạch {name}', { name: plan.name }), { planId: id, entityId: id });
       await notify(tx, [plan.submittedById], stored('Kế hoạch đã được phê duyệt'), stored('{code} {name} đã được phê duyệt.', { code: plan.code, name: plan.name }));
       return { approvedById: currentUser().id };
@@ -89,6 +88,15 @@ export class PlanStatusService {
       await tx.planStatusHistory.create({ data: { planId: id, fromStatus: plan.status, toStatus: to, actorId: currentUser().id, comment } });
     });
   }
+}
+
+const usersWithRole = async (tx: Db, role: Role) => (await tx.userRole.findMany({ where: { role } })).map((row) => row.userId);
+
+/** Everyone assigned to the plan. */
+async function participants(tx: Db, planId: string) {
+  const students = await tx.enrollment.findMany({ where: { planId, status: 'CONFIRMED' }, select: { studentId: true } });
+  const groups = await tx.internshipGroup.findMany({ where: { planId }, select: { lecturerId: true, mentorId: true } });
+  return [...students.map((e) => e.studentId), ...groups.flatMap((g) => [g.lecturerId, g.mentorId])];
 }
 
 /**

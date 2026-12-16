@@ -15,6 +15,7 @@ export function useListQuery<F extends string = never>(filterKeys: readonly F[] 
   const sort = computed(() => read('sort'));
   const dir = computed(() => (read('dir') === 'desc' ? 'desc' : 'asc'));
   const filters = computed(() => Object.fromEntries(filterKeys.map((key) => [key, read(key)])) as Record<F, string>);
+  const filtering = computed(() => Object.values(filters.value).some(Boolean));
   const params = computed(() => ({
     search: search.value, page: page.value, pageSize: pageSize.value, sort: sort.value || undefined, dir: sort.value ? dir.value : undefined, ...filters.value,
   }));
@@ -32,7 +33,7 @@ export function useListQuery<F extends string = never>(filterKeys: readonly F[] 
     void router.replace({ query: next });
   }
   return {
-    page, pageSize, search, sort, dir, filters, params,
+    page, pageSize, search, sort, dir, filters, filtering, params,
     setPage: (value: number) => replace({ page: value }),
     setPageSize: (value: number) => replace({ pageSize: value, page: 1 }),
     setSort: (key: string) => replace({ sort: key, dir: sort.value === key && dir.value === 'asc' ? 'desc' : 'asc', page: 1 }),

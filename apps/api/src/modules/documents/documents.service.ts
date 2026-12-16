@@ -4,7 +4,7 @@ import type { DocumentRow, Paged } from '@edupractic/contract';
 import { currentUser } from '../../common/context.ts';
 import { found, notFound, rule } from '../../common/errors.ts';
 import { stored, t } from '../../common/i18n.ts';
-import { page } from '../../common/list.ts';
+import { countBy, page } from '../../common/list.ts';
 import { audit, notify } from '../../db/log.ts';
 import { groupPeople, participants } from '../../db/people.ts';
 import { type Db, PrismaService } from '../../db/prisma.service.ts';
@@ -33,16 +33,18 @@ export class DocumentsService {
 
   async list(planId: string, query: DocumentsQuery): Promise<Paged<DocumentRow>> {
     const plan = await getPlan(this.db, planId);
-    const rows = await this.db.document.findMany({
-      where: { AND: [{ planId: plan.id, category: query.category ?? undefined }, documentScope()] },
+    const records = await this.db.document.findMany({
+      where: { AND: [{ planId: plan.id }, documentScope()] },
       include: { uploadedBy: person, group: { select: { name: true } }, requirement: { select: { title: true } } }, orderBy: [{ category: 'asc' }, { createdAt: 'desc' }],
     });
     const isOpen = changeable().includes(plan.status);
-    return page(query, rows.map<DocumentRow>((d) => ({
+    const rows = records.map<DocumentRow>((d) => ({
       id: d.id, category: d.category, title: d.title, description: d.description, groupId: d.groupId, groupName: d.group?.name ?? null,
       requirementTitle: d.requirement?.title ?? null, originalName: d.originalName, sizeBytes: d.sizeBytes, uploadedBy: personName(d.uploadedBy), uploadedAt: d.createdAt.toISOString(),
       canRemove: isOpen && mayRemove(d),
-    })), (row) => [row.title, row.description, row.originalName, row.groupName, row.requirementTitle]);
+    }));
+    const data = rows.filter((row) => !query.category || row.category === query.category);
+    return { ...page(query, data, (row) => [row.title, row.description, row.originalName, row.groupName, row.requirementTitle]), counts: countBy(rows, (row) => row.category) };
   }
 
   async create(planId: string, dto: DocumentDto, upload: Express.Multer.File | undefined) {

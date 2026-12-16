@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { HostSchoolDetail, HostSchoolRow, Items, Paged, PlanSchoolRow } from '@edupractic/contract';
+import { statusCell } from '../../common/cells.ts';
 import { currentUser } from '../../common/context.ts';
 import { duplicate, fail, found, rule, stateChanged } from '../../common/errors.ts';
 import { stored, t } from '../../common/i18n.ts';
@@ -97,7 +98,7 @@ export class SchoolsService {
         { header: 'Mã cơ sở', kind: 'text' }, { header: 'Tên cơ sở', kind: 'text' }, { header: 'Chỉ tiêu', kind: 'int' },
         { header: 'Đã xếp', kind: 'int' }, { header: 'Còn trống', kind: 'int' }, { header: 'Trạng thái', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.code, row.name, row.quota, row.placed, row.remaining, row.status]),
+      rows: picked.map((row) => [row.code, row.name, row.quota, row.placed, row.remaining, statusCell('reception', row.status)]),
     });
   }
 

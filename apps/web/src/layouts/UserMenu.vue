@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ChevronDown, LogOut, Settings } from '@lucide/vue';
-import { onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import { watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { useMenu } from '@/composables/useMenu';
 import { roleInitials, roleShort } from '@/lib/labels';
 import { useSessionStore } from '@/stores/session';
 import { t } from '@/lib/i18n';
@@ -9,14 +10,7 @@ import { t } from '@/lib/i18n';
 const session = useSessionStore();
 const route = useRoute();
 const router = useRouter();
-const open = ref(false);
-const root = useTemplateRef('root');
-
-const onPointer = (event: Event) => {
-  if (!root.value!.contains(event.target as Node)) open.value = false;
-};
-onMounted(() => document.addEventListener('pointerdown', onPointer));
-onUnmounted(() => document.removeEventListener('pointerdown', onPointer));
+const open = useMenu();
 watch(() => route.fullPath, () => (open.value = false));
 
 async function logout() {
@@ -26,16 +20,16 @@ async function logout() {
 </script>
 
 <template>
-  <div ref="root" class="relative" @keydown.esc="open = false">
+  <div ref="menu" class="relative" @keydown.esc="open = false">
     <button
       type="button"
-      class="flex items-center gap-[9px] rounded-[13px] border border-line bg-surface px-3 py-[7px] text-left text-sm hover:border-hover-line"
+      class="flex h-[46px] items-center gap-2.5 rounded-xl border border-line bg-surface pr-3 pl-1.5 text-left text-sm hover:border-hover-line hover:bg-hover"
       :aria-expanded="open"
       aria-haspopup="true"
       @click="open = !open"
     >
-      <span class="grid size-9 place-items-center rounded-full bg-accent-soft font-extrabold text-accent-ink" aria-hidden="true">{{ roleInitials(session.role!) }}</span>
-      <span>
+      <span class="grid size-[34px] place-items-center rounded-full bg-accent-soft font-extrabold text-accent-ink" aria-hidden="true">{{ roleInitials(session.role!) }}</span>
+      <span class="max-tablet:sr-only">
         <b class="block max-w-[130px] truncate tablet:max-w-[170px]">{{ session.user!.fullName }}</b>
         <span class="mt-0.5 block text-xs text-muted">{{ roleShort(session.role!) }}</span>
       </span>

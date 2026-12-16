@@ -7,6 +7,7 @@ const isoDay = new Intl.DateTimeFormat('sv-SE', { year: 'numeric', month: '2-dig
 
 export const formatDate = (value: Date) => value.toLocaleDateString(locale(), { day: '2-digit', month: '2-digit', year: 'numeric', timeZone });
 const formatTime = (value: Date) => value.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
+export const formatDateTime = (value: Date) => `${formatTime(value)} ${formatDate(value)}`;
 export const formatTimeRange = (from: Date, to: Date) =>
   formatDate(from) === formatDate(to)
     ? `${formatTime(from)} – ${formatTime(to)}, ${formatDate(from)}`

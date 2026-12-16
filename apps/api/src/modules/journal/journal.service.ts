@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { JournalRow, Paged } from '@edupractic/contract';
+import { dayCell, statusCell } from '../../common/cells.ts';
 import { acts, currentUser } from '../../common/context.ts';
 import { duplicate, fail, found, rule, stateChanged } from '../../common/errors.ts';
 import { formatDate, toDay, today } from '../../common/format.ts';
 import { stored, t } from '../../common/i18n.ts';
-import { matching, page, pickRows } from '../../common/list.ts';
+import { countBy, matching, page, pickRows } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
 import { audit, notify } from '../../db/log.ts';
 import { type Db, PrismaService } from '../../db/prisma.service.ts';
@@ -35,6 +36,8 @@ function journalRow(entry: Prisma.JournalEntryGetPayload<{ include: typeof journ
   };
 }
 const searchable = (row: JournalRow) => [row.studentCode, row.fullName, row.groupName, row.content, formatDate(new Date(row.day))];
+const chosenBy = (query: Pick<JournalQuery, 'status' | 'mine'>) => (row: JournalRow) =>
+  (!query.status || row.status === query.status) && (!query.mine || row.canConfirm || row.canCheck);
 
 /**
  * The daily journal. The student writes one entry for each day (BR-28), the school mentor confirms that the day took place
@@ -45,12 +48,13 @@ export class JournalService {
   constructor(private readonly db: PrismaService) {}
 
   async list(planId: string, query: JournalQuery): Promise<Paged<JournalRow>> {
-    return page(query, await this.rows(planId, query), searchable);
+    const rows = await this.rows(planId);
+    return { ...page(query, rows.filter(chosenBy(query)), searchable), counts: countBy(rows, (row) => row.status) };
   }
 
   async exportList(planId: string, query: JournalExportQuery) {
     const plan = await getPlan(this.db, planId);
-    const picked = pickRows(query, matching(query, await this.rows(plan.id, query), searchable), (row) => row.id);
+    const picked = pickRows(query, matching(query, (await this.rows(plan.id)).filter(chosenBy(query)), searchable), (row) => row.id);
     return deliver(this.db, {
       title: `Nhật ký kiến tập ${plan.code}`, kind: 'Nhật ký kiến tập', fileName: 'Nhat-ky-kien-tap', planId: plan.id, planCode: plan.code, format: query.format, filter: query.search ?? '',
       columns: [
@@ -58,17 +62,17 @@ export class JournalService {
         { header: 'Nội dung công việc', kind: 'text' }, { header: 'Bài học, vướng mắc', kind: 'text' }, { header: 'Trạng thái', kind: 'text' },
         { header: 'Nhận xét khi duyệt', kind: 'text' }, { header: 'Nhận xét của giảng viên', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.day, row.studentCode, row.fullName, row.groupName, row.content, row.reflection, row.status, row.reviewComment, row.checkedComment]),
+      rows: picked.map((row) => [dayCell(row.day), row.studentCode, row.fullName, row.groupName, row.content, row.reflection, statusCell('journal', row.status), row.reviewComment, row.checkedComment]),
     });
   }
 
-  private async rows(planId: string, query: Pick<JournalQuery, 'status' | 'mine'>): Promise<JournalRow[]> {
+  private async rows(planId: string): Promise<JournalRow[]> {
     const plan = await getPlan(this.db, planId);
     const rows = await this.db.journalEntry.findMany({
-      where: { AND: [{ status: query.status ?? undefined }, readable(), { enrollment: { AND: [{ planId: plan.id }, enrollmentScope()] } }] }, include: journalInclude,
+      where: { AND: [readable(), { enrollment: { AND: [{ planId: plan.id }, enrollmentScope()] } }] }, include: journalInclude,
       orderBy: [{ day: 'desc' }, { enrollment: { student: { studentCode: 'asc' } } }],
     });
-    return rows.map(journalRow).filter((row) => !query.mine || row.canConfirm || row.canCheck);
+    return rows.map(journalRow);
   }
 
   create(enrollmentId: string, dto: JournalDto) {

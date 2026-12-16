@@ -39,7 +39,7 @@ const sidebarClass = computed(() => {
   <div
     v-if="session.user"
     class="min-h-dvh tablet:grid"
-    :class="wide && collapsed ? 'tablet:grid-cols-1' : 'tablet:grid-cols-[275px_minmax(0,1fr)] desktop:grid-cols-[330px_minmax(0,1fr)]'"
+    :class="wide && collapsed ? 'tablet:grid-cols-1' : 'tablet:grid-cols-[242px_minmax(0,1fr)] desktop:grid-cols-[264px_minmax(0,1fr)]'"
     @keydown.esc="menuOpen = false"
   >
     <div v-if="menuOpen && !wide" class="fixed inset-0 z-20 bg-[#14231970]" @click="menuOpen = false" />
@@ -48,7 +48,7 @@ const sidebarClass = computed(() => {
       :class="sidebarClass"
       :style="wide && collapsed ? { display: 'none' } : undefined"
     />
-    <main class="min-w-0 px-[13px] py-[17px] tablet:p-[23px] desktop:px-9 desktop:pt-[30px] desktop:pb-[45px]">
+    <main class="min-w-0 px-[13px] py-[17px] tablet:p-[23px] desktop:px-7 desktop:pt-6 desktop:pb-[45px]">
       <AppTopbar :sidebar-hidden="sidebarHidden" @menu="toggleMenu" />
       <NoPlan v-if="route.meta.needsPlan && !plan" />
       <RouterView v-else :key="`${session.role}:${route.path}`" />

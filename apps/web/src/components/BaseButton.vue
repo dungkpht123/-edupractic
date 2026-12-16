@@ -16,8 +16,8 @@ const variants = {
   <button
     :type="type"
     :disabled="disabled || pending"
-    class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-semibold whitespace-nowrap transition-colors"
-    :class="[variants[variant], size === 'sm' ? 'min-h-8 px-2.5 text-sm' : 'min-h-11 px-4 text-md']"
+    class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-control font-semibold whitespace-nowrap transition-colors"
+    :class="[variants[variant], size === 'sm' ? 'min-h-8 px-2.5 text-sm' : 'min-h-10 px-3.5 text-md']"
   >
     <LoaderCircle v-if="pending" :size="15" class="animate-spin" aria-hidden="true" />
     <slot />

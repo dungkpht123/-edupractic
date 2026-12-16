@@ -11,7 +11,6 @@ import { useListQuery } from '@/composables/useListQuery';
 import { formatPercent, formatScore } from '@/lib/format';
 import { t, type Label } from '@/lib/i18n';
 import { semesterOptions } from '@/lib/labels';
-import { pageNamed } from '@/router/navigation';
 import GradeChart from './GradeChart.vue';
 
 const names: Record<CompareBy, Label> = { cohort: 'Khóa học', major: 'Ngành', faculty: 'Khoa', school: 'Cơ sở tiếp nhận', plan: 'Đợt kiến tập' };
@@ -38,12 +37,12 @@ const figures = computed(() => {
 </script>
 
 <template>
-  <BasePanel :title="t('Tổng quan toàn trường')" :description="t(pageNamed('compare').description)">
-    <div class="toolbar mb-5 flex flex-wrap items-center gap-2.5 [&_select]:w-auto [&_select]:max-w-full">
-      <FilterSelect label="Tất cả năm học" :options="(years?.data ?? []).map((y) => ({ value: y.id, label: y.name }))" :model-value="list.filters.value.academicYearId" @update:model-value="list.set({ academicYearId: $event })" />
-      <FilterSelect label="Tất cả học kỳ" :options="semesterOptions()" :model-value="list.filters.value.semester" @update:model-value="list.set({ semester: $event })" />
-      <FilterSelect label="Tất cả ngành" :options="(majors?.data ?? []).map((m) => ({ value: m.id, label: m.name }))" :model-value="list.filters.value.majorId" @update:model-value="list.set({ majorId: $event })" />
-    </div>
+  <div class="toolbar mb-4 flex flex-wrap items-center gap-2.5 [&_select]:w-auto [&_select]:max-w-full">
+    <FilterSelect label="Tất cả năm học" :options="(years?.data ?? []).map((y) => ({ value: y.id, label: y.name }))" :model-value="list.filters.value.academicYearId" @update:model-value="list.set({ academicYearId: $event })" />
+    <FilterSelect label="Tất cả học kỳ" :options="semesterOptions()" :model-value="list.filters.value.semester" @update:model-value="list.set({ semester: $event })" />
+    <FilterSelect label="Tất cả ngành" :options="(majors?.data ?? []).map((m) => ({ value: m.id, label: m.name }))" :model-value="list.filters.value.majorId" @update:model-value="list.set({ majorId: $event })" />
+  </div>
+  <BasePanel>
     <LoadState v-if="!data" :error="error" />
     <dl v-else class="grid grid-cols-2 gap-x-3 gap-y-5 tablet:grid-cols-3 desktop:grid-cols-6">
       <div v-for="[label, value] in figures" :key="label">

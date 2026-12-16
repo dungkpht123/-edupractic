@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { AuditRow, Paged, UserRow } from '@edupractic/contract';
+import { statusCell, timeCell } from '../../common/cells.ts';
 import { context, currentUser } from '../../common/context.ts';
 import type { ListQuery } from '../../common/dto.ts';
 import { found, rule, stateChanged } from '../../common/errors.ts';
 import { userCode } from '../../common/format.ts';
 import { render, type StoredText, stored, t, templatesMatching } from '../../common/i18n.ts';
+import { roleLabel } from '../../common/labels.ts';
 import { contains, normalize, paged, pickRows, skipTake } from '../../common/list.ts';
 import { asDownload, tableFile } from '../../common/table-file.ts';
 import { audit } from '../../db/log.ts';
@@ -151,7 +153,7 @@ export class UsersService {
     }
     const picked = pickRows(query, rows, (row) => row.id);
     return this.send('Tài khoản', 'Tai-khoan', query, ['Mã', 'Tên đăng nhập', 'Họ và tên', 'Vai trò', 'Trạng thái'], picked.map((row) => [
-      row.code, row.username, row.fullName, row.roles.join(', '), row.status,
+      row.code, row.username, row.fullName, row.roles.map(roleLabel).join(', '), statusCell('user', row.status),
     ]));
   }
 
@@ -168,7 +170,7 @@ export class UsersService {
     const rows = await this.auditRows(ids);
     const picked = pickRows(query, rows, (row) => String(row.id));
     return this.send('Nhật ký', 'Nhat-ky', query, ['Thời điểm', 'Người thực hiện', 'Vai trò', 'Thao tác', 'Lý do'], picked.map((row) => [
-      row.at, row.actor, row.actorRole, row.label, row.reason,
+      timeCell(row.at), row.actor, row.actorRole && roleLabel(row.actorRole), row.label, row.reason,
     ]));
   }
 

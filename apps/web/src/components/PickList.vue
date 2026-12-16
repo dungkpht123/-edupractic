@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { t, type Label } from '@/lib/i18n';
+import SearchInput from './SearchInput.vue';
 import EmptyState from './EmptyState.vue';
 
 /** Searchable checkbox list for choosing several people. */
@@ -22,7 +23,7 @@ function toggleAll() {
 <template>
   <EmptyState v-if="items.length === 0">{{ t(empty) }}</EmptyState>
   <div v-else>
-    <input v-model="search" type="search" class="input" :placeholder="t('Tìm theo mã hoặc họ tên...')" :aria-label="t('Tìm trong danh sách')" />
+    <SearchInput v-model="search" placeholder="Tìm theo mã hoặc họ tên..." />
     <div class="mt-2.5 flex items-center justify-between text-sm text-muted">
       <label class="flex cursor-pointer items-center gap-2"><input type="checkbox" class="check" :checked="allShown" @change="toggleAll" /><span>{{ t('Chọn tất cả đang hiển thị') }}</span></label>
       <span>{{ t('Đã chọn {count}', { count: selected.length }) }}</span>

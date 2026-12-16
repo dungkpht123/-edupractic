@@ -262,10 +262,17 @@ async function populate(tx: Tx, p: Plan, sites: Awaited<ReturnType<typeof create
   if (results.length) await tx.enrollmentResult.createMany({ data: results });
 }
 
+/** Semester and cohort came after the first demo import. Only empty fields are filled, so a second run completes older data. */
+async function fillTerms(db: PrismaClient) {
+  for (const { code, semester } of plans) await db.internshipPlan.updateMany({ where: { code, semester: null }, data: { semester } });
+  for (const { code, cohort } of teams.flatMap(t => t.classes)) await db.studentClass.updateMany({ where: { code, cohort: null }, data: { cohort: `K${cohort}` } });
+}
+
 async function main(db: PrismaClient) {
   const existing = await db.internshipPlan.count({ where: { code: { in: plans.map(p => p.code) } } });
   if (existing === plans.length) {
     console.log('Đã có đủ ba mã kế hoạch demo. Giữ nguyên dữ liệu và mật khẩu hiện có.');
+    await fillTerms(db);
     await fillStatusGallery(db);
     return;
   }
@@ -295,6 +302,7 @@ async function main(db: PrismaClient) {
     for (const file of createdFiles) await unlink(file).catch(() => console.warn('Không dọn được tệp mới:', file));
     throw error;
   }
+  await fillTerms(db);
   await fillStatusGallery(db);
   console.log(`Đã tạo ${accounts.length} tài khoản, ${plans.length} kế hoạch và ${createdFiles.length - 1} PDF. Tài khoản ở apps/api/${accountFile}.`);
 }

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { LecturerRow, MentorRow, Paged, Profile, StudentDetail, StudentRow } from '@edupractic/contract';
+import { statusCell } from '../../common/cells.ts';
 import { acts, currentUser } from '../../common/context.ts';
 import { duplicate, found, notFound, rule } from '../../common/errors.ts';
 import { toDayOrNull } from '../../common/format.ts';
@@ -154,7 +155,7 @@ export class PeopleService {
         { header: 'Mã GV', kind: 'text' }, { header: 'Họ và tên', kind: 'text' }, { header: 'Học hàm', kind: 'text' },
         { header: 'Email', kind: 'text' }, { header: 'Điện thoại', kind: 'text' }, { header: 'Số nhóm', kind: 'int' }, { header: 'Tài khoản', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.lecturerCode, row.fullName, row.academicTitle, row.email, row.phone, row.groupCount, row.accountStatus]),
+      rows: picked.map((row) => [row.lecturerCode, row.fullName, row.academicTitle, row.email, row.phone, row.groupCount, statusCell('user', row.accountStatus)]),
     });
   }
 
@@ -197,7 +198,7 @@ export class PeopleService {
         { header: 'Họ và tên', kind: 'text' }, { header: 'Cơ sở', kind: 'text' }, { header: 'Chức vụ', kind: 'text' },
         { header: 'Email', kind: 'text' }, { header: 'Điện thoại', kind: 'text' }, { header: 'Tài khoản', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.fullName, row.hostSchoolName, row.position, row.email, row.phone, row.accountStatus]),
+      rows: picked.map((row) => [row.fullName, row.hostSchoolName, row.position, row.email, row.phone, statusCell('user', row.accountStatus)]),
     });
   }
 

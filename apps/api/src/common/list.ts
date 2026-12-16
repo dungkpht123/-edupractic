@@ -46,6 +46,12 @@ export function page<T extends object>(query: ListQuery, rows: T[], searchable: 
   return paged(query, matches.slice(skip, skip + take), matches.length);
 }
 
+export function countBy<T>(rows: T[], keyOf: (row: T) => string): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const row of rows) counts[keyOf(row)] = (counts[keyOf(row)] ?? 0) + 1;
+  return counts;
+}
+
 /** all = the filtered rows, page = the current page, selected = the chosen ids. `exclude` removes rows from all. */
 export function pickRows<T>(query: { scope?: string; page: number; pageSize: number; ids?: string[]; exclude?: string[] }, rows: T[], rowId: (row: T) => string): T[] {
   if (query.scope === 'page') {

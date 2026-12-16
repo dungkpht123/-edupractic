@@ -32,8 +32,8 @@ async function switchRole(event: Event) {
 </script>
 
 <template>
-  <aside class="flex h-dvh flex-col gap-6 short:gap-2 bg-sidebar px-5 pt-[27px] pb-5 short:pt-4 short:pb-3 text-white [&_:focus-visible]:outline-white">
-    <div class="border-b border-[#ffffff35] px-3 pb-[22px] short:pb-3"><BrandMark /></div>
+  <aside class="flex h-dvh flex-col gap-6 short:gap-2 bg-sidebar px-3 pt-[27px] pb-5 short:pt-4 short:pb-3 text-white [&_:focus-visible]:outline-white">
+    <div class="border-b border-[#ffffff35] px-3 pb-[22px] short:pb-3"><BrandMark compact /></div>
 
     <div v-if="session.user!.roles.length > 1" class="px-2">
       <label for="role-select" class="mb-2.5 ml-[3px] block text-sm font-[750] tracking-[1.5px] uppercase short:mb-1">{{ t('Vai trò đang xem') }}</label>

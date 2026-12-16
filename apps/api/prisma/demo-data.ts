@@ -9,9 +9,9 @@ export const departments = [
 ];
 
 export const plans = [
-  { code: 'DEMO-KT-26A', name: 'Kiến tập sư phạm THPT – Khóa 64, học kỳ II', year: 2025, start: '2026-03-02', status: 'CLOSED', cohort: 64 },
-  { code: 'DEMO-KT-26B', name: 'Kiến tập sư phạm THPT – Khóa 65, học kỳ I', year: 2026, start: '2026-12-07', status: 'PUBLISHED', cohort: 65 },
-  { code: 'DEMO-KT-27A', name: 'Kiến tập công tác chủ nhiệm – Học kỳ II', year: 2026, start: '2027-03-08', status: 'SUBMITTED', cohort: null },
+  { code: 'DEMO-KT-26A', name: 'Kiến tập sư phạm THPT – Khóa 64, học kỳ II', year: 2025, start: '2026-03-02', semester: 2, status: 'CLOSED', cohort: 64 },
+  { code: 'DEMO-KT-26B', name: 'Kiến tập sư phạm THPT – Khóa 65, học kỳ I', year: 2026, start: '2026-12-07', semester: 1, status: 'PUBLISHED', cohort: 65 },
+  { code: 'DEMO-KT-27A', name: 'Kiến tập công tác chủ nhiệm – Học kỳ II', year: 2026, start: '2027-03-08', semester: 2, status: 'SUBMITTED', cohort: null },
 ] as const;
 
 // Days relative to the Monday each three-week placement starts. Times are local to Nghệ An.

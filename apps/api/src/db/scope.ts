@@ -24,6 +24,9 @@ export function groupScope(): Prisma.InternshipGroupWhereInput {
   if (acts('STUDENT')) return { plan, enrollments: { some: { studentId: id, status: { not: 'WITHDRAWN' } } } };
   return { id: { in: [] } };
 }
+/** Schools that take students. Everyone but the office sees the schools of their own groups. */
+export const schoolScope = (): Prisma.PlanHostSchoolWhereInput =>
+  ({ status: 'CONFIRMED', ...(isOffice() ? {} : { delegations: { some: { groups: { some: groupScope() } } } }) });
 export function enrollmentScope(): Prisma.EnrollmentWhereInput {
   if (isOffice()) return {};
   if (acts('STUDENT')) return { studentId: currentUser().id, plan: { status: { in: visible } } };

@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { ActivityRow, AttendanceRow, Items, Paged } from '@edupractic/contract';
+import { statusCell, timeCell } from '../../common/cells.ts';
 import { acts, currentUser } from '../../common/context.ts';
 import { needReason } from '../../common/dto.ts';
 import { found, notFound, rule, stateChanged } from '../../common/errors.ts';
 import { activityCode, dayOf, formatDate, formatTimeRange, toDay } from '../../common/format.ts';
 import { stored, t } from '../../common/i18n.ts';
 import { ExportQuery } from '../../common/dto.ts';
-import { matching, page, pickRows } from '../../common/list.ts';
+import { countBy, matching, page, pickRows } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
 import { audit, notify } from '../../db/log.ts';
 import { groupPeople } from '../../db/people.ts';
@@ -81,12 +82,12 @@ export class ActivitiesService {
 
   async list(planId: string, query: ActivitiesQuery): Promise<Paged<ActivityRow>> {
     const plan = await getPlan(this.db, planId);
-    const rows = await this.db.activity.findMany({
-      where: { groupId: query.groupId ?? undefined, group: { AND: [{ planId: plan.id }, groupScope()] } }, include: activityInclude,
-      orderBy: [{ startAt: 'asc' }, { group: { name: 'asc' } }],
+    const records = await this.db.activity.findMany({
+      where: { group: { AND: [{ planId: plan.id }, groupScope()] } }, include: activityInclude, orderBy: [{ startAt: 'asc' }, { group: { name: 'asc' } }],
     });
-    const data = rows.map(activityRow).filter((a) => !query.status || a.display === query.status);
-    return page(query, data, (a) => [a.code, a.title, a.groupName, a.location]);
+    const rows = records.map(activityRow);
+    const data = rows.filter((a) => (!query.status || a.display === query.status) && (!query.groupId || a.groupId === query.groupId));
+    return { ...page(query, data, (a) => [a.code, a.title, a.groupName, a.location]), counts: countBy(rows, (a) => a.display) };
   }
 
   async exportList(planId: string, query: ActivitiesExportQuery) {
@@ -104,7 +105,7 @@ export class ActivitiesService {
         { header: 'Bắt đầu', kind: 'text' }, { header: 'Kết thúc', kind: 'text' }, { header: 'Trạng thái', kind: 'text' },
         { header: 'Đã điểm danh', kind: 'int' }, { header: 'Sĩ số', kind: 'int' },
       ],
-      rows: picked.map((row) => [row.code, row.title, row.groupName, row.startAt, row.endAt, row.display, row.attendanceDone, row.attendanceTotal]),
+      rows: picked.map((row) => [row.code, row.title, row.groupName, timeCell(row.startAt), timeCell(row.endAt), statusCell('activity', row.display), row.attendanceDone, row.attendanceTotal]),
     });
   }
 
@@ -118,7 +119,7 @@ export class ActivitiesService {
         { header: 'Mã SV', kind: 'text' }, { header: 'Họ và tên', kind: 'text' }, { header: 'Tự điểm danh lúc', kind: 'text' },
         { header: 'Trạng thái', kind: 'text' }, { header: 'Ghi chú', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.studentCode, row.fullName, row.checkedInAt ?? '', row.status ?? '', row.note ?? '']),
+      rows: picked.map((row) => [row.studentCode, row.fullName, timeCell(row.checkedInAt), statusCell('attendance', row.status), row.note]),
     });
   }
 

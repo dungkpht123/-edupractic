@@ -1,36 +1,37 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { Items, ReportBreakdownRow, ReportSummary } from '@/api/types';
 import BasePanel from '@/components/BasePanel.vue';
 import ExportButton from '@/components/ExportButton.vue';
 import LoadState from '@/components/LoadState.vue';
+import PlanSummary from '@/components/PlanSummary.vue';
 import ProgressRow from '@/components/ProgressRow.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useCurrentPlan } from '@/composables/useCurrentPlan';
-import { formatDateRange } from '@/lib/format';
 import { t } from '@/lib/i18n';
-import { pageNamed } from '@/router/navigation';
+import { done, total } from '@/lib/stats';
 import BreakdownTable from './BreakdownTable.vue';
 import GradeChart from './GradeChart.vue';
 
 const { plan, planPath } = useCurrentPlan();
 const { data: summary, error } = useApiQuery<ReportSummary>(planPath('/reports/summary'));
+const stats = computed(() => {
+  if (!summary.value) return [];
+  const { students, progress } = summary.value;
+  const of = (key: string) => progress.find((metric) => metric.key === key)!;
+  const ratio = (key: string) => `${of(key).done}/${of(key).total}`;
+  return [total('Sinh viên tham gia', students), done('Hoạt động hoàn thành', ratio('activities')), done('Minh chứng xác nhận', ratio('evidence')), done('Đã có kết quả', ratio('results'))];
+});
 const { data: bySchool, error: schoolError } = useApiQuery<Items<ReportBreakdownRow>>(planPath('/reports/by-school'));
 const { data: byGroup, error: groupError } = useApiQuery<Items<ReportBreakdownRow>>(planPath('/reports/by-group'));
 </script>
 
 <template>
-  <BasePanel v-if="plan" :title="plan.name" :description="`${formatDateRange(plan.startDate, plan.endDate)}. ${t(pageNamed('reports').description)}`">
-    <template #actions><ExportButton :path="`/plans/${plan.id}/reports/export`" :query="{ part: 'summary' }" /></template>
-    <LoadState v-if="!summary" :error="error" />
-    <dl v-else class="grid grid-cols-3 gap-3 tablet:max-w-[640px]">
-      <div v-for="item in ([['Sinh viên tham gia', summary.students], ['Cơ sở tiếp nhận', summary.schools], ['Nhóm kiến tập', summary.groups]] as const)" :key="item[0]">
-        <dt class="text-sm leading-normal text-muted">{{ t(item[0]) }}</dt>
-        <dd class="mt-1 text-[30px] leading-tight font-bold">{{ item[1] }}</dd>
-      </div>
-    </dl>
-  </BasePanel>
-  <div v-if="summary" class="grid gap-x-4 desktop:grid-cols-2">
+  <PlanSummary :stats="stats" />
+  <LoadState v-if="!summary" :error="error" />
+  <div v-else class="grid gap-x-4 desktop:grid-cols-2">
     <BasePanel :title="t('Tiến độ các nội dung kiến tập')">
+      <template v-if="plan" #actions><ExportButton :path="`/plans/${plan.id}/reports/export`" :query="{ part: 'summary' }" /></template>
       <div class="grid gap-[17px]"><ProgressRow v-for="metric in summary.progress" :key="metric.key" :metric="metric" /></div>
     </BasePanel>
     <BasePanel :title="t('Phân bố xếp loại')" :description="t('Theo {count} kết quả đã tổng hợp.', { count: summary.grades.reduce((sum, g) => sum + g.count, 0) })">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AtSign, Mail, Phone, UserRound } from '@lucide/vue';
 import { reactive } from 'vue';
 import { api } from '@/api/client';
 import type { Role, UserRow } from '@/api/types';
@@ -35,16 +36,24 @@ const save = useAction(
 
 <template>
   <FormModal :title="user ? t('Sửa tài khoản {username}', { username: user.username }) : t('Thêm tài khoản')" :pending="save.pending" :error="save.error" @submit="save.execute()" @close="emit('close')">
-    <FormField label="Tên đăng nhập"><input v-model="form.username" class="input" required maxlength="50" autocapitalize="none" :disabled="!!user" /></FormField>
-    <FormField label="Họ và tên"><input v-model="form.fullName" class="input" required maxlength="100" /></FormField>
-    <FormField label="Email" optional><input v-model="form.email" class="input" type="email" /></FormField>
-    <FormField label="Số điện thoại" optional><input v-model="form.phone" class="input" type="tel" maxlength="20" /></FormField>
+    <FormField label="Tên đăng nhập">
+      <span class="input-group block"><AtSign :size="16" aria-hidden="true" /><input v-model="form.username" class="input" required maxlength="50" autocapitalize="none" :disabled="!!user" /></span>
+    </FormField>
+    <FormField label="Họ và tên">
+      <span class="input-group block"><UserRound :size="16" aria-hidden="true" /><input v-model="form.fullName" class="input" required maxlength="100" /></span>
+    </FormField>
+    <FormField label="Email" optional>
+      <span class="input-group block"><Mail :size="16" aria-hidden="true" /><input v-model="form.email" class="input" type="email" /></span>
+    </FormField>
+    <FormField label="Số điện thoại" optional>
+      <span class="input-group block"><Phone :size="16" aria-hidden="true" /><input v-model="form.phone" class="input" type="tel" maxlength="20" /></span>
+    </FormField>
     <fieldset class="tablet:col-span-2">
-      <legend class="mb-2 text-xs font-[750] text-muted">{{ t('Vai trò') }}</legend>
+      <legend class="mb-2 text-base font-semibold text-ink">{{ t('Vai trò') }}</legend>
       <div class="grid gap-2.5 tablet:grid-cols-2">
-        <label v-for="role in choices" :key="role" class="flex cursor-pointer items-center gap-2 text-base"><input v-model="form.roles" type="checkbox" class="check" :value="role" :disabled="keepsRoles" />{{ roleLabel(role) }}</label>
+        <label v-for="role in choices" :key="role" class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-control border border-field px-3 py-2 text-base hover:border-field-hover has-checked:border-hover-line has-checked:bg-brand-soft has-checked:text-brand-ink"><input v-model="form.roles" type="checkbox" class="check" :value="role" :disabled="keepsRoles" />{{ roleLabel(role) }}</label>
       </div>
-      <p v-if="!user" class="mt-2.5 text-xs leading-normal text-muted">{{ t('Tài khoản của giảng viên, giáo viên cơ sở và sinh viên được tạo cùng hồ sơ, do cán bộ quản lý nhập.') }}</p>
+      <p v-if="!user" class="mt-2.5 text-sm leading-normal text-muted">{{ t('Tài khoản của giảng viên, giáo viên cơ sở và sinh viên được tạo cùng hồ sơ, do cán bộ quản lý nhập.') }}</p>
     </fieldset>
   </FormModal>
 </template>

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { InboxRow, NotificationRow, Paged } from '@edupractic/contract';
+import { statusCell, timeCell } from '../../common/cells.ts';
 import { acts, context, currentUser } from '../../common/context.ts';
 import { found, notFound, rule } from '../../common/errors.ts';
 import { notificationCode } from '../../common/format.ts';
@@ -121,7 +122,7 @@ export class NotificationsService {
         { header: 'Mã', kind: 'text' }, { header: 'Tiêu đề', kind: 'text' }, { header: 'Đối tượng', kind: 'text' },
         { header: 'Trạng thái', kind: 'text' }, { header: 'Người nhận', kind: 'int' }, { header: 'Đã đọc', kind: 'int' }, { header: 'Gửi lúc', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.code, row.title, row.audience, row.status, row.recipientCount, row.readCount, row.sentAt]),
+      rows: picked.map((row) => [row.code, row.title, row.audience, statusCell('notification', row.status), row.recipientCount, row.readCount, timeCell(row.sentAt)]),
     });
   }
 

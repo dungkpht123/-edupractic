@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { EnrollmentDetail, EnrollmentRow, Paged } from '@edupractic/contract';
+import { dayCell, statusCell } from '../../common/cells.ts';
 import { acts } from '../../common/context.ts';
 import { duplicate, found, notFound, rule, stateChanged } from '../../common/errors.ts';
 import { activityCode, toDayOrNull } from '../../common/format.ts';
 import { type StoredText, stored, t } from '../../common/i18n.ts';
-import { matching, page, pickRows } from '../../common/list.ts';
+import { countBy, matching, page, pickRows } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
 import { audit } from '../../db/log.ts';
 import { type Db, PrismaService } from '../../db/prisma.service.ts';
@@ -19,12 +20,12 @@ export class EnrollmentsService {
 
   async list(planId: string, query: EnrollmentsQuery): Promise<Paged<EnrollmentRow>> {
     const plan = await getPlan(this.db, planId);
-    const rows = await this.db.enrollment.findMany({
+    const records = await this.db.enrollment.findMany({
       where: { AND: [{ planId: plan.id }, enrollmentScope()] }, include: enrollmentInclude, orderBy: { student: { studentCode: 'asc' } },
     });
-    const data = rows.map(enrollmentRow).filter((e) =>
-      (!query.status || e.display === query.status) && (!query.groupId || (e.groupId ?? 'none') === query.groupId));
-    return page(query, data, (e) => [e.studentCode, e.fullName, e.className, e.groupName, e.hostSchoolName]);
+    const rows = records.map(enrollmentRow);
+    const data = rows.filter((e) => (!query.status || e.display === query.status) && (!query.groupId || (e.groupId ?? 'none') === query.groupId));
+    return { ...page(query, data, (e) => [e.studentCode, e.fullName, e.className, e.groupName, e.hostSchoolName]), counts: countBy(rows, (e) => e.display) };
   }
 
   async exportList(planId: string, query: EnrollmentsExportQuery) {
@@ -57,7 +58,7 @@ export class EnrollmentsService {
     ];
     return deliver(this.db, {
       title: `Ghi danh ${plan.code}`, kind: 'Ghi danh', fileName: 'Ghi-danh', planId: plan.id, planCode: plan.code, format: query.format, filter: query.search ?? '',
-      columns, rows: picked.map((row) => [row.studentCode, row.fullName, row.className, row.groupName, row.hostSchoolName, row.phone, ...(mentor ? [] : [row.email, row.dateOfBirth]), row.display]),
+      columns, rows: picked.map((row) => [row.studentCode, row.fullName, row.className, row.groupName, row.hostSchoolName, row.phone, ...(mentor ? [] : [row.email, dayCell(row.dateOfBirth)]), statusCell('enrollment', row.display)]),
     });
   }
 

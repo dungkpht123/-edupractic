@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { FeedbackRow, Items, Paged } from '@edupractic/contract';
+import { statusCell, timeCell } from '../../common/cells.ts';
 import { currentUser } from '../../common/context.ts';
 import { found, notFound, rule } from '../../common/errors.ts';
 import { stored, t } from '../../common/i18n.ts';
-import { page, pickRows } from '../../common/list.ts';
+import { countBy, page, pickRows } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
 import { audit, notify } from '../../db/log.ts';
 import { type Db, PrismaService } from '../../db/prisma.service.ts';
@@ -26,11 +27,13 @@ export class FeedbackService {
 
   async list(planId: string, query: FeedbackQuery): Promise<Paged<FeedbackRow>> {
     const plan = await getPlan(this.db, planId);
-    const filter = { status: query.status ?? undefined, authorKind: query.authorKind ?? undefined };
-    const rows = await this.db.feedback.findMany({
-      where: { AND: [filter, readable(), { enrollment: { AND: [{ planId: plan.id }, enrollmentScope()] } }] }, include: feedbackInclude, orderBy: { updatedAt: 'desc' },
+    const records = await this.db.feedback.findMany({
+      where: { AND: [readable(), { enrollment: { AND: [{ planId: plan.id }, enrollmentScope()] } }] }, include: feedbackInclude, orderBy: { updatedAt: 'desc' },
     });
-    return page(query, rows.map(feedbackRow), (f) => [f.studentCode, f.fullName, f.content, f.authorName]);
+    const rows = records.map(feedbackRow);
+    const data = rows.filter((f) => (!query.status || f.status === query.status) && (!query.authorKind || f.authorKind === query.authorKind));
+    // A draft is counted apart, so the other counts are what the students can read.
+    return { ...page(query, data, (f) => [f.studentCode, f.fullName, f.content, f.authorName]), counts: countBy(rows, (f) => (f.status === 'DRAFT' ? f.status : f.authorKind)) };
   }
 
   async exportList(planId: string, query: FeedbackExportQuery) {
@@ -46,7 +49,7 @@ export class FeedbackService {
         { header: 'Người nhận xét', kind: 'text' }, { header: 'Phía', kind: 'text' }, { header: 'Hoạt động', kind: 'text' },
         { header: 'Nội dung', kind: 'text' }, { header: 'Trạng thái', kind: 'text' }, { header: 'Cập nhật', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, row.authorName, row.authorKind, row.activityTitle, row.content, row.status, row.updatedAt]),
+      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, row.authorName, statusCell('supervisor', row.authorKind), row.activityTitle, row.content, statusCell('feedback', row.status), timeCell(row.updatedAt)]),
     });
   }
 

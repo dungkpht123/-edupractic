@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { AcademicYear, Items, Major, StudentClass } from '@edupractic/contract';
+import { dayCell } from '../../common/cells.ts';
 import type { ExportQuery } from '../../common/dto.ts';
 import { duplicate, found, rule } from '../../common/errors.ts';
 import { toDay } from '../../common/format.ts';
@@ -61,7 +62,7 @@ export class CatalogsService {
     });
   }
 
-  exportYears(query: ExportQuery) { return this.exportCatalog(query, () => this.years(), 'Năm học', 'Nam-hoc', (row) => [row.name, row.startDate, row.endDate], ['Năm học', 'Bắt đầu', 'Kết thúc']); }
+  exportYears(query: ExportQuery) { return this.exportCatalog(query, () => this.years(), 'Năm học', 'Nam-hoc', (row) => [row.name, dayCell(row.startDate), dayCell(row.endDate)], ['Năm học', 'Bắt đầu', 'Kết thúc']); }
   exportMajors(query: ExportQuery) { return this.exportCatalog(query, () => this.majors(), 'Ngành', 'Nganh', (row) => [row.code, row.name, row.faculty, row.isActive ? 'Đang dùng' : 'Ngừng dùng'], ['Mã ngành', 'Tên ngành', 'Khoa', 'Trạng thái']); }
   exportClasses(query: ExportQuery) { return this.exportCatalog(query, () => this.classes(), 'Lớp', 'Lop', (row) => [row.code, row.name, row.cohort, row.majorName, row.isActive ? 'Đang dùng' : 'Ngừng dùng'], ['Mã lớp', 'Tên lớp', 'Khóa học', 'Ngành', 'Trạng thái']); }
 

@@ -4,6 +4,7 @@ import { ApiConsumes } from '@nestjs/swagger';
 import { memoryStorage } from 'multer';
 import { Id, needReason, ReasonDto } from '../../common/dto.ts';
 import { Access, EVERYONE, STAFF, SUPERVISORS } from '../auth/access.ts';
+import { ClosuresService } from './closures.service.ts';
 import { ConfirmDto, EvidenceExportQuery, EvidenceQuery, SubmitDto } from './evidence.dto.ts';
 import { EvidenceService, MAX_FILE_SIZE, MAX_FILES } from './evidence.service.ts';
 
@@ -12,7 +13,10 @@ const uploads = { storage: memoryStorage(), limits: { fileSize: MAX_FILE_SIZE, f
 
 @Controller()
 export class EvidenceController {
-  constructor(private readonly evidence: EvidenceService) {}
+  constructor(
+    private readonly evidence: EvidenceService,
+    private readonly closures: ClosuresService,
+  ) {}
 
   @Access(...STAFF) @Get('plans/:id/submissions') list(@Id() id: string, @Query() query: EvidenceQuery) { return this.evidence.list(id, query); }
   @Access(...STAFF) @Get('plans/:id/submissions/export') exportList(@Id() id: string, @Query() query: EvidenceExportQuery) { return this.evidence.exportList(id, query); }
@@ -27,6 +31,12 @@ export class EvidenceController {
   @Access(...SUPERVISORS) @Post('submissions/:id/confirm') confirm(@Id() id: string, @Body() dto: ConfirmDto) { return this.evidence.confirm(id, dto.comment); }
   @Access(...SUPERVISORS) @Post('submissions/:id/request-revision')
   requestRevision(@Id() id: string, @Body() dto: ReasonDto) { return this.evidence.requestRevision(id, needReason(dto)); }
+
+  @Access('LECTURER') @Get('plans/:id/submission-closures') closureList(@Id() id: string) { return this.closures.list(id); }
+  @Access('LECTURER') @Post('groups/:id/requirements/:requirementId/close')
+  close(@Id() id: string, @Id('requirementId') requirementId: string) { return this.closures.close(id, requirementId); }
+  @Access('LECTURER') @Post('groups/:id/requirements/:requirementId/reopen')
+  reopen(@Id() id: string, @Id('requirementId') requirementId: string) { return this.closures.reopen(id, requirementId); }
 
   /** Always sent as a download, so a browser never opens an uploaded file on this site. */
   @Access(...EVERYONE) @Get('submission-files/:id/download')

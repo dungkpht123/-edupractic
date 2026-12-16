@@ -12,6 +12,8 @@ Mở [trang đăng nhập](http://127.0.0.1:5173/login). Tra mật khẩu theo t
 | `65a140209007` | Sinh viên khóa 65 | Xem yêu cầu chỉnh sửa phiếu dự giờ và nộp lại. |
 | `64a140209001` | Sinh viên khóa 64 | Mở kết quả đã công bố của `DEMO-KT-26A`. |
 
+Xem trước [danh sách tài khoản](Demo-giao-dien-tai-khoan.png) và [biểu mẫu thêm tài khoản](Demo-them-tai-khoan.png).
+
 ## Phạm vi
 
 Dữ liệu mô phỏng theo thời điểm 16/12/2026. Tên và mã ngành, trường lấy từ [danh mục có sẵn](../apps/api/prisma/data/vinh-university.json). Hồ sơ cá nhân, hoạt động, phân công và kết quả đều là giả lập. Các địa chỉ email dùng miền `example.test`.
@@ -21,6 +23,7 @@ Mở [bảng kết quả khóa 64](Demo-ket-qua-khoa-64.xlsx) hoặc [báo cáo 
 - Khóa 64 đã kết thúc đợt tháng 3/2026 với 58 sinh viên hoàn thành và 2 sinh viên chưa hoàn thành.
 - Khóa 65 có 60 sinh viên trong 6 nhóm, mỗi nhóm 10 người. Đợt tháng 12/2026 có 4 buổi đã hoàn tất và 3 buổi sắp tới cho mỗi nhóm.
 - Kế hoạch tháng 3/2027 chờ lãnh đạo duyệt, chưa phân nhóm.
+- Ngoài ba đợt chính, có thêm các tình huống thử trạng thái như bản nháp, đã duyệt, đã hủy và sinh viên chưa xếp nhóm. Vì vậy tổng số hồ sơ trong danh sách có thể lớn hơn số sinh viên đã phân nhóm.
 - Điểm mẫu tính theo tỷ trọng 40% giảng viên và 60% giáo viên hướng dẫn tại trường. Đây là cấu hình minh họa.
 
 ## Nạp trên máy phát triển khác
@@ -34,4 +37,4 @@ pnpm db:import-vinh
 pnpm db:demo
 ```
 
-Lệnh cuối tạo riêng bộ mẫu cho cơ sở dữ liệu `edupractic` và lưu minh chứng trong `apps/api/storage`. Lệnh bỏ qua khi đã có cả ba mã kế hoạch. Nếu trùng một phần, lệnh dừng để giữ nguyên dữ liệu. Chạy lại không đặt lại mật khẩu, không khôi phục tệp đã xóa và không đặt lại kết quả đã sửa. `pnpm dev` không tự nạp bộ mẫu.
+Lệnh cuối tạo riêng bộ mẫu cho cơ sở dữ liệu `edupractic` và lưu minh chứng trong `apps/api/storage`. Khi đã có ba kế hoạch chính, lệnh giữ nguyên bộ chính và kiểm tra các tình huống minh họa bổ sung trong `demo-gallery.ts`. Nếu trùng một phần, lệnh dừng để giữ nguyên dữ liệu. Chạy lại không đặt lại mật khẩu, không khôi phục tệp đã xóa và không đặt lại kết quả đã sửa. `pnpm dev` không tự nạp bộ mẫu.

@@ -37,14 +37,14 @@ function toggle(row: InboxRow) {
 </script>
 
 <template>
-  <BasePanel :title="t('Hộp thư đến')">
+  <ListToolbar :search="list.search.value" :filtering="list.filtering.value" @search="list.set({ search: $event })" @clear="list.clear()">
+    <FilterSelect label="Tất cả thông báo" :options="[{ value: 'UNREAD', label: t('Chưa đọc') }]" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
     <template #actions>
       <BaseButton variant="light" :disabled="chosen.length === 0" :pending="markChosen.pending" @click="markChosen.execute()">{{ t('Đánh dấu đã đọc các tin đã chọn') }}</BaseButton>
       <BaseButton variant="light" :pending="markAll.pending" @click="markAll.execute()">{{ t('Đánh dấu đã đọc tất cả') }}</BaseButton>
     </template>
-    <ListToolbar :search="list.search.value" @search="list.set({ search: $event })" @clear="list.clear()">
-      <FilterSelect label="Tất cả thông báo" :options="[{ value: 'UNREAD', label: t('Chưa đọc') }]" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
-    </ListToolbar>
+  </ListToolbar>
+  <BasePanel>
     <LoadState v-if="!data" :error="error" />
     <EmptyState v-else-if="data.data.length === 0">{{ t('Không có thông báo nào.') }}</EmptyState>
     <ul v-else>

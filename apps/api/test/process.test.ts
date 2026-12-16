@@ -1,5 +1,6 @@
 // What happens while a placement runs: own details, forms, check-in, journal, messages, directives, the proposed grade and the comparison.
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { dayFromNow, hoursFromNow, startServer } from './server.ts';
 import { createDraft, createPeople, idOf } from './world.ts';
@@ -26,6 +27,15 @@ const form = (fields: Record<string, string>, file?: File) => {
   if (file) data.append('file', file);
   return data;
 };
+/** Every cell of an exported workbook, as a person reads it. */
+async function cellsOf(file: Buffer): Promise<string[]> {
+  const { Workbook } = createRequire(import.meta.url)('exceljs') as typeof import('exceljs');
+  const book = new Workbook();
+  await book.xlsx.load(file as never);
+  const cells: string[] = [];
+  book.worksheets[0]!.eachRow((row) => row.eachCell((cell) => cells.push(cell.text)));
+  return cells;
+}
 const pdf = (name: string) => new File([`%PDF-1.4\n${name}`], name, { type: 'application/pdf' });
 
 // The first two students are in the first group, the third one is in a group of the other school.
@@ -199,8 +209,13 @@ test('the journal goes from the student to the mentor, and the lecturer checks i
   assert.deepEqual([row.reviewedBy, row.checkedBy, row.canEdit], ['Đỗ Văn Cơ Sở 1', 'TS. Phạm Minh Đức', false]);
 
   await first.delete(`/journal/${other}`);
-  const file = await leader.get(`${list}/export?format=xlsx`);
-  assert.equal(file.subarray(0, 2).toString(), 'PK');
+  // The file holds words and Vietnamese dates, not status codes or UTC times.
+  const journal = await cellsOf(await leader.get(`${list}/export?format=xlsx`));
+  for (const text of ['Đã xác nhận', row.day.split('-').reverse().join('/')]) assert.ok(journal.includes(text), text);
+  for (const url of [list, `/plans/${planId}/activities`, `/plans/${planId}/enrollments`, `/plans/${planId}/results`, `/plans/${planId}/submissions`, '/plans', '/users', '/audit-logs', '/lecturers']) {
+    const codes = (await cellsOf(await manager.get(`${url}/export?format=xlsx`))).filter((text) => /^[A-Z]+(_[A-Z]+)+$|^(DRAFT|SUBMITTED|CONFIRMED|ONGOING|UPCOMING|OVERDUE|COMPLETED|ACTIVE|PENDING|NONE|MANAGER|STUDENT)$|^\d{4}-\d\d-\d\d/.test(text));
+    assert.deepEqual(codes, [], url);
+  }
   const { progress } = await manager.get(`/plans/${planId}/reports/summary`);
   assert.deepEqual(progress.find((m: any) => m.key === 'journals'), { key: 'journals', label: 'Nhật ký đã được xác nhận', done: 1, total: 1 });
 });
@@ -289,6 +304,30 @@ test('a supervisor reads the report of their own groups, and grades only once th
   await first.refused(403, 'GET', `/plans/${planId}/reports/summary`);
   const file = await mentor.get(`/plans/${planId}/reports/export?format=pdf&part=group`);
   assert.equal(file.subarray(0, 5).toString(), '%PDF-');
+});
+
+test('the figures above a list follow the reader, not the search or the filters', async () => {
+  const sum = (counts: Record<string, number>) => Object.values(counts).reduce((total, count) => total + count, 0);
+  for (const [person, schoolCount, groupCount] of [[manager, 2, 2], [leader, 2, 2], [lecturer, 1, 1], [mentor, 1, 1], [first, 1, 1]] as const) {
+    const plan = (await person.get('/plans')).data.find((row: any) => row.id === planId);
+    assert.deepEqual([plan.schoolCount, plan.groupCount], [schoolCount, groupCount]);
+  }
+  const lists: [Person, string, string][] = [
+    [manager, 'activities', `status=CANCELLED&groupId=${groupId}`], [lecturer, 'activities', 'status=CANCELLED'], [first, 'activities', 'status=CANCELLED'],
+    [manager, 'journal', 'status=NEEDS_REVISION'], [first, 'journal', 'status=DRAFT'], [manager, 'submissions', `status=CONFIRMED&requirementId=${requirementId}`], [lecturer, 'submissions', 'mine=1'],
+    [manager, 'feedbacks', 'authorKind=MENTOR'], [manager, 'enrollments', 'status=WITHDRAWN&groupId=none'], [lecturer, 'evaluations', 'status=DRAFT'],
+    [manager, 'results', 'status=PUBLISHED'], [first, 'documents', 'category=GUIDE'],
+  ];
+  for (const [person, name, filter] of lists) {
+    const all = await person.get(`/plans/${planId}/${name}`);
+    assert.equal(sum(all.counts), all.meta.total, name);
+    const none = await person.get(`/plans/${planId}/${name}?search=khong-co-dong-nao&${filter}`);
+    assert.equal(none.meta.total, 0, name);
+    assert.deepEqual(none.counts, all.counts, name);
+  }
+  // The third student belongs to the other lecturer.
+  const [ofOffice, ofLecturer] = [(await manager.get(`/plans/${planId}/submissions`)).counts, (await lecturer.get(`/plans/${planId}/submissions`)).counts];
+  assert.equal(sum(ofOffice) / 3, sum(ofLecturer) / 2);
 });
 
 test('the office compares cohorts, majors, faculties and schools over the plans it chooses', async () => {

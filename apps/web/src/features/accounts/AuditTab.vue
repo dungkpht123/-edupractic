@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { AuditRow, Paged } from '@/api/types';
-import BasePanel from '@/components/BasePanel.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
-import ExportButton from '@/components/ExportButton.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useListQuery } from '@/composables/useListQuery';
@@ -20,13 +18,11 @@ const columns: Column[] = [
 </script>
 
 <template>
-  <BasePanel :title="t('Nhật ký hệ thống')" :description="t('Ghi lại các thao tác quan trọng. Nhật ký không sửa hoặc xóa được.')">
-    <ListToolbar :search="list.search.value" @search="list.set({ search: $event })" @clear="list.clear()">
-      <ExportButton path="/audit-logs/export" :query="list.params.value" :selection="picked" :total="data?.meta.total" />
-    </ListToolbar>
-    <DataTable :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" empty="Không có thao tác nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
-      <template #at="{ row }">{{ formatDateTime(row.at) }}</template>
-      <template #actor="{ row }"><b>{{ row.actor }}</b><span v-if="row.actorRole" class="block text-muted">{{ roleShort(row.actorRole) }}</span></template>
-    </DataTable>
-  </BasePanel>
+  <p class="mb-3 px-1 text-base leading-relaxed text-muted">{{ t('Ghi lại các thao tác quan trọng. Nhật ký không sửa hoặc xóa được.') }}</p>
+  <ListToolbar :search="list.search.value" export-path="/audit-logs/export" :export-query="list.params.value" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
+  </ListToolbar>
+  <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" empty="Không có thao tác nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
+    <template #at="{ row }">{{ formatDateTime(row.at) }}</template>
+    <template #actor="{ row }"><b>{{ row.actor }}</b><span v-if="row.actorRole" class="block text-muted">{{ roleShort(row.actorRole) }}</span></template>
+  </DataTable>
 </template>

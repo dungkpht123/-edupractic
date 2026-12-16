@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { Paged, Result, ResultRow } from '@edupractic/contract';
+import { statusCell } from '../../common/cells.ts';
 import { currentUser } from '../../common/context.ts';
 import { rule, stateChanged } from '../../common/errors.ts';
 import { stored, t } from '../../common/i18n.ts';
-import { page, pickRows } from '../../common/list.ts';
+import { countBy, page, pickRows } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
 import { finalScore, gradeFor } from '../../common/score.ts';
 import { missingEvidence } from '../../db/figures.ts';
@@ -25,19 +26,18 @@ export class ResultsService {
 
   async list(planId: string, query: ResultsQuery): Promise<Paged<ResultRow>> {
     const plan = await getPlan(this.db, planId);
-    const rows = await this.db.enrollment.findMany({
-      where: { planId: plan.id, ...active }, 
+    const records = await this.db.enrollment.findMany({
+      where: { planId: plan.id, ...active },
       include: { ...studentIdentity, evaluations: true, result: { include: { gradeLevel: true } }, proposal: { include: { gradeLevel: true } } },
       orderBy: { student: { studentCode: 'asc' } },
     });
-    const data = rows
-      .map<ResultRow>((e) => ({
-        ...identityRow(e), lecturerForm: formCell(formOf(e.evaluations, 'LECTURER')), mentorForm: formCell(formOf(e.evaluations, 'MENTOR')),
-        finalScore: numberOrNull(e.result?.finalScore), gradeLabel: e.result?.gradeLevel.label ?? null,
-        proposedGrade: e.proposal?.gradeLevel.label ?? null, status: e.result?.status ?? 'NONE',
-      }))
-      .filter((row) => !query.status || row.status === query.status);
-    return page(query, data, (row) => [row.studentCode, row.fullName, row.groupName, row.gradeLabel]);
+    const rows = records.map<ResultRow>((e) => ({
+      ...identityRow(e), lecturerForm: formCell(formOf(e.evaluations, 'LECTURER')), mentorForm: formCell(formOf(e.evaluations, 'MENTOR')),
+      finalScore: numberOrNull(e.result?.finalScore), gradeLabel: e.result?.gradeLevel.label ?? null,
+      proposedGrade: e.proposal?.gradeLevel.label ?? null, status: e.result?.status ?? 'NONE',
+    }));
+    const data = rows.filter((row) => !query.status || row.status === query.status);
+    return { ...page(query, data, (row) => [row.studentCode, row.fullName, row.groupName, row.gradeLabel]), counts: countBy(rows, (row) => row.status) };
   }
 
   async exportList(planId: string, query: ResultsExportQuery) {
@@ -53,7 +53,7 @@ export class ResultsService {
         { header: 'Điểm giảng viên', kind: 'score' }, { header: 'Điểm cơ sở', kind: 'score' }, { header: 'Điểm cuối', kind: 'score' },
         { header: 'Giảng viên đề xuất', kind: 'text' }, { header: 'Xếp loại', kind: 'text' }, { header: 'Công bố', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, row.lecturerForm.score, row.mentorForm.score, row.finalScore, row.proposedGrade, row.gradeLabel, row.status]),
+      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, row.lecturerForm.score, row.mentorForm.score, row.finalScore, row.proposedGrade, row.gradeLabel, statusCell('result', row.status)]),
     });
   }
 

@@ -11,7 +11,7 @@ const emit = defineEmits<{ submit: []; close: [] }>();
 <template>
   <BaseModal :title="title" :wide="wide" keep-open @close="emit('close')">
     <form @submit.prevent="emit('submit')">
-      <div class="grid gap-4 tablet:grid-cols-2"><slot /></div>
+      <div class="grid grid-cols-1 gap-4 tablet:grid-cols-2"><slot /></div>
       <FormError :message="error" />
       <div class="mt-5 flex justify-end gap-2 border-t border-line pt-4">
         <BaseButton variant="gray" @click="emit('close')">{{ t('Hủy') }}</BaseButton>

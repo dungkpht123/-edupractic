@@ -6,14 +6,12 @@ import { t } from '../../common/i18n.ts';
 import { placedBySchool, readFigures } from '../../db/figures.ts';
 import { PrismaService } from '../../db/prisma.service.ts';
 import { nameOrNull, person } from '../../db/rows.ts';
-import { enrollmentScope, getPlan, groupScope, isOffice } from '../../db/scope.ts';
+import { enrollmentScope, getPlan, groupScope, isOffice, schoolScope } from '../../db/scope.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import type { ReportsExportQuery } from './reports.dto.ts';
 
 const groupsOf = (planId: string): Prisma.InternshipGroupWhereInput => ({ AND: [{ planId }, groupScope()] });
-/** The office counts every school that takes students. A supervisor counts the schools of their own groups. */
-const schoolsOf = (planId: string): Prisma.PlanHostSchoolWhereInput =>
-  ({ planId, status: 'CONFIRMED', ...(isOffice() ? {} : { delegations: { some: { groups: { some: groupScope() } } } }) });
+const schoolsOf = (planId: string): Prisma.PlanHostSchoolWhereInput => ({ AND: [{ planId }, schoolScope()] });
 
 /** Figures of one plan: the whole plan for the office, their own groups for a supervisor. */
 @Injectable()

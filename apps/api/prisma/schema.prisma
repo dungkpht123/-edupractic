@@ -212,6 +212,7 @@ model User {
   writtenDirectives     PlanDirective[]         @relation("DirectiveAuthor")
   answeredDirectives    PlanDirective[]         @relation("DirectiveAnswerer")
   gradeProposals        GradeProposal[]
+  closedSubmissions     SubmissionClosure[]
 
   @@index([status])
   @@index([fullName])
@@ -478,6 +479,7 @@ model InternshipGroup {
   memberships   GroupMembership[]
   documents     Document[]
   messages      Message[]
+  closures      SubmissionClosure[]
 
   @@unique([planId, name])
   @@unique([id, planId])
@@ -641,11 +643,29 @@ model EvidenceRequirement {
 
   plan        InternshipPlan @relation(fields: [planId], references: [id], onDelete: Restrict)
   submissions Submission[]
+  closures    SubmissionClosure[]
   templates   Document[]
 
   @@unique([planId, title])
   @@unique([id, planId])
   @@map("evidence_requirements")
+}
+
+// The lecturer stopped taking files for one item from their group. Reopening deletes the row.
+model SubmissionClosure {
+  groupId       String   @map("group_id") @db.Uuid
+  requirementId String   @map("requirement_id") @db.Uuid
+  planId        String   @map("plan_id") @db.Uuid
+  closedById    String   @map("closed_by_id") @db.Uuid
+  closedAt      DateTime @default(now()) @map("closed_at") @db.Timestamptz(3)
+
+  group       InternshipGroup     @relation(fields: [groupId, planId], references: [id, planId], onDelete: Cascade, onUpdate: Restrict)
+  requirement EvidenceRequirement @relation(fields: [requirementId, planId], references: [id, planId], onDelete: Cascade, onUpdate: Restrict)
+  closedBy    User                @relation(fields: [closedById], references: [id], onDelete: Restrict)
+
+  @@id([groupId, requirementId])
+  @@index([planId])
+  @@map("submission_closures")
 }
 
 // One attempt. The current state of a requirement is the row with the highest

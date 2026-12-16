@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { EvaluationForm, EvaluationRow, Paged } from '@edupractic/contract';
+import { statusCell } from '../../common/cells.ts';
 import { currentUser } from '../../common/context.ts';
 import { found, rule, stateChanged } from '../../common/errors.ts';
 import { formatNumber } from '../../common/format.ts';
 import { stored, t } from '../../common/i18n.ts';
-import { page, pickRows } from '../../common/list.ts';
+import { countBy, page, pickRows } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
 import { sideScore } from '../../common/score.ts';
 import { missingEvidence } from '../../db/figures.ts';
@@ -26,14 +27,13 @@ export class EvaluationService {
 
   async list(planId: string, query: EvaluationsQuery): Promise<Paged<EvaluationRow>> {
     const plan = await getPlan(this.db, planId);
-    const rows = await this.db.enrollment.findMany({
+    const records = await this.db.enrollment.findMany({
       where: { AND: [{ planId: plan.id, ...active }, enrollmentScope()] },
       include: { ...studentIdentity, evaluations: { where: { evaluatorKind: supervisorKind() } } }, orderBy: { student: { studentCode: 'asc' } },
     });
-    const data = rows
-      .map<EvaluationRow>((e) => ({ ...identityRow(e), status: e.evaluations[0]?.status ?? 'NOT_STARTED', totalScore: scoreOrNull(e.evaluations[0]?.totalScore) }))
-      .filter((row) => !query.status || row.status === query.status);
-    return page(query, data, (row) => [row.studentCode, row.fullName, row.groupName]);
+    const rows = records.map<EvaluationRow>((e) => ({ ...identityRow(e), status: e.evaluations[0]?.status ?? 'NOT_STARTED', totalScore: scoreOrNull(e.evaluations[0]?.totalScore) }));
+    const data = rows.filter((row) => !query.status || row.status === query.status);
+    return { ...page(query, data, (row) => [row.studentCode, row.fullName, row.groupName]), counts: countBy(rows, (row) => row.status) };
   }
 
   async exportList(planId: string, query: EvaluationsExportQuery) {
@@ -48,7 +48,7 @@ export class EvaluationService {
         { header: 'Mã SV', kind: 'text' }, { header: 'Họ và tên', kind: 'text' }, { header: 'Nhóm', kind: 'text' },
         { header: 'Trạng thái phiếu', kind: 'text' }, { header: 'Điểm quy đổi', kind: 'score' },
       ],
-      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, row.status, row.totalScore]),
+      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, statusCell('evaluation', row.status), row.totalScore]),
     });
   }
 

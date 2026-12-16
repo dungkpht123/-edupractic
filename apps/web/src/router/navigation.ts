@@ -58,7 +58,7 @@ export const navigation: { heading: Label; pages: PageDef[] }[] = [
       },
       {
         name: 'schedule', path: '/schedule', title: 'Lịch trình & nhiệm vụ', icon: CalendarDays, roles: participants, permits: ['schedule.view'], needsPlan: true,
-        description: 'Quản lý lịch hoạt động, nhiệm vụ và các thay đổi trong đợt kiến tập.',
+        description: 'Quản lý lịch hoạt động, nhiệm vụ và tiến độ trong đợt kiến tập.',
       },
       {
         name: 'journal', path: '/journal', title: 'Nhật ký kiến tập', icon: NotebookPen, roles: participants, permits: ['journal.view'], needsPlan: true,

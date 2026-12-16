@@ -178,7 +178,7 @@ export class DashboardService {
       }),
       plan && mine ? this.db.evidenceRequirement.findMany({
         where: { planId: plan.id }, orderBy: { dueAt: 'asc' },
-        include: { submissions: { where: { enrollmentId: mine.id }, orderBy: { attemptNo: 'desc' }, select: { status: true, reviewComment: true } } },
+        include: { submissions: { where: { enrollmentId: mine.id }, orderBy: { attemptNo: 'desc' }, select: { status: true, reviewComment: true } }, closures: { where: { groupId: mine.groupId ?? { in: [] } } } },
       }) : [],
       this.db.journalEntry.count({ where: { enrollmentId, status: 'NEEDS_REVISION' } }),
       this.db.journalEntry.count({ where: { enrollmentId, day: today() } }),
@@ -202,7 +202,7 @@ export class DashboardService {
     const tasks: DashboardTask[] = plan && mine ? requirements.map((requirement): DashboardTask => {
       const current = requirement.submissions.find((row) => row.status !== 'RECALLED');
       const status = current?.status ?? 'NOT_SUBMITTED';
-      const blocked = submitBlock(plan.status, mine.status, !!mine.groupId, current?.status);
+      const blocked = submitBlock(plan.status, mine.status, !!mine.groupId, current?.status, requirement.closures.length > 0);
       const comment = status === 'NEEDS_REVISION' ? current?.reviewComment : null;
       return {
         title: requirement.title,

@@ -18,8 +18,8 @@ export function currentUser(): CurrentUser {
   return user;
 }
 
-/** The role chosen for this request. An administrator does not inherit the office roles. */
-export const grantedBy = (role: Role): Role[] => [role];
+/** An administrator may do everything that the two office roles may do. */
+export const grantedBy = (role: Role): Role[] => (role === 'ADMIN' ? ['ADMIN', 'MANAGER', 'LEADER'] : [role]);
 /** Whether the role in use grants one of these roles. */
 export function acts(...roles: Role[]): boolean {
   const { role } = context();

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { X } from '@lucide/vue';
+import { t } from '@/lib/i18n';
 import { onMounted, useId, useTemplateRef } from 'vue';
 
 const props = defineProps<{ title: string; wide?: boolean; /** Clicking outside would lose what was typed. */ keepOpen?: boolean }>();
@@ -47,8 +49,13 @@ function openPicker(event: PointerEvent) {
     @mousedown="onBackdrop"
     @pointerdown="openPicker"
   >
-    <div class="p-6">
-      <h2 :id="titleId" class="mb-4 text-2xl leading-tight font-bold">{{ title }}</h2>
+    <div class="p-4 tablet:p-6">
+      <div class="mb-5 flex items-center justify-between gap-3 border-b border-line pb-3">
+        <h2 :id="titleId" class="text-[19px] leading-tight font-bold">{{ title }}</h2>
+        <button type="button" class="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-neutral hover:text-ink" :aria-label="t('Đóng')" @click="emit('close')">
+          <X :size="18" aria-hidden="true" />
+        </button>
+      </div>
       <slot />
       <div v-if="$slots.actions" class="mt-[17px] flex flex-wrap justify-end gap-2"><slot name="actions" /></div>
     </div>

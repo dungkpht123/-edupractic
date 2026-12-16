@@ -26,7 +26,8 @@ export type DirectiveKind = 'GUIDANCE' | 'ADJUSTMENT';
 export type Semester = 1 | 2 | 3;
 
 export interface Items<T> { data: T[] }
-export interface Paged<T> extends Items<T> { meta: { page: number; pageSize: number; total: number } }
+/** `counts` are the rows of each status in the reader's scope. Search and filters do not change them. */
+export interface Paged<T> extends Items<T> { meta: { page: number; pageSize: number; total: number }; counts?: Record<string, number> }
 export interface Ref { id: string; name: string }
 
 export interface Me {
@@ -149,6 +150,9 @@ export interface PlanRow {
   startDate: string;
   endDate: string;
   status: PlanStatus;
+  /** Confirmed schools and groups, as far as the reader may see them. */
+  schoolCount: number;
+  groupCount: number;
 }
 export interface PlanDetail extends PlanRow {
   objectives: string | null;
@@ -348,7 +352,21 @@ export interface EvidenceRow {
   submissionId: string | null;
   submittedAt: string | null;
   isLate: boolean;
+  /** The lecturer no longer takes files for this item from this student's group. */
+  isClosed: boolean;
   canReview: boolean;
+}
+/** One item for one group of the lecturer. `closedAt` is empty while files are taken. */
+export interface ClosureRow {
+  groupId: string;
+  groupName: string;
+  requirementId: string;
+  requirementTitle: string;
+  dueAt: string;
+  handedIn: number;
+  students: number;
+  closedAt: string | null;
+  closedBy: string | null;
 }
 export interface SubmissionFile { id: string; originalName: string; sizeBytes: number; mimeType: string }
 export interface Submission {
@@ -370,6 +388,7 @@ export interface EvidenceItem extends Requirement {
   canReview: boolean;
   /** Why this student cannot hand the item in. Empty when they can, or when the reader is not the student. */
   blockedReason: string | null;
+  isClosed: boolean;
   /** The forms this item has to follow. */
   templates: { id: string; title: string; originalName: string }[];
   attempts: Submission[];

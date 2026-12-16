@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Paged, PlanDetail, PlanRow, Semester } from '@edupractic/contract';
+import { dayCell } from '../../common/cells.ts';
 import { duplicate, found, rule } from '../../common/errors.ts';
 import { formatDate, toDay } from '../../common/format.ts';
 import { stored, t } from '../../common/i18n.ts';
@@ -9,14 +10,16 @@ import { planStatusLabel } from '../../common/labels.ts';
 import { audit } from '../../db/log.ts';
 import { type Db, PrismaService } from '../../db/prisma.service.ts';
 import { person, refOrNull } from '../../db/rows.ts';
-import { getPlan, lockPlan, planScope } from '../../db/scope.ts';
+import { getPlan, groupScope, lockPlan, planScope, schoolScope } from '../../db/scope.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
 import { StorageService } from '../evidence/storage.service.ts';
 import type { PlanDto, PlansExportQuery, PlansQuery } from './plans.dto.ts';
 
-const planRow = (p: Prisma.InternshipPlanGetPayload<{ include: { academicYear: true } }>): PlanRow => ({
+const planInclude = () => ({ academicYear: true, _count: { select: { hostSchools: { where: schoolScope() }, groups: { where: groupScope() } } } }) satisfies Prisma.InternshipPlanInclude;
+const planRow = (p: Prisma.InternshipPlanGetPayload<{ include: ReturnType<typeof planInclude> }>): PlanRow => ({
   id: p.id, code: p.code, name: p.name, academicYearId: p.academicYearId, academicYear: p.academicYear.name,
   semester: p.semester as Semester | null, startDate: toDay(p.startDate), endDate: toDay(p.endDate), status: p.status,
+  schoolCount: p._count.hostSchools, groupCount: p._count.groups,
 });
 
 const filterOf = (query: Pick<PlansQuery, 'status' | 'academicYearId' | 'semester'>): Prisma.InternshipPlanWhereInput =>
@@ -31,14 +34,14 @@ export class PlansService {
 
   async list(query: PlansQuery): Promise<Paged<PlanRow>> {
     const rows = await this.db.internshipPlan.findMany({
-      where: { AND: [filterOf(query), planScope()] }, include: { academicYear: true }, orderBy: [{ startDate: 'desc' }, { code: 'desc' }],
+      where: { AND: [filterOf(query), planScope()] }, include: planInclude(), orderBy: [{ startDate: 'desc' }, { code: 'desc' }],
     });
     return page(query, rows.map(planRow), (p) => [p.code, p.name, p.academicYear]);
   }
 
   async exportList(query: PlansExportQuery) {
     const rows = await this.db.internshipPlan.findMany({
-      where: { AND: [filterOf(query), planScope()] }, include: { academicYear: true }, orderBy: [{ startDate: 'desc' }, { code: 'desc' }],
+      where: { AND: [filterOf(query), planScope()] }, include: planInclude(), orderBy: [{ startDate: 'desc' }, { code: 'desc' }],
     });
     const picked = pickRows(query, matching(query, rows.map(planRow), (row) => [row.code, row.name, row.academicYear]), (row) => row.id);
     return deliver(this.db, {
@@ -47,13 +50,13 @@ export class PlansService {
         { header: 'Mã kế hoạch', kind: 'text' }, { header: 'Tên kế hoạch', kind: 'text' }, { header: 'Năm học', kind: 'text' },
         { header: 'Học kỳ', kind: 'text' }, { header: 'Bắt đầu', kind: 'text' }, { header: 'Kết thúc', kind: 'text' }, { header: 'Trạng thái', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.code, row.name, row.academicYear, row.semester && ['I', 'II', 'Hè'][row.semester - 1]!, row.startDate, row.endDate, planStatusLabel(row.status)]),
+      rows: picked.map((row) => [row.code, row.name, row.academicYear, row.semester && ['I', 'II', 'Hè'][row.semester - 1]!, dayCell(row.startDate), dayCell(row.endDate), planStatusLabel(row.status)]),
     });
   }
 
   async detail(id: string): Promise<PlanDetail> {
     const plan = found(await this.db.internshipPlan.findFirst({
-      where: { AND: [{ id }, planScope()] }, include: { academicYear: true, submittedBy: person, approvedBy: person },
+      where: { AND: [{ id }, planScope()] }, include: { ...planInclude(), submittedBy: person, approvedBy: person },
     }));
     return {
       ...planRow(plan), objectives: plan.objectives, content: plan.content, submittedBy: refOrNull(plan.submittedBy), approvedBy: refOrNull(plan.approvedBy),

@@ -4,11 +4,10 @@ import { computed, ref } from 'vue';
 import { api } from '@/api/client';
 import type { ActivityRow, GroupRow, Items, Paged } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
-import BasePanel from '@/components/BasePanel.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
-import ExportButton from '@/components/ExportButton.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
+import PlanSummary from '@/components/PlanSummary.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useAction } from '@/composables/useAction';
@@ -19,7 +18,7 @@ import { useSelection } from '@/composables/useSelection';
 import { formatTime, formatTimeRange } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { optionsOf } from '@/lib/labels';
-import { pageNamed } from '@/router/navigation';
+import { done, missing, total, waiting } from '@/lib/stats';
 import { useSessionStore } from '@/stores/session';
 import ActivityForm from './ActivityForm.vue';
 import AttendanceModal from './AttendanceModal.vue';
@@ -29,6 +28,14 @@ const { plan, planPath, isOpen, isWorking } = useCurrentPlan();
 const list = useListQuery(['status', 'groupId']);
 const picked = useSelection(() => `${plan.value?.id ?? ''}|${session.role}|${list.search.value}|${list.sort.value}|${list.dir.value}|${JSON.stringify(list.filters.value)}`);
 const { data, error } = useApiQuery<Paged<ActivityRow>>(planPath('/activities'), list.params);
+const stats = computed(() => {
+  if (!data.value?.counts) return [];
+  const { UPCOMING = 0, ONGOING = 0, OVERDUE = 0, COMPLETED = 0, CANCELLED = 0 } = data.value.counts;
+  return [
+    total('Tổng hoạt động', UPCOMING + ONGOING + OVERDUE + COMPLETED, CANCELLED > 0 && t('{count} đã hủy', { count: CANCELLED })), done('Hoàn thành', COMPLETED),
+    waiting('Đang thực hiện', ONGOING), missing('Chưa thực hiện', UPCOMING + OVERDUE, OVERDUE > 0 && t('{count} quá hạn', { count: OVERDUE })),
+  ];
+});
 const { data: groups } = useApiQuery<Items<GroupRow>>(planPath('/groups'));
 
 const isStudent = computed(() => session.role === 'STUDENT');
@@ -54,47 +61,45 @@ const cancel = (row: ActivityRow) =>
 </script>
 
 <template>
-  <BasePanel :title="plan?.name" :description="t(pageNamed('schedule').description)">
+  <PlanSummary :stats="stats" />
+  <ListToolbar :search="list.search.value" :filtering="list.filtering.value" placeholder="Tìm kiếm trong danh sách (mã, nội dung hoạt động, nhóm...)" :export-path="plan && `/plans/${plan.id}/activities/export`" :export-query="list.params.value" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
+    <FilterSelect
+      v-if="(groups?.data.length ?? 0) > 1"
+      label="Tất cả nhóm"
+      :options="groups!.data.map((g) => ({ value: g.id, label: g.name }))"
+      :model-value="list.filters.value.groupId"
+      @update:model-value="list.set({ groupId: $event })"
+    />
+    <FilterSelect label="Tất cả trạng thái" :options="optionsOf('activity')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
     <template v-if="canPlan" #actions><BaseButton @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm hoạt động') }}</span></BaseButton></template>
-    <ListToolbar :search="list.search.value" @search="list.set({ search: $event })" @clear="list.clear()">
-      <FilterSelect
-        v-if="(groups?.data.length ?? 0) > 1"
-        label="Tất cả nhóm"
-        :options="groups!.data.map((g) => ({ value: g.id, label: g.name }))"
-        :model-value="list.filters.value.groupId"
-        @update:model-value="list.set({ groupId: $event })"
-      />
-      <FilterSelect label="Tất cả trạng thái" :options="optionsOf('activity')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
-      <ExportButton v-if="plan" :path="`/plans/${plan.id}/activities/export`" :query="list.params.value" :selection="picked" :total="data?.meta.total" />
-    </ListToolbar>
-    <DataTable :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="isStudent ? 650 : 900" empty="Chưa có hoạt động nào." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
-      <template #title="{ row }">
-        <b>{{ row.title }}</b>
-        <span v-if="row.location" class="block text-muted">{{ row.location }}</span>
-        <span v-if="row.description" class="mt-1 block max-w-[50ch]">{{ row.description }}</span>
-        <span v-if="row.cancelReason" class="mt-1 block text-muted">{{ t('Lý do hủy: {reason}', { reason: row.cancelReason }) }}</span>
-      </template>
-      <template #startAt="{ row }">{{ formatTimeRange(row.startAt, row.endAt) }}</template>
-      <template #display="{ row }"><StatusPill kind="activity" :value="row.display" /></template>
-      <template #mine="{ row }">
-        <StatusPill v-if="row.mine?.status" kind="attendance" :value="row.mine.status" />
-        <BaseButton v-else-if="row.mine?.canCheckIn" size="sm" :disabled="checkIn.pending" @click="checkIn.execute(row)">{{ t('Xác nhận có mặt') }}</BaseButton>
-        <span v-else-if="row.mine?.checkedInAt">{{ t('Đã báo có mặt lúc {time}', { time: formatTime(row.mine.checkedInAt) }) }}</span>
-        <span v-else class="text-muted">{{ row.display === 'UPCOMING' || row.display === 'CANCELLED' ? '—' : t('Chưa điểm danh') }}</span>
-      </template>
-      <template #attendanceDone="{ row }">{{ row.attendanceDone }}/{{ row.attendanceTotal }}</template>
-      <template #actions="{ row }">
-        <div class="flex flex-wrap justify-end gap-1.5">
-          <BaseButton v-if="row.display !== 'UPCOMING' && row.status !== 'CANCELLED'" size="sm" variant="light" @click="attending = row">{{ canTake ? t('Điểm danh') : t('Xem điểm danh') }}</BaseButton>
-          <BaseButton v-if="canComplete && (row.display === 'OVERDUE' || row.display === 'ONGOING')" size="sm" :disabled="complete.pending" @click="complete.execute(row)">{{ t('Hoàn thành') }}</BaseButton>
-          <template v-if="canPlan && row.status === 'PLANNED'">
-            <BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
-            <BaseButton size="sm" variant="gray" @click="cancel(row)">{{ t('Hủy') }}</BaseButton>
-          </template>
-        </div>
-      </template>
-    </DataTable>
-  </BasePanel>
+  </ListToolbar>
+  <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="isStudent ? 650 : 900" empty="Chưa có hoạt động nào." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
+    <template #title="{ row }">
+      <b>{{ row.title }}</b>
+      <span v-if="row.location" class="block text-muted">{{ row.location }}</span>
+      <span v-if="row.description" class="mt-1 block max-w-[50ch]">{{ row.description }}</span>
+      <span v-if="row.cancelReason" class="mt-1 block text-muted">{{ t('Lý do hủy: {reason}', { reason: row.cancelReason }) }}</span>
+    </template>
+    <template #startAt="{ row }">{{ formatTimeRange(row.startAt, row.endAt) }}</template>
+    <template #display="{ row }"><StatusPill kind="activity" :value="row.display" /></template>
+    <template #mine="{ row }">
+      <StatusPill v-if="row.mine?.status" kind="attendance" :value="row.mine.status" />
+      <BaseButton v-else-if="row.mine?.canCheckIn" size="sm" :disabled="checkIn.pending" @click="checkIn.execute(row)">{{ t('Xác nhận có mặt') }}</BaseButton>
+      <span v-else-if="row.mine?.checkedInAt">{{ t('Đã báo có mặt lúc {time}', { time: formatTime(row.mine.checkedInAt) }) }}</span>
+      <span v-else class="text-muted">{{ row.display === 'UPCOMING' || row.display === 'CANCELLED' ? '—' : t('Chưa điểm danh') }}</span>
+    </template>
+    <template #attendanceDone="{ row }">{{ row.attendanceDone }}/{{ row.attendanceTotal }}</template>
+    <template #actions="{ row }">
+      <div class="flex flex-wrap justify-end gap-1.5">
+        <BaseButton v-if="row.display !== 'UPCOMING' && row.status !== 'CANCELLED'" size="sm" variant="light" @click="attending = row">{{ canTake ? t('Điểm danh') : t('Xem điểm danh') }}</BaseButton>
+        <BaseButton v-if="canComplete && (row.display === 'OVERDUE' || row.display === 'ONGOING')" size="sm" :disabled="complete.pending" @click="complete.execute(row)">{{ t('Hoàn thành') }}</BaseButton>
+        <template v-if="canPlan && row.status === 'PLANNED'">
+          <BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
+          <BaseButton size="sm" variant="gray" @click="cancel(row)">{{ t('Hủy') }}</BaseButton>
+        </template>
+      </div>
+    </template>
+  </DataTable>
   <ActivityForm v-if="editing !== undefined && plan" :plan="plan" :activity="editing" :groups="groups?.data ?? []" @close="editing = undefined" />
   <AttendanceModal v-if="attending" :activity="attending" :read-only="!canTake" @close="attending = undefined" />
 </template>

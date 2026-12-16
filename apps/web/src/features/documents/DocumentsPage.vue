@@ -4,10 +4,10 @@ import { computed, ref } from 'vue';
 import { api, downloadFile } from '@/api/client';
 import type { DocumentRow, Paged } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
-import BasePanel from '@/components/BasePanel.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
+import PlanSummary from '@/components/PlanSummary.vue';
 import { ask } from '@/composables/confirm';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
@@ -16,7 +16,7 @@ import { useListQuery } from '@/composables/useListQuery';
 import { formatDate, formatSize } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { documentCategoryLabel, documentCategoryOptions } from '@/lib/labels';
-import { pageNamed } from '@/router/navigation';
+import { done, sumOf, total } from '@/lib/stats';
 import { useSessionStore } from '@/stores/session';
 import DocumentForm from './DocumentForm.vue';
 
@@ -24,6 +24,11 @@ const session = useSessionStore();
 const { plan, planPath, isOpen } = useCurrentPlan();
 const list = useListQuery(['category']);
 const { data, error } = useApiQuery<Paged<DocumentRow>>(planPath('/documents'), list.params);
+const stats = computed(() => {
+  if (!data.value?.counts) return [];
+  const { GUIDE = 0, ...forms } = data.value.counts;
+  return [total('Tổng tài liệu', sumOf(data.value.counts)), done('Biểu mẫu', sumOf(forms)), done('Tài liệu hướng dẫn', GUIDE)];
+});
 const canUpload = computed(() =>
   session.acts('LECTURER', 'MENTOR') ? isOpen.value : session.acts('MANAGER') && ['DRAFT', 'APPROVED', 'PUBLISHED'].includes(plan.value?.status ?? ''));
 const columns: Column[] = [
@@ -40,32 +45,31 @@ const remove = (row: DocumentRow) =>
 </script>
 
 <template>
-  <BasePanel :title="plan?.name" :description="t(pageNamed('documents').description)">
+  <PlanSummary :stats="stats" />
+  <ListToolbar :search="list.search.value" :filtering="list.filtering.value" @search="list.set({ search: $event })" @clear="list.clear()">
+    <FilterSelect label="Tất cả các loại" :options="documentCategoryOptions()" :model-value="list.filters.value.category" @update:model-value="list.set({ category: $event })" />
     <template v-if="canUpload" #actions><BaseButton @click="uploading = true"><Upload :size="15" /><span>{{ t('Tải lên') }}</span></BaseButton></template>
-    <ListToolbar :search="list.search.value" :filtering="!!list.filters.value.category" @search="list.set({ search: $event })" @clear="list.clear()">
-      <FilterSelect label="Tất cả các loại" :options="documentCategoryOptions()" :model-value="list.filters.value.category" @update:model-value="list.set({ category: $event })" />
-    </ListToolbar>
-    <DataTable :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="820" empty="Chưa có tài liệu nào." @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
-      <template #title="{ row }">
-        <b>{{ row.title }}</b>
-        <span v-if="row.description" class="mt-1 block max-w-[60ch] whitespace-pre-line">{{ row.description }}</span>
-        <button type="button" class="link mt-1.5 flex items-center gap-1.5 text-sm" :disabled="download.pending" @click="download.execute(row)">
-          <FileText :size="15" class="shrink-0" aria-hidden="true" /><span class="break-all">{{ row.originalName }}</span><span class="shrink-0 font-normal text-muted">{{ formatSize(row.sizeBytes) }}</span>
-        </button>
-      </template>
-      <template #category="{ row }">
-        {{ documentCategoryLabel(row.category) }}
-        <span v-if="row.requirementTitle" class="mt-1 block text-xs text-muted">{{ t('Mẫu của: {title}', { title: row.requirementTitle }) }}</span>
-      </template>
-      <template #groupName="{ row }">{{ row.groupName ?? t('Cả đợt') }}</template>
-      <template #uploadedAt="{ row }">{{ row.uploadedBy }}<br /><span class="text-muted">{{ formatDate(row.uploadedAt) }}</span></template>
-      <template #actions="{ row }">
-        <div class="flex justify-end gap-1.5">
-          <BaseButton size="sm" variant="light" :disabled="download.pending" @click="download.execute(row)">{{ t('Tải xuống') }}</BaseButton>
-          <BaseButton v-if="row.canRemove && canUpload" size="sm" variant="gray" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
-        </div>
-      </template>
-    </DataTable>
-  </BasePanel>
+  </ListToolbar>
+  <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="820" empty="Chưa có tài liệu nào." @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
+    <template #title="{ row }">
+      <b>{{ row.title }}</b>
+      <span v-if="row.description" class="mt-1 block max-w-[60ch] whitespace-pre-line">{{ row.description }}</span>
+      <button type="button" class="link mt-1.5 flex items-center gap-1.5 text-sm" :disabled="download.pending" @click="download.execute(row)">
+        <FileText :size="15" class="shrink-0" aria-hidden="true" /><span class="break-all">{{ row.originalName }}</span><span class="shrink-0 font-normal text-muted">{{ formatSize(row.sizeBytes) }}</span>
+      </button>
+    </template>
+    <template #category="{ row }">
+      {{ documentCategoryLabel(row.category) }}
+      <span v-if="row.requirementTitle" class="mt-1 block text-xs text-muted">{{ t('Mẫu của: {title}', { title: row.requirementTitle }) }}</span>
+    </template>
+    <template #groupName="{ row }">{{ row.groupName ?? t('Cả đợt') }}</template>
+    <template #uploadedAt="{ row }">{{ row.uploadedBy }}<br /><span class="text-muted">{{ formatDate(row.uploadedAt) }}</span></template>
+    <template #actions="{ row }">
+      <div class="flex justify-end gap-1.5">
+        <BaseButton size="sm" variant="light" :disabled="download.pending" @click="download.execute(row)">{{ t('Tải xuống') }}</BaseButton>
+        <BaseButton v-if="row.canRemove && canUpload" size="sm" variant="gray" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
+      </div>
+    </template>
+  </DataTable>
   <DocumentForm v-if="uploading && plan" :plan-id="plan.id" @close="uploading = false" />
 </template>
