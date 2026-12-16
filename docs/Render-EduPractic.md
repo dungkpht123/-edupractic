@@ -29,8 +29,8 @@ Chọn **Create new service → Web Service → Git Provider**, kết nối repo
 |---|---|
 | NODE_ENV | `production` |
 | NODE_VERSION | `24` |
-| DATABASE_URL | URL nội bộ kết nối PostgreSQL của ứng dụng |
-| MIGRATE_DATABASE_URL | URL nội bộ có quyền tạo bảng, chỉ mục và các extension của dự án |
+| DATABASE_URL | Internal Database URL cho NestJS, seed và nhập danh mục |
+| MIGRATE_DATABASE_URL | Internal Database URL cho Prisma CLI, có quyền tạo bảng, chỉ mục và extension |
 | JWT_SECRET | Tạo chuỗi ngẫu nhiên riêng, tối thiểu 32 ký tự |
 | ADMIN_USERNAME | `admin` hoặc tên đăng nhập quản trị bạn chọn |
 | ADMIN_PASSWORD | Tạo mật khẩu tạm ngẫu nhiên, lưu vào trình quản lý mật khẩu |
@@ -40,7 +40,25 @@ Với database trống để thử, có thể dán cùng Internal Database URL v
 
 Render tự đặt `PORT` và `RENDER`. Ứng dụng sử dụng cổng do Render cấp, còn dịch vụ cục bộ giữ nguyên cách chạy cũ. [Biến mặc định](https://render.com/docs/environment-variables) · [Phiên bản Node](https://render.com/docs/node-version)
 
-## 4. Kiểm tra sau khi deploy
+## 4. Kiểm tra PostgreSQL đã nhập dữ liệu
+
+Trên **Web Service → Environment**, mỗi biến kết nối phải chứa một URL PostgreSQL đầy đủ, trên một dòng. Hai URL cùng trỏ đến một database và schema. Tài khoản có thể khác nhau. Với bản demo dùng một tài khoản, đặt cả hai biến bằng cùng **Internal Database URL** nếu dịch vụ và Postgres cùng vùng và tài khoản Render. Nếu đã chia sẻ mật khẩu, [thay thông tin đăng nhập](https://render.com/docs/postgresql-credentials) rồi cập nhật cả hai biến và công cụ quản trị.
+
+Render dùng biến môi trường của dịch vụ. Tệp `.env` trên máy chỉ phục vụ chạy cục bộ. Khi chạy Prisma trên máy, dùng **External Database URL**. Ứng dụng yêu cầu TLS cho cả hai địa chỉ Render. Với địa chỉ ngoài, driver kiểm tra chứng chỉ và tên máy chủ. Địa chỉ nội bộ dùng chứng chỉ tự ký theo [hướng dẫn Render](https://render.com/docs/postgresql-creating-connecting). Tránh đặt thêm `ssl=false`, `sslmode=disable` hoặc tắt kiểm tra chứng chỉ toàn bộ Node.js.
+
+Sau khi build, chạy tại thư mục gốc để kiểm tra kết nối mà không chạy seed hoặc áp dụng migration.
+
+```sh
+pnpm --filter @edupractic/api exec prisma migrate status
+pnpm db:check
+```
+
+- `migrate status` kiểm tra lịch sử migration qua `MIGRATE_DATABASE_URL`. Thông báo không còn migration chưa áp dụng chỉ xác nhận bước này.
+- `db:check` mở giao dịch chỉ đọc cho từng URL qua PrismaPg. Trên Render, kiểm tra cả hai đều báo `TLS=true` và đọc được `user_roles`, `role_permissions`. Lệnh không hiển thị tài khoản, mật khẩu hoặc URL.
+- `P1010` với `SQLSTATE 28000` cho biết PostgreSQL từ chối kết nối. Kiểm tra loại địa chỉ, TLS, vùng và quy tắc truy cập. [Prisma 7 và TLS](https://www.prisma.io/postgres/ssl-connection-error)
+- `42501` là lỗi thiếu quyền. Kiểm tra quyền trên database, schema và bảng bằng đúng tài khoản ứng dụng. Khi kiểm tra, không chạy `migrate reset`, `db push`, `db:demo` hoặc import lại bản sao lưu.
+
+## 5. Kiểm tra sau khi deploy
 
 1. Chọn **Deploy Web Service**. Đợi trạng thái **Live** rồi mở liên kết dịch vụ kèm `/login`.
 2. Đăng nhập bằng tài khoản khởi tạo, đổi mật khẩu khi được yêu cầu. Khi dùng database mới, có thể bỏ mật khẩu tạm khỏi cấu hình sau khi khởi tạo thành công.

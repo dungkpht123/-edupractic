@@ -1,7 +1,7 @@
 import { Global, Injectable, Module, type OnModuleDestroy } from '@nestjs/common';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { config } from '../config.ts';
 import { Prisma, PrismaClient } from '../generated/prisma/client.ts';
+import { createPgAdapter } from './connection.ts';
 
 /** The client, or the transaction that the caller is in. */
 export type Db = Prisma.TransactionClient;
@@ -9,7 +9,7 @@ export type Db = Prisma.TransactionClient;
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor() {
-    super({ adapter: new PrismaPg({ connectionString: config.databaseUrl }) });
+    super({ adapter: createPgAdapter(config.databaseUrl) });
   }
 
   /** All or nothing. Audit entries and notifications belong in the same transaction as the change they describe. */

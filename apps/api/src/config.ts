@@ -1,3 +1,4 @@
+import { databaseUrl } from './db/connection.ts';
 import { loadEnv } from './env.ts';
 
 loadEnv();
@@ -11,7 +12,7 @@ function required(name: string): string {
 export const config = {
   isProduction: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT ?? 3100),
-  databaseUrl: required('DATABASE_URL'),
+  databaseUrl: databaseUrl('DATABASE_URL'),
   jwtSecret: required('JWT_SECRET'),
   storageDir: process.env.STORAGE_DIR ?? './storage',
 };

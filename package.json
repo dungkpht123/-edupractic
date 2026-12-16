@@ -6,6 +6,7 @@
     "build": "pnpm --filter \"./apps/*\" build",
     "test": "pnpm --filter @edupractic/api test",
     "db:up": "docker compose up -d --wait db",
+    "db:check": "pnpm --filter @edupractic/api db:check",
     "db:migrate": "pnpm --filter @edupractic/api db:migrate",
     "db:import-vinh": "pnpm --filter @edupractic/api db:import-vinh",
     "db:demo": "pnpm --filter @edupractic/api db:demo"

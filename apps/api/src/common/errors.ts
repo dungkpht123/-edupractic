@@ -1,5 +1,6 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { Response } from 'express';
+import { databaseErrorSummary } from '../db/diagnostics.ts';
 import { Prisma } from '../generated/prisma/client.ts';
 import { t } from './i18n.ts';
 
@@ -46,7 +47,11 @@ export class ErrorFilter implements ExceptionFilter {
         : t('Dữ liệu gửi lên không hợp lệ.');
       return void response.status(status).json({ statusCode: status, code: 'REQUEST_REJECTED', message });
     }
-    this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+    if (error instanceof Error && error.name.startsWith('PrismaClient')) {
+      this.logger.error(databaseErrorSummary(error));
+    } else {
+      this.logger.error(error instanceof Error ? (error.stack ?? error.message) : String(error));
+    }
     return void response.status(500).json({ statusCode: 500, code: 'INTERNAL', message: t('Máy chủ gặp lỗi. Vui lòng thử lại.') });
   }
 }

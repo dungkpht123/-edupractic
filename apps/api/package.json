@@ -8,6 +8,7 @@
     "build": "prisma generate && nest build",
     "start": "node dist/main.js",
     "db:generate": "prisma generate",
+    "db:check": "node prisma/check.ts",
     "db:migrate": "prisma generate && prisma migrate deploy && node prisma/seed.ts",
     "db:import-vinh": "node prisma/import-vinh.ts",
     "db:demo": "node prisma/demo.ts",
