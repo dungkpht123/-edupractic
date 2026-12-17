@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, shallowRef, useId } from 'vue';
 import type { ActivityRow } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { dayOf, formatDate, formatTime } from '@/lib/format';
 import { locale, t } from '@/lib/i18n';
-import { statusLabel } from '@/lib/labels';
+import DayTooltip from './DayTooltip.vue';
 
 const props = defineProps<{ activities: ActivityRow[] }>();
 
@@ -94,19 +94,20 @@ function eventsFor(day: string) {
   return eventsByDay.value.get(day) ?? [];
 }
 
-function activityTooltip(activity: ActivityRow) {
-  const details = [
-    `${formatTime(activity.startAt)}–${formatTime(activity.endAt)} · ${activity.title}`,
-    `${t('Trạng thái')}: ${statusLabel('activity', activity.display)}`,
-    activity.groupName,
-    activity.location,
-  ];
-  return details.filter(Boolean).join(' · ');
-}
+/** The day whose card is open, and the cell it belongs to. */
+const tip = shallowRef<{ day: string; anchor: HTMLElement } | null>(null);
+const tipId = useId();
+const hideTip = () => { tip.value = null; };
 
-function dayTooltip(day: string) {
-  const events = eventsFor(day);
-  return [formatDate(`${day}T12:00:00+07:00`), ...events.map(activityTooltip)].join('\n');
+/** Only a day with events has a card. It opens on hover, and on focus for the keyboard and for touch. */
+function tipFor(day: string) {
+  if (!eventsFor(day).length) return {};
+  const show = (event: Event) => { tip.value = { day, anchor: event.currentTarget as HTMLElement }; };
+  return {
+    tabindex: 0, 'aria-describedby': tip.value?.day === day ? tipId : undefined,
+    onMouseenter: show, onMouseleave: hideTip, onFocus: show, onBlur: hideTip,
+    onKeydown: (event: KeyboardEvent) => { if (event.key === 'Escape') hideTip(); },
+  };
 }
 
 function eventsForPart(day: string, part: DayPart) {
@@ -191,9 +192,9 @@ function monthDayTone(day: string) {
           <article
             v-for="day in monthDays"
             :key="day"
-            class="min-h-32 min-w-0 border-b border-r border-line p-2 last:border-r-0"
-            :class="day.slice(0, 7) === monthStart.slice(0, 7) ? '' : 'bg-canvas/50'"
-            :title="dayTooltip(day)"
+            v-bind="tipFor(day)"
+            class="min-h-32 min-w-0 border-b border-r border-line p-2 -outline-offset-2 last:border-r-0"
+            :class="[day.slice(0, 7) === monthStart.slice(0, 7) ? '' : 'bg-canvas/50', eventsFor(day).length ? 'hover:bg-hover' : '']"
           >
             <header class="mb-1.5 flex items-center justify-between gap-1">
               <span class="grid size-7 place-items-center rounded-full text-sm font-bold tabular-nums" :class="day === today ? 'bg-brand text-white' : day.slice(0, 7) === monthStart.slice(0, 7) ? '' : 'text-muted'">
@@ -202,7 +203,7 @@ function monthDayTone(day: string) {
               <span v-if="eventsFor(day).length" class="text-2xs text-muted">{{ eventsFor(day).length }}</span>
             </header>
             <div class="space-y-1">
-              <article v-for="activity in eventsFor(day).slice(0, 3)" :key="activity.id" class="rounded border border-line bg-surface px-1.5 py-1" :title="activityTooltip(activity)">
+              <article v-for="activity in eventsFor(day).slice(0, 3)" :key="activity.id" class="rounded border border-line bg-surface px-1.5 py-1">
                 <div class="flex items-center gap-1">
                   <span class="shrink-0 text-2xs font-semibold tabular-nums">{{ formatTime(activity.startAt) }}</span>
                   <span class="truncate text-xs font-semibold">{{ activity.title }}</span>
@@ -221,12 +222,13 @@ function monthDayTone(day: string) {
         <button type="button" class="mb-2 font-bold capitalize text-brand-ink hover:underline" @click="openMonth(month.firstDay)">{{ month.label }}</button>
         <div class="grid grid-cols-7 gap-y-1 text-center">
           <span v-for="label in weekdayShortLabels" :key="label" class="text-2xs font-semibold text-muted">{{ t(label) }}</span>
-          <span v-for="day in month.days" :key="day" class="relative mx-auto grid size-6 place-items-center rounded-full text-xs tabular-nums" :class="[day.slice(0, 7) === month.firstDay.slice(0, 7) ? '' : 'text-muted/50', day === today ? 'bg-brand font-bold text-white' : '']" :title="dayTooltip(day)">
+          <span v-for="day in month.days" :key="day" v-bind="tipFor(day)" class="relative mx-auto grid size-6 cursor-default place-items-center rounded-full text-xs tabular-nums" :class="[day.slice(0, 7) === month.firstDay.slice(0, 7) ? '' : 'text-muted/50', day === today ? 'bg-brand font-bold text-white' : eventsFor(day).length ? 'hover:bg-brand-soft' : '']">
             {{ Number(day.slice(-2)) }}
             <span v-if="eventsFor(day).length && day !== today" class="absolute bottom-0.5 size-1 rounded-full" :class="monthDayTone(day)" />
           </span>
         </div>
       </section>
     </div>
+    <DayTooltip v-if="tip" :id="tipId" :key="tip.day" :day="tip.day" :activities="eventsFor(tip.day)" :anchor="tip.anchor" />
   </section>
 </template>

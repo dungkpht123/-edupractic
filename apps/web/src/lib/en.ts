@@ -29,6 +29,7 @@ export const en = {
   'Tháng này': 'This month',
   'Năm nay': 'This year',
   '+{count} sự kiện': '+{count} events',
+  '{count} sự kiện': '{count} {count|event|events}',
   'T2': 'Mo',
   'T3': 'Tu',
   'T4': 'We',
