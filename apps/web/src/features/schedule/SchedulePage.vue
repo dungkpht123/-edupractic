@@ -79,7 +79,7 @@ const cancel = (row: ActivityRow) =>
     <FilterSelect label="Tất cả trạng thái" :options="optionsOf('activity')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
     <template #actions>
       <div class="flex flex-wrap gap-2">
-        <BaseButton :variant="calendarMode ? 'light' : 'gray'" @click="calendarMode = true"><CalendarDays :size="15" /><span>{{ t('Lịch tuần') }}</span></BaseButton>
+        <BaseButton :variant="calendarMode ? 'light' : 'gray'" @click="calendarMode = true"><CalendarDays :size="15" /><span>{{ t('Lịch') }}</span></BaseButton>
         <BaseButton :variant="calendarMode ? 'gray' : 'light'" @click="calendarMode = false"><List :size="15" /><span>{{ t('Danh sách') }}</span></BaseButton>
         <BaseButton v-if="canPlan" @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm hoạt động') }}</span></BaseButton>
       </div>
