@@ -1,6 +1,6 @@
 // Shapes of related rows that several modules return, with the states derived from the current time.
 import type { ActivityDisplay, EnrollmentDisplay, EnrollmentRow, GroupRow, Ref } from '@edupractic/contract';
-import { today } from '../common/format.ts';
+import { dayOf, today } from '../common/format.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
 import type { ActivityStatus, EnrollmentStatus, PlanStatus } from '../generated/prisma/enums.ts';
 
@@ -61,8 +61,10 @@ export const groupRow = (g: Prisma.InternshipGroupGetPayload<{ include: typeof g
 // Activities -----------------------------------------------------------------
 export function activityDisplay({ status, startAt, endAt }: { status: ActivityStatus; startAt: Date; endAt: Date }): ActivityDisplay {
   if (status !== 'PLANNED') return status;
-  const now = new Date();
-  return now < startAt ? 'UPCOMING' : now <= endAt ? 'ONGOING' : 'OVERDUE';
+  const currentDay = dayOf(new Date());
+  if (currentDay < dayOf(startAt)) return 'UPCOMING';
+  if (currentDay > dayOf(endAt)) return 'OVERDUE';
+  return 'ONGOING';
 }
 /** Whoever joins the group after this moment was not part of the activity. An activity may also be entered after it took place. */
 export const rosterClosesAt = ({ endAt, createdAt }: { endAt: Date; createdAt: Date }) => (createdAt > endAt ? createdAt : endAt);

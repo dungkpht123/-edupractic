@@ -6,7 +6,7 @@ const statuses = {
   enrollment: {
     PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', ONGOING: 'Đang kiến tập', COMPLETED: 'Đã hoàn thành', NOT_COMPLETED: 'Không hoàn thành', WITHDRAWN: 'Đã rút',
   },
-  activity: { UPCOMING: 'Sắp diễn ra', ONGOING: 'Đang thực hiện', OVERDUE: 'Quá hạn cập nhật', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' },
+  activity: { UPCOMING: 'Sắp diễn ra', ONGOING: 'Đang diễn ra', OVERDUE: 'Đã kết thúc', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' },
   attendance: { PRESENT: 'Có mặt', EXCUSED: 'Vắng có phép', ABSENT: 'Vắng không phép' },
   evidence: { NOT_SUBMITTED: 'Chưa nộp', SUBMITTED: 'Chờ duyệt', NEEDS_REVISION: 'Cần bổ sung', CONFIRMED: 'Đã xác nhận' },
   journal: { DRAFT: 'Bản nháp', SUBMITTED: 'Chờ xác nhận', NEEDS_REVISION: 'Cần sửa', CONFIRMED: 'Đã xác nhận' },

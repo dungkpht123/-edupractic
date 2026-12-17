@@ -59,7 +59,7 @@ const statusMaps = {
     COMPLETED: s('Đã hoàn thành', 'green'), NOT_COMPLETED: s('Không hoàn thành', 'gray'), WITHDRAWN: s('Đã rút', 'gray'),
   } satisfies StatusMap<EnrollmentDisplay>,
   activity: {
-    UPCOMING: s('Sắp diễn ra', 'gray'), ONGOING: s('Đang thực hiện', 'green'), OVERDUE: s('Quá hạn cập nhật', 'orange'),
+    UPCOMING: s('Sắp diễn ra', 'gray'), ONGOING: s('Đang diễn ra', 'green'), OVERDUE: s('Đã kết thúc', 'orange'),
     COMPLETED: s('Hoàn thành', 'green'), CANCELLED: s('Đã hủy', 'gray'),
   } satisfies StatusMap<ActivityDisplay>,
   attendance: { PRESENT: s('Có mặt', 'green'), EXCUSED: s('Vắng có phép', 'gray'), ABSENT: s('Vắng không phép', 'orange') } satisfies StatusMap<AttendanceStatus>,

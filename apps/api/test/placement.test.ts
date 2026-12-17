@@ -10,6 +10,12 @@ const { academicYearId, classId, schools, lecturers, mentors, students, manager,
 const [lecturer, otherLecturer] = lecturers.map((row) => row.client) as [typeof admin, typeof admin];
 const [mentor, otherMentor] = mentors.map((row) => row.client) as [typeof admin, typeof admin];
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000);
+const activityAt = (offset: number, hour: number) => {
+  const localDay = new Intl.DateTimeFormat('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+  const date = new Date(`${localDay}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return new Date(`${date.toISOString().slice(0, 10)}T${String(hour).padStart(2, '0')}:00:00+07:00`).toISOString();
+};
 const pdf = (text = 'x') => new File([`%PDF-1.4\n${text}`], 'Nhật ký tuần 1.pdf', { type: 'application/pdf' });
 const upload = (files: File[], note = '') => {
   const form = new FormData();
@@ -133,10 +139,11 @@ test('people reach their own group only', async () => {
 
 test('schedule, attendance and the reason for a move', async () => {
   await lecturer.refused(422, 'POST', `/plans/${planId}/activities`, { title: 'Ngoài thời gian', startAt: hoursFromNow(24 * 90), endAt: hoursFromNow(24 * 90 + 2), groupIds: [groupId] });
-  await lecturer.post(`/plans/${planId}/activities`, { title: 'Dự giờ lớp 10A1', location: 'Phòng 201', startAt: hoursFromNow(-3), endAt: hoursFromNow(-1), groupIds: [groupId] });
-  await lecturer.post(`/plans/${planId}/activities`, { title: 'Họp nhóm', startAt: hoursFromNow(24), endAt: hoursFromNow(26), groupIds: [groupId] });
-  const [past, future] = (await lecturer.get(`/plans/${planId}/activities`)).data;
-  assert.deepEqual([past.display, future.display], ['OVERDUE', 'UPCOMING']);
+  await lecturer.post(`/plans/${planId}/activities`, { title: 'Dự giờ lớp 10A1', location: 'Phòng 201', startAt: activityAt(-2, 9), endAt: activityAt(-1, 15), groupIds: [groupId] });
+  await lecturer.post(`/plans/${planId}/activities`, { title: 'Hoạt động trong ngày', startAt: activityAt(0, 8), endAt: activityAt(0, 9), groupIds: [groupId] });
+  await lecturer.post(`/plans/${planId}/activities`, { title: 'Họp nhóm', startAt: activityAt(1, 9), endAt: activityAt(1, 15), groupIds: [groupId] });
+  const [past, current, future] = (await lecturer.get(`/plans/${planId}/activities`)).data;
+  assert.deepEqual([past.display, current.display, future.display], ['OVERDUE', 'ONGOING', 'UPCOMING']);
 
   const items = enrollments.slice(0, 2).map((e, i) => ({ enrollmentId: e.id, status: i ? 'EXCUSED' : 'PRESENT', note: '' }));
   await mentor.refused(422, 'PUT', `/activities/${future.id}/attendances`, { items });

@@ -127,7 +127,7 @@ export const en = {
   'Chưa được phân công': 'No assignment yet',
   'Minh chứng chờ duyệt': 'Evidence to review',
   'Thuộc phần bạn phụ trách': 'In your area of responsibility',
-  'Hoạt động quá hạn': 'Overdue activities',
+  'Hoạt động đã kết thúc': 'Ended activities',
   'Cần cập nhật tình trạng': 'Status needs updating',
   'Phiếu chưa nộp': 'Forms not submitted',
   'Phiếu đánh giá của bạn': 'Your evaluation forms',

@@ -129,7 +129,7 @@ export class DashboardService {
       stats: [
         { icon: 'students', label: t('Sinh viên phụ trách'), value: two(total), hint: groups.map((g) => g.name).join(', ') || t('Chưa được phân công') },
         { icon: 'file', label: t('Minh chứng chờ duyệt'), value: two(waiting), hint: t('Thuộc phần bạn phụ trách') },
-        { icon: 'calendar', label: t('Hoạt động quá hạn'), value: two(overdue), hint: t('Cần cập nhật tình trạng') },
+        { icon: 'calendar', label: t('Hoạt động đã kết thúc'), value: two(overdue), hint: t('Cần cập nhật tình trạng') },
         { icon: 'award', label: t('Phiếu chưa nộp'), value: two(unscored), hint: t('Phiếu đánh giá của bạn') },
       ],
       recent: await this.messages(),

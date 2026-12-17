@@ -39,7 +39,7 @@ const stats = computed(() => {
   const { UPCOMING = 0, ONGOING = 0, OVERDUE = 0, COMPLETED = 0, CANCELLED = 0 } = data.value.counts;
   return [
     total('Tổng hoạt động', UPCOMING + ONGOING + OVERDUE + COMPLETED, CANCELLED > 0 && t('{count} đã hủy', { count: CANCELLED })), done('Hoàn thành', COMPLETED),
-    waiting('Đang thực hiện', ONGOING), missing('Chưa thực hiện', UPCOMING + OVERDUE, OVERDUE > 0 && t('{count} quá hạn', { count: OVERDUE })),
+    waiting('Đang diễn ra', ONGOING), missing('Chưa thực hiện', UPCOMING + OVERDUE, OVERDUE > 0 && t('{count} đã kết thúc', { count: OVERDUE })),
   ];
 });
 const { data: groups } = useApiQuery<Items<GroupRow>>(planPath('/groups'));
