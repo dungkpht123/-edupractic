@@ -5,8 +5,10 @@ import { api, downloadFile } from '@/api/client';
 import { errorMessage } from '@/api/error';
 import type { SiteCriterion, SiteRating, SiteRatingList, SiteRatingRow } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
+import BaseModal from '@/components/BaseModal.vue';
 import BasePanel from '@/components/BasePanel.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
+import DetailList from '@/components/DetailList.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
@@ -49,7 +51,8 @@ const emptyScores = (): Record<SiteCriterion, number> => ({
 });
 
 const session = useSessionStore();
-const canSeeAll = computed(() => session.canOpen(['ADMIN'], ['site.ratings']));
+const canSeeAll = computed(() => session.acts('ADMIN', 'SUPER_ADMIN'));
+const viewing = ref<SiteRatingRow | null>(null);
 const roleOptions = computed(() => allRoles.map((value) => ({ value, label: roleShort(value) })));
 
 const { data: mine, error } = useApiQuery<{ rating: SiteRating | null }>('/site-ratings/mine');
@@ -94,6 +97,7 @@ const columns: Column[] = [
   { key: 'average', label: 'Điểm trung bình', align: 'center' },
   { key: 'comment', label: 'Góp ý' },
   { key: 'updatedAt', label: 'Thời điểm', nowrap: true },
+  { key: 'actions', label: 'Thao tác', align: 'right' },
 ];
 const chart = computed(() => [5, 4, 3, 2, 1].map((stars) => ({ stars, count: ratings.value?.summary.stars[stars - 1] ?? 0 })));
 const chartTotal = computed(() => chart.value.reduce((sum, row) => sum + row.count, 0));
@@ -250,9 +254,34 @@ async function exportExcel() {
         <template #average="{ row }">{{ formatNumber(row.average) }}</template>
         <template #comment="{ row }">{{ row.comment || '—' }}</template>
         <template #updatedAt="{ row }">{{ formatDateTime(row.updatedAt) }}</template>
+        <template #actions="{ row }">
+          <BaseButton size="sm" variant="light" @click="viewing = row">{{ t('Chi tiết') }}</BaseButton>
+        </template>
       </DataTable>
     </BasePanel>
   </template>
+
+  <BaseModal v-if="viewing" :title="t('Chi tiết đánh giá')" wide @close="viewing = null">
+    <DetailList
+      :items="[
+        { label: 'Người gửi', value: `${viewing.fullName} (${viewing.username})` },
+        { label: 'Vai trò', value: roleLabel(viewing.role) },
+        { label: 'Hài lòng chung', value: `${viewing.stars}/5` },
+        { label: 'Điểm trung bình', value: `${formatNumber(viewing.average)}/5` },
+        { label: 'Thời điểm', value: formatDateTime(viewing.updatedAt) },
+        { label: 'Góp ý', value: viewing.comment, full: true },
+      ]"
+    />
+    <ul class="detail-scores">
+      <li v-for="criterion in siteCriteria" :key="criterion">
+        <span>{{ siteCriteria.indexOf(criterion) + 1 }}. {{ t(criterionLabel[criterion]) }}</span>
+        <b>{{ viewing.scores.find((score) => score.criterion === criterion)?.stars ?? '—' }}/5</b>
+      </li>
+    </ul>
+    <template #actions>
+      <BaseButton variant="gray" @click="viewing = null">{{ t('Đóng') }}</BaseButton>
+    </template>
+  </BaseModal>
 </template>
 
 <style scoped>
@@ -321,6 +350,9 @@ h4 { margin-bottom: 10px; font-size: 15px; }
 .bar-list li { display: grid; grid-template-columns: 42px 1fr 28px; }
 .bar-list .bar-track, .group-bars .bar-track { margin: 0; }
 .group-bars b { color: var(--color-brand-ink); }
+.detail-scores { display: grid; gap: 8px; margin-top: 16px; }
+.detail-scores li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--color-line); }
+.detail-scores b { color: var(--color-brand-ink); white-space: nowrap; }
 @media (min-width: 720px) {
   .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

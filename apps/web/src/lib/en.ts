@@ -1005,4 +1005,6 @@ export const en = {
   'Chưa có đánh giá nào.': 'No ratings yet.',
   'Tìm theo tên, tài khoản hoặc góp ý': 'Search by name, username or comment',
   'Không có đánh giá nào phù hợp.': 'No ratings match.',
+  'Chi tiết': 'Details',
+  'Chi tiết đánh giá': 'Rating details',
 };

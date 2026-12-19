@@ -4,9 +4,9 @@ import type {
 } from '@edupractic/contract';
 import { context, currentUser } from '../../common/context.ts';
 import { timeCell } from '../../common/cells.ts';
-import { rule } from '../../common/errors.ts';
+import { fail, rule } from '../../common/errors.ts';
 import { dayOf, toDay } from '../../common/format.ts';
-import { stored } from '../../common/i18n.ts';
+import { stored, t } from '../../common/i18n.ts';
 import { roleLabel } from '../../common/labels.ts';
 import { matching, paged, skipTake } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
@@ -87,12 +87,14 @@ export class RatingsService {
   }
 
   async list(query: SiteRatingsQuery): Promise<SiteRatingList> {
+    onlyAdmins();
     const listed = matching(query, await this.matched(query), (row) => [row.fullName, row.username, row.comment]);
     const { skip, take } = skipTake(query);
     return { ...paged(query, listed.slice(skip, skip + take), listed.length), summary: summaryOf(listed) };
   }
 
   async exportRatings(query: SiteRatingsExportQuery) {
+    onlyAdmins();
     const listed = matching(query, await this.matched(query), (row) => [row.fullName, row.username, row.comment]);
     const filter = [
       query.role ? roleLabel(query.role) : '',
@@ -134,6 +136,12 @@ export class RatingsService {
       })
       .map((row) => ({ id: row.id, fullName: row.user.fullName, username: row.user.username, ...shown(row) }));
   }
+}
+
+/** Rating results stay with the administrator and the super administrator, even if the matrix is edited. */
+function onlyAdmins() {
+  const role = context().role;
+  if (role !== 'ADMIN' && role !== 'SUPER_ADMIN') fail(403, 'FORBIDDEN', t('Bạn không có quyền thực hiện thao tác này.'));
 }
 
 function summaryOf(rows: SiteRating[]): SiteRatingSummary {

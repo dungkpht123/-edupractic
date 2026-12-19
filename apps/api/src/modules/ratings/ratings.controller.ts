@@ -12,6 +12,6 @@ export class RatingsController {
 
   @Access(...RATERS) @Get('mine') mine() { return this.ratings.mine(); }
   @Access(...RATERS) @Put('mine') save(@Body() dto: SiteRatingDto) { return this.ratings.save(dto); }
-  @Access('ADMIN') @Get('export') exportRatings(@Query() query: SiteRatingsExportQuery) { return this.ratings.exportRatings(query); }
-  @Access('ADMIN') @Get() list(@Query() query: SiteRatingsQuery) { return this.ratings.list(query); }
+  @Access('ADMIN', 'SUPER_ADMIN') @Get('export') exportRatings(@Query() query: SiteRatingsExportQuery) { return this.ratings.exportRatings(query); }
+  @Access('ADMIN', 'SUPER_ADMIN') @Get() list(@Query() query: SiteRatingsQuery) { return this.ratings.list(query); }
 }

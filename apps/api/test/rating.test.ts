@@ -37,6 +37,8 @@ test('every role scores every criterion, and the rating reaches the super admini
   await student.refused(403, 'GET', '/site-ratings');
   await student.refused(403, 'GET', '/site-ratings/export');
   await people.manager.refused(403, 'GET', '/site-ratings');
+  await people.manager.refused(403, 'GET', '/site-ratings/export');
+  await people.leader.refused(403, 'GET', '/site-ratings');
 
   const list = await admin.get('/site-ratings');
   assert.equal(list.summary.count, raters.length);
