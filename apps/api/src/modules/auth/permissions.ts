@@ -79,6 +79,8 @@ export const permissions: PermissionDef[] = [
   { code: 'mailbox.use', group: 'Thông báo', label: 'Đọc hộp thư của mình', roles: mailbox },
   { code: 'notifications.send', group: 'Thông báo', label: 'Soạn và gửi thông báo', roles: senders },
   { code: 'messages.use', group: 'Thông báo', label: 'Trao đổi trong nhóm', roles: talkers },
+  { code: 'site.rate', group: 'Trang web', label: 'Đánh giá & góp ý', roles: mailbox },
+  { code: 'site.ratings', group: 'Trang web', label: 'Xem đánh giá & góp ý', roles: ['ADMIN'] },
 ];
 
 const defaults = new Map(permissions.map((item) => [item.code, new Set(item.roles)]));
@@ -174,6 +176,8 @@ const rules: Rule[] = [
   { test: /^\/notifications\/(?:inbox|unread-count|read-all|read-selected)$/, code: 'mailbox.use' },
   { method: 'POST', test: /^\/notifications\/[^/]+\/read$/, code: 'mailbox.use' },
   { test: /^\/notifications(?:\/|$)/, code: 'notifications.send' },
+  { test: /^\/site-ratings\/mine$/, code: 'site.rate' },
+  { method: 'GET', test: /^\/site-ratings(?:\/export)?$/, code: 'site.ratings' },
 ];
 
 /** The permission a route needs, or null when the route keeps its fixed role list. */

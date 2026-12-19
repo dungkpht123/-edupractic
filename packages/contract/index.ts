@@ -554,3 +554,35 @@ export interface CompareRow {
   grades: { label: string; count: number }[];
 }
 export interface CompareReport { plans: number; schools: number; total: CompareRow; data: CompareRow[] }
+
+export const siteCriteria = ['LOOK', 'LAYOUT', 'EASE', 'FIT', 'CLEAR', 'FLOW', 'SPEED', 'STABLE', 'ACCURATE', 'TIME', 'EFFECT', 'REUSE'] as const;
+export type SiteCriterion = (typeof siteCriteria)[number];
+export interface SiteCriterionScore { criterion: SiteCriterion; stars: number }
+
+/** The signed-in account's current rating. `stars` is overall satisfaction, from 1 to 5. */
+export interface SiteRating {
+  stars: number;
+  average: number;
+  scores: SiteCriterionScore[];
+  comment: string | null;
+  role: Role;
+  updatedAt: string;
+}
+export interface SiteRatingRow extends SiteRating {
+  id: string;
+  fullName: string;
+  username: string;
+}
+export interface SiteRatingSummary {
+  count: number;
+  /** Average of overall satisfaction. */
+  average: number | null;
+  /** Share of overall ratings of 4 or 5 stars, as a percent. */
+  satisfaction: number | null;
+  /** How many ratings include a written comment. */
+  comments: number;
+  /** How many ratings fall in each overall star, from 1 to 5. */
+  stars: [number, number, number, number, number];
+  criteria: { criterion: SiteCriterion; average: number | null }[];
+}
+export interface SiteRatingList extends Paged<SiteRatingRow> { summary: SiteRatingSummary }

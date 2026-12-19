@@ -1,0 +1,64 @@
+// Every role can rate the website. The rating goes to the super administrator.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { startServer } from './server.ts';
+import { createPeople } from './world.ts';
+
+const server = await startServer('rating');
+const { admin } = server;
+const people = await createPeople(server);
+const siteCriteria = ['LOOK', 'LAYOUT', 'EASE', 'FIT', 'CLEAR', 'FLOW', 'SPEED', 'STABLE', 'ACCURATE', 'TIME', 'EFFECT', 'REUSE'] as const;
+const scoresOf = (stars: number) => siteCriteria.map((criterion) => ({ criterion, stars }));
+
+test('every role scores every criterion, and the rating reaches the super administrator', async () => {
+  const raters = [admin, people.manager, people.leader, people.lecturers[0]!.client, people.mentors[0]!.client, people.students[0]!.client];
+  for (const [index, person] of raters.entries()) {
+    const stars = (index % 5) + 1;
+    const saved = await person.put('/site-ratings/mine', { stars, scores: scoresOf(stars), comment: stars <= 3 ? 'Cần rõ hơn' : 'Vẫn góp ý được' });
+    assert.equal(saved.average, stars);
+    assert.equal(saved.stars, stars);
+    assert.equal(saved.scores.length, siteCriteria.length);
+    assert.equal(saved.comment, stars <= 3 ? 'Cần rõ hơn' : 'Vẫn góp ý được');
+    assert.equal((await person.get('/site-ratings/mine')).rating.stars, stars);
+  }
+
+  const student = people.students[0]!.client;
+  const mixed = await student.put('/site-ratings/mine', {
+    stars: 4,
+    scores: siteCriteria.map((criterion, index) => ({ criterion, stars: index < 3 ? 2 : 4 })),
+    comment: 'Còn chậm',
+  });
+  assert.equal(mixed.average, 3.5);
+  assert.equal(mixed.stars, 4);
+  assert.equal(mixed.comment, 'Còn chậm');
+  await student.refused(422, 'PUT', '/site-ratings/mine', { stars: 5, scores: [{ criterion: 'LOOK', stars: 5 }] });
+  await student.refused(400, 'PUT', '/site-ratings/mine', { stars: 6, scores: scoresOf(5) });
+  await student.refused(400, 'PUT', '/site-ratings/mine', { scores: scoresOf(5) });
+  await student.refused(403, 'GET', '/site-ratings');
+  await student.refused(403, 'GET', '/site-ratings/export');
+  await people.manager.refused(403, 'GET', '/site-ratings');
+
+  const list = await admin.get('/site-ratings');
+  assert.equal(list.summary.count, raters.length);
+  assert.equal(list.data.length, raters.length);
+  assert.equal(list.summary.criteria.length, siteCriteria.length);
+  assert.equal(list.summary.stars.reduce((sum: number, count: number) => sum + count, 0), raters.length);
+  assert.ok(list.summary.satisfaction != null);
+  assert.equal(list.summary.comments, raters.length);
+  assert.ok(list.data.every((row: { fullName: string; scores: unknown[] }) => row.fullName && row.scores.length === siteCriteria.length));
+
+  const students = await admin.get('/site-ratings?role=STUDENT');
+  assert.equal(students.summary.count, 1);
+  assert.equal(students.data[0].role, 'STUDENT');
+  assert.equal(students.data[0].stars, 4);
+
+  const file = await admin.get('/site-ratings/export?role=STUDENT');
+  assert.equal(file.subarray(0, 2).toString(), 'PK');
+
+  const chief = server.client();
+  await chief.login('admin', 'admin');
+  chief.role = 'SUPER_ADMIN';
+  assert.equal((await chief.get('/site-ratings')).summary.count, raters.length);
+  const inbox = await chief.get('/notifications/inbox?pageSize=20');
+  assert.ok(inbox.data.some((row: { title: string }) => row.title === 'Có đánh giá & góp ý mới'));
+});

@@ -17,13 +17,14 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { PeopleModule } from './modules/people/people.module.ts';
 import { PlansModule } from './modules/plans/plans.module.ts';
 import { ReportsModule } from './modules/reports/reports.module.ts';
+import { RatingsModule } from './modules/ratings/ratings.module.ts';
 import { SchoolsModule } from './modules/schools/schools.module.ts';
 import { UsersModule } from './modules/users/users.module.ts';
 
 @Module({
   imports: [
     PrismaModule, AuthModule, UsersModule, CatalogsModule, PeopleModule, SchoolsModule, PlansModule, EnrollmentsModule, GroupsModule, ActivitiesModule,
-    JournalModule, EvidenceModule, DocumentsModule, FeedbackModule, EvaluationModule, NotificationsModule, MessagesModule, DashboardModule, ReportsModule,
+    JournalModule, EvidenceModule, DocumentsModule, FeedbackModule, EvaluationModule, NotificationsModule, MessagesModule, DashboardModule, ReportsModule, RatingsModule,
   ],
   controllers: [HealthController],
 })

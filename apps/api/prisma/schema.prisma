@@ -213,6 +213,7 @@ model User {
   answeredDirectives    PlanDirective[]         @relation("DirectiveAnswerer")
   gradeProposals        GradeProposal[]
   closedSubmissions     SubmissionClosure[]
+  siteRating            SiteRating?
 
   @@index([status])
   @@index([fullName])
@@ -1006,4 +1007,32 @@ model AuditLog {
   @@index([actorId, createdAt])
   @@index([planId, createdAt])
   @@map("audit_logs")
+}
+
+// One current rating of the website per account. A later submission replaces it.
+model SiteRating {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  role      Role // role in use when the rating was sent
+  stars     Int      @db.SmallInt // overall satisfaction, 1 to 5, see the migration check
+  comment   String?  @db.VarChar(1000)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  scores SiteRatingScore[]
+
+  @@map("site_ratings")
+}
+
+// One star score for each website criterion. Replaced together with the rating.
+model SiteRatingScore {
+  ratingId  String @map("rating_id") @db.Uuid
+  criterion String @db.VarChar(20)
+  stars     Int    @db.SmallInt // 1 to 5, see the migration check
+
+  rating SiteRating @relation(fields: [ratingId], references: [id], onDelete: Cascade)
+
+  @@id([ratingId, criterion])
+  @@map("site_rating_scores")
 }

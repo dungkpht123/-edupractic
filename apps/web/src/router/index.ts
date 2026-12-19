@@ -66,6 +66,7 @@ export const router = createRouter({
         screen('messages', () => import('@/features/messages/MessagesPage.vue')),
         screen('notifications', () => import('@/features/notifications/NotificationsPage.vue')),
         screen('accounts', () => import('@/features/accounts/AccountsPage.vue')),
+        screen('rating', () => import('@/features/rating/RatingPage.vue')),
         screen('settings', () => import('@/features/settings/SettingsPage.vue')),
         { name: 'not-found', path: '/:pathMatch(.*)*', component: () => import('@/layouts/NotFoundPage.vue'), meta: { title: 'Không tìm thấy trang' } },
       ],

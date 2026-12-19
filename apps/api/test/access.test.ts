@@ -39,6 +39,7 @@ test('a pure administrator stays in accounts, catalogs, the log, their own detai
     'GET /classes', 'POST /classes', 'PATCH /classes/{id}', 'GET /classes/export',
     'GET /dashboard', 'GET /role-permissions/mine', 'GET /profile', 'PATCH /profile',
     'GET /notifications/inbox', 'GET /notifications/unread-count', 'POST /notifications/read-all', 'POST /notifications/read-selected', 'POST /notifications/{id}/read',
+    'GET /site-ratings/mine', 'PUT /site-ratings/mine', 'GET /site-ratings', 'GET /site-ratings/export',
   ]);
   const closed = new Set(await closedTo(admin));
   const wrong = routes.filter((route) => !route.url.startsWith('/auth/') && closed.has(route.name) === allowed.has(route.name)).map((route) => route.name);
@@ -81,7 +82,7 @@ test('students can only read, hand in, check in and write to their supervisors',
   assert.deepEqual(routes.map((r) => r.name).filter((name) => !name.startsWith('GET') && !name.includes('/auth/') && !closed.has(name)).sort(), [
     'DELETE /journal/{id}', 'PATCH /journal/{id}', 'PATCH /profile', 'PATCH /students/me/contact', 'POST /activities/{id}/check-in', 'POST /enrollments/{id}/journal',
     'POST /enrollments/{id}/requirements/{requirementId}/submissions', 'POST /journal/{id}/submit', 'POST /notifications/read-all', 'POST /notifications/read-selected',
-    'POST /notifications/{id}/read', 'POST /submissions/{id}/recall', 'POST /threads/{id}/messages', 'POST /threads/{id}/read',
+    'POST /notifications/{id}/read', 'POST /submissions/{id}/recall', 'POST /threads/{id}/messages', 'POST /threads/{id}/read', 'PUT /site-ratings/mine',
   ]);
 });
 

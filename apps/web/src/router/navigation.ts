@@ -1,6 +1,6 @@
 import {
   Award, Bell, CalendarDays, ChartColumn, ClipboardList, FileText, FolderCheck, GraduationCap, Landmark, LayoutDashboard, MessageSquareText, MessagesSquare, NotebookPen,
-  School, Settings, UserCog, Users,
+  School, Settings, Star, UserCog, Users,
 } from '@lucide/vue';
 import type { Component } from 'vue';
 import type { Role } from '@/api/types';
@@ -105,7 +105,13 @@ export const navigation: { heading: Label; pages: PageDef[] }[] = [
   },
   {
     heading: 'Hệ thống',
-    pages: [{ name: 'settings', path: '/settings', title: 'Cài đặt', description: 'Thông tin cá nhân và mật khẩu đăng nhập.', icon: Settings, roles: everyone, permits: ['profile.self', 'dashboard.view', 'mailbox.use'] }],
+    pages: [
+      {
+        name: 'rating', path: '/rating', title: 'Đánh giá & góp ý', icon: Star, roles: everyone, permits: ['site.rate'],
+        description: 'Ý kiến của bạn giúp EduPractic ngày càng hoàn thiện.',
+      },
+      { name: 'settings', path: '/settings', title: 'Cài đặt', description: 'Thông tin cá nhân và mật khẩu đăng nhập.', icon: Settings, roles: everyone, permits: ['profile.self', 'dashboard.view', 'mailbox.use'] },
+    ],
   },
 ];
 
