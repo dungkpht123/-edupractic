@@ -256,7 +256,7 @@ async function exportExcel() {
 </template>
 
 <style scoped>
-.survey { max-width: 760px; }
+.survey { width: 100%; }
 .progress-card, .group-card, .overall-card {
   margin-bottom: 16px;
   padding: 14px 16px;
