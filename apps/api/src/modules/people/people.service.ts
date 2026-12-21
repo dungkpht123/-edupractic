@@ -12,10 +12,12 @@ import { PrismaService } from '../../db/prisma.service.ts';
 import { enrollmentInclude, enrollmentRow, personName } from '../../db/rows.ts';
 import { enrollmentScope, isOffice } from '../../db/scope.ts';
 import type { Prisma } from '../../generated/prisma/client.ts';
+import { hashPassword, randomPassword } from '../auth/passwords.ts';
 import { createAccount, updateAccount } from '../users/accounts.ts';
 import type { ContactDto } from '../users/users.dto.ts';
 import { mentorInclude, mentorRow } from './mentor-row.ts';
-import type { CreateMentorDto, LecturerDto, LecturersExportQuery, LecturersQuery, MentorDto, MentorsExportQuery, MentorsQuery, ProfileDto, StudentDto, StudentsExportQuery, StudentsQuery } from './people.dto.ts';
+import type { CreateMentorDto, CreateStudentDto, LecturerDto, LecturersExportQuery, LecturersQuery, MentorDto, MentorsExportQuery, MentorsQuery, NextStudentCodeQuery, ProfileDto, StudentDto, StudentsExportQuery, StudentsQuery } from './people.dto.ts';
+import { allocateStudentCode } from './student-code.ts';
 
 const studentInclude = { user: true, studentClass: { include: { major: true } } } satisfies Prisma.StudentProfileInclude;
 const studentRow = (s: Prisma.StudentProfileGetPayload<{ include: typeof studentInclude }>): StudentRow => ({
@@ -100,15 +102,24 @@ export class PeopleService {
     return { ...studentRow(student), enrollments: enrollments.map(enrollmentRow) };
   }
 
-  createStudent({ studentCode, classId, dateOfBirth, gender, ...person }: StudentDto) {
+  async nextStudentCode(classId: NextStudentCodeQuery['classId']) {
+    const classroom = found(await this.db.studentClass.findUnique({ where: { id: classId }, include: { major: true } }));
+    return { studentCode: await allocateStudentCode(this.db, classroom) };
+  }
+
+  async createStudent({ studentCode, classId, dateOfBirth, gender, ...person }: CreateStudentDto) {
     checkBirthday(dateOfBirth);
+    const temporaryPassword = randomPassword();
+    const passwordHash = await hashPassword(temporaryPassword);
     return this.db.write(async (tx) => {
-      found(await tx.studentClass.findUnique({ where: { id: classId } }));
-      if (await tx.studentProfile.findUnique({ where: { studentCode } })) duplicate(t('Mã sinh viên {code} đã tồn tại.', { code: studentCode }));
-      const { id } = await createAccount(tx, studentCode.toLowerCase(), person, ['STUDENT']);
-      await tx.studentProfile.create({ data: { userId: id, studentCode, classId, dateOfBirth, gender } });
+      const classroom = found(await tx.studentClass.findUnique({ where: { id: classId }, include: { major: true } }));
+      const code = studentCode || await allocateStudentCode(tx, classroom);
+      if (await tx.studentProfile.findUnique({ where: { studentCode: code } })) duplicate(t('Mã sinh viên {code} đã tồn tại.', { code }));
+      const { id } = await createAccount(tx, code.toLowerCase(), person, ['STUDENT']);
+      await tx.user.update({ where: { id }, data: { passwordHash, status: 'ACTIVE', mustChangePassword: true } });
+      await tx.studentProfile.create({ data: { userId: id, studentCode: code, classId, dateOfBirth, gender } });
       await audit(tx, 'student.create', stored('Thêm hồ sơ sinh viên {name}', { name: person.fullName }), { entityId: id });
-      return { id };
+      return { id, studentCode: code, username: code.toLowerCase(), temporaryPassword };
     });
   }
 

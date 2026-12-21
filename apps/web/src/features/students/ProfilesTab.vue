@@ -33,7 +33,7 @@ const editing = ref<StudentRow | null>();
 </script>
 
 <template>
-  <p class="mb-3 px-1 text-base leading-relaxed text-muted">{{ t('Một hồ sơ dùng cho mọi đợt kiến tập. Kích hoạt tài khoản đăng nhập ở mục Tài khoản & phân quyền.') }}</p>
+  <p class="mb-3 px-1 text-base leading-relaxed text-muted">{{ t('Một hồ sơ dùng cho mọi đợt kiến tập. Khi chọn lớp, mã sinh viên được cấp ngay; mật khẩu tạm hiện dưới mẫu sau khi lưu.') }}</p>
   <ListToolbar :search="list.search.value" :filtering="list.filtering.value" export-path="/students/export" :export-query="list.params.value" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
     <FilterSelect
       label="Tất cả các lớp"

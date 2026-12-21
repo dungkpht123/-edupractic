@@ -1,6 +1,6 @@
 // Creates real records through the API: the same steps an office takes before the first placement.
 import type { Client, startServer } from './server.ts';
-import { dayFromNow, hoursFromNow } from './server.ts';
+import { dayFromNow, hoursFromNow, PASSWORD } from './server.ts';
 
 type Server = Awaited<ReturnType<typeof startServer>>;
 export const idOf = async (client: Client, url: string, test: (row: any) => boolean) => (await client.get(url)).data.find(test).id as string;
@@ -15,7 +15,7 @@ export const evaluationConfig = {
 };
 
 /** Catalogs, two schools, two lecturers, two mentors and three students. */
-export async function createPeople({ admin, firstVisit }: Server) {
+export async function createPeople({ admin, firstVisit, client }: Server) {
   await admin.post('/academic-years', { name: 'Năm học kiểm thử', startDate: dayFromNow(-200), endDate: dayFromNow(200) });
   await admin.post('/majors', { code: 'SPT', name: 'Sư phạm Toán' });
   const academicYearId = await idOf(admin, '/academic-years', () => true);
@@ -44,8 +44,10 @@ export async function createPeople({ admin, firstVisit }: Server) {
   }
   const students: { id: string; client: Client }[] = [];
   for (const [code, fullName] of [['SV001', 'Nguyễn Thị Ánh'], ['SV002', 'Vũ Đình Bảo'], ['SV003', 'Đặng Quốc Cường']]) {
-    const { id } = await managerClient.post('/students', { studentCode: code, fullName, classId, gender: 'OTHER', dateOfBirth: '2005-03-02', email: `${code}@example.edu.vn`, phone: '0900000000' });
-    students.push({ id, client: await firstVisit(admin, id, code!.toLowerCase()) });
+    const created = await managerClient.post('/students', { studentCode: code, fullName, classId, gender: 'OTHER', dateOfBirth: '2005-03-02', email: `${code}@example.edu.vn`, phone: '0900000000' });
+    const person = await client().login(code!.toLowerCase(), created.temporaryPassword);
+    await person.post('/auth/change-password', { currentPassword: created.temporaryPassword, newPassword: PASSWORD });
+    students.push({ id: created.id, client: person });
   }
   return { academicYearId, classId, schools, lecturers, mentors, students, manager: managerClient, leader: await firstVisit(admin, leader.id, 'lanhdao') };
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { AtSign, Mail, Phone, UserRound } from '@lucide/vue';
 import { reactive } from 'vue';
+import { RouterLink } from 'vue-router';
 import { api } from '@/api/client';
 import type { Role, UserRow } from '@/api/types';
 import FormField from '@/components/FormField.vue';
@@ -21,6 +22,7 @@ const form = reactive({
 // Only an administrator hands out the administrator role, and only a super administrator the one above it.
 const choices = (props.user ? allRoles : (['MANAGER', 'LEADER', 'ADMIN', 'SUPER_ADMIN'] satisfies Role[]))
   .filter((role) => session.role === 'SUPER_ADMIN' || (role !== 'SUPER_ADMIN' && !(role === 'ADMIN' && session.acts('MANAGER'))));
+const canOpenStudents = session.acts('MANAGER', 'LEADER', 'SUPER_ADMIN');
 const keepsRoles = session.acts('MANAGER') && props.user?.id === session.user!.id;
 const sameRoles = () => props.user!.roles.length === form.roles.length && form.roles.every((role) => props.user!.roles.includes(role));
 const save = useAction(
@@ -53,7 +55,10 @@ const save = useAction(
       <div class="grid gap-2.5 tablet:grid-cols-2">
         <label v-for="role in choices" :key="role" class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-control border border-field px-3 py-2 text-base hover:border-field-hover has-checked:border-hover-line has-checked:bg-brand-soft has-checked:text-brand-ink"><input v-model="form.roles" type="checkbox" class="check" :value="role" :disabled="keepsRoles" />{{ roleLabel(role) }}</label>
       </div>
-      <p v-if="!user" class="mt-2.5 text-sm leading-normal text-muted">{{ t('Tài khoản của giảng viên, giáo viên cơ sở và sinh viên được tạo cùng hồ sơ, do cán bộ quản lý nhập.') }}</p>
+      <p v-if="!user" class="mt-2.5 text-sm leading-normal text-muted">
+        {{ t('Tài khoản của giảng viên, giáo viên cơ sở và sinh viên được tạo cùng hồ sơ, do cán bộ quản lý nhập.') }}
+        <RouterLink v-if="canOpenStudents" :to="{ path: '/students', query: { tab: 'all' } }" class="link" @click="emit('close')">{{ t('Mở Hồ sơ sinh viên') }}</RouterLink>
+      </p>
     </fieldset>
   </FormModal>
 </template>

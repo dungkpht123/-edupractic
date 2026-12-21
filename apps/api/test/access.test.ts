@@ -208,6 +208,49 @@ test('list exports follow the same role as the list', async () => {
   await people.students[0]!.client.refused(403, 'GET', `/plans/${id}/results/export`);
 });
 
+test('a student login is created with the profile, a free code and a temporary password', async () => {
+  const created = await people.manager.post('/students', { studentCode: 'svnew1', fullName: 'Sinh Viên Mới', classId: people.classId });
+  const profile = (await people.manager.get('/students?search=SVNEW1')).data[0];
+  assert.equal(profile.id, created.id);
+  assert.equal(profile.studentCode, 'SVNEW1');
+  assert.equal(created.studentCode, 'SVNEW1');
+  assert.equal(created.username, 'svnew1');
+  assert.equal(profile.accountStatus, 'ACTIVE');
+  const account = (await admin.get('/users?search=svnew1')).data[0];
+  assert.equal(account.username, 'svnew1');
+  assert.deepEqual(account.roles, ['STUDENT']);
+  assert.equal(account.status, 'ACTIVE');
+  await client().refused(401, 'POST', '/auth/login', { username: 'svnew1', password: 'anything' });
+  const signedIn = await client().login('svnew1', created.temporaryPassword);
+  await signedIn.refused(403, 'GET', '/students/me', undefined, 'PASSWORD_CHANGE_REQUIRED');
+  await people.manager.refused(409, 'POST', '/students', { studentCode: 'SVNEW1', fullName: 'Trùng mã', classId: people.classId }, 'DUPLICATE');
+  assert.equal((await people.manager.get('/students?search=SVNEW1')).meta.total, 1);
+  const preview = await people.manager.get(`/students/next-code?classId=${people.classId}`);
+  assert.match(preview.studentCode, /^SV\d{3}$/);
+  assert.notEqual(preview.studentCode, 'SVNEW1');
+  const generated = await people.manager.post('/students', { studentCode: preview.studentCode, fullName: 'Sinh Viên Mã Tự Cấp', classId: people.classId });
+  assert.equal(generated.studentCode, preview.studentCode);
+  assert.equal(generated.username, generated.studentCode.toLowerCase());
+  const again = await people.manager.post('/students', { fullName: 'Sinh Viên Mã Khác', classId: people.classId });
+  assert.match(again.studentCode, /^SV\d{3}$/);
+  assert.notEqual(again.studentCode, generated.studentCode);
+  await client().login(generated.username, generated.temporaryPassword);
+  await admin.refused(403, 'GET', `/students/next-code?classId=${people.classId}`);
+  await admin.refused(422, 'POST', '/users', { username: 'svbare', fullName: 'Không hồ sơ', roles: ['STUDENT'] });
+  const extra = await admin.post('/users', { username: 'lanhdao3', fullName: 'Lãnh Đạo Ba', roles: ['LEADER'] });
+  const leader = await server.firstVisit(admin, extra.id, 'lanhdao3');
+  await leader.get('/students');
+  await leader.refused(403, 'GET', `/students/next-code?classId=${people.classId}`);
+  await leader.refused(403, 'POST', '/students', { studentCode: 'SVLD', fullName: 'Không được', classId: people.classId });
+  await people.manager.refused(404, 'POST', '/students', { studentCode: 'SVNOCL', fullName: 'Không lớp', classId: '00000000-0000-7000-8000-000000000000' });
+  await people.manager.refused(422, 'POST', '/students', { studentCode: 'SVFUT', fullName: 'Ngày tương lai', classId: people.classId, dateOfBirth: '2099-01-01' });
+  const chief = await client().login('admin', 'admin');
+  chief.role = 'SUPER_ADMIN';
+  const byChief = await chief.post('/students', { studentCode: 'SVSA2', fullName: 'Sinh Viên Cấp Cao Hai', classId: people.classId });
+  assert.equal((await chief.get('/students?search=SVSA2')).data[0].id, byChief.id);
+  await admin.refused(422, 'POST', `/users/${created.id}/activate`);
+});
+
 test('a super administrator sees every function and an edit changes who may call it', async () => {
   const chief = await client().login('admin', 'admin');
   chief.role = 'SUPER_ADMIN';

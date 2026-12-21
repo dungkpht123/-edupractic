@@ -15,6 +15,13 @@ export class StudentDto extends PersonDto {
   @OptionalDay() dateOfBirth: Date | null = null;
   @OptionalOneOf(Gender) gender: Gender | null = null;
 }
+export class CreateStudentDto extends PersonDto {
+  /** Left empty, the server issues a free code with the same structure as the codes already stored. */
+  @UpperCase() @OptionalText(20) studentCode: string | null = null;
+  @RefId('lớp') classId: string;
+  @OptionalDay() dateOfBirth: Date | null = null;
+  @OptionalOneOf(Gender) gender: Gender | null = null;
+}
 export class LecturerDto extends PersonDto {
   @UpperCase() @Text('mã giảng viên', 20) lecturerCode: string;
   @OptionalText(30) academicTitle: string | null = null;
@@ -27,6 +34,9 @@ export class CreateMentorDto extends MentorDto {
   @Username() username: string;
 }
 
+export class NextStudentCodeQuery {
+  @RefId('lớp') classId: string;
+}
 export class StudentsQuery extends ListQuery {
   @OptionalRefId() classId?: string;
   /** Leaves out students who are already in this plan. */

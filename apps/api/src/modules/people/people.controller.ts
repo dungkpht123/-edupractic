@@ -3,7 +3,7 @@ import { currentUser } from '../../common/context.ts';
 import { Id } from '../../common/dto.ts';
 import { Access, EVERYONE, OFFICE } from '../auth/access.ts';
 import { ContactDto } from '../users/users.dto.ts';
-import { CreateMentorDto, LecturerDto, LecturersExportQuery, LecturersQuery, MentorDto, MentorsExportQuery, MentorsQuery, ProfileDto, StudentDto, StudentsExportQuery, StudentsQuery } from './people.dto.ts';
+import { CreateMentorDto, CreateStudentDto, LecturerDto, LecturersExportQuery, LecturersQuery, MentorDto, MentorsExportQuery, MentorsQuery, NextStudentCodeQuery, ProfileDto, StudentDto, StudentsExportQuery, StudentsQuery } from './people.dto.ts';
 import { PeopleService } from './people.service.ts';
 
 @Controller()
@@ -18,7 +18,8 @@ export class PeopleController {
   @Access('STUDENT') @Patch('students/me/contact') updateMyContact(@Body() dto: ContactDto) { return this.people.updateMyContact(dto); }
   @Access(...OFFICE) @Get('students') students(@Query() query: StudentsQuery) { return this.people.students(query); }
   @Access(...OFFICE) @Get('students/export') exportStudents(@Query() query: StudentsExportQuery) { return this.people.exportStudents(query); }
-  @Access('MANAGER') @Post('students') createStudent(@Body() dto: StudentDto) { return this.people.createStudent(dto); }
+  @Access('MANAGER') @Get('students/next-code') nextStudentCode(@Query() query: NextStudentCodeQuery) { return this.people.nextStudentCode(query.classId); }
+  @Access('MANAGER') @Post('students') createStudent(@Body() dto: CreateStudentDto) { return this.people.createStudent(dto); }
   @Access(...OFFICE, 'STUDENT') @Get('students/:id') student(@Id() id: string) { return this.people.student(id); }
   @Access('MANAGER') @Patch('students/:id') updateStudent(@Id() id: string, @Body() dto: StudentDto) { return this.people.updateStudent(id, dto); }
 

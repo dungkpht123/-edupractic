@@ -237,6 +237,7 @@ export const en = {
   'mã giảng viên': 'lecturer ID',
   'Ngày sinh không được ở tương lai.': 'The date of birth cannot be in the future.',
   'Mã sinh viên {code} đã tồn tại.': 'The student ID {code} already exists.',
+  'Không cấp được mã sinh viên mới. Vui lòng thử lại.': 'A new student ID could not be issued. Please try again.',
   'Thêm hồ sơ sinh viên {name}': 'Added the student record of {name}',
   'Cập nhật hồ sơ sinh viên {name}': 'Updated the student record of {name}',
   'Mã giảng viên {code} đã tồn tại.': 'The lecturer ID {code} already exists.',

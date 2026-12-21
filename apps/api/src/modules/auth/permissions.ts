@@ -102,6 +102,7 @@ const rules: Rule[] = [
   { test: /^\/(?:academic-years|majors|classes)(?:\/|$)/, code: 'catalogs.manage' },
   { test: /^\/students\/me(?:\/|$)/, code: 'students.self' },
   { method: 'GET', test: /^\/students\/export$/, code: 'students.view' },
+  { method: 'GET', test: /^\/students\/next-code$/, code: 'students.manage' },
   { method: 'GET', test: /^\/students$/, code: 'students.view' },
   { method: 'GET', test: /^\/students\/[^/]+$/, code: 'students.record' },
   { test: /^\/students(?:\/|$)/, code: 'students.manage' },
