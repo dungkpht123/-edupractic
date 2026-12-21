@@ -8,7 +8,7 @@ import MyProfile from './MyProfile.vue';
 import ProfilesTab from './ProfilesTab.vue';
 
 const session = useSessionStore();
-const isOffice = computed(() => session.acts('MANAGER', 'LEADER'));
+const isOffice = computed(() => session.acts('MANAGER', 'LEADER', 'SUPER_ADMIN'));
 const tab = useTab(() => ['enrolled', 'all'] as const);
 </script>
 

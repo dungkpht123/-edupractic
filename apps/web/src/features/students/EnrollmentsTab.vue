@@ -38,7 +38,7 @@ const stats = computed(() => {
 });
 const { data: groups } = useApiQuery<Items<GroupRow>>(planPath('/groups'));
 
-const isManager = computed(() => session.acts('MANAGER'));
+const isManager = computed(() => session.acts('MANAGER', 'SUPER_ADMIN'));
 const canEdit = computed(() => isManager.value && ['DRAFT', 'APPROVED', 'PUBLISHED'].includes(plan.value?.status ?? ''));
 const columns = computed<Column[]>(() => [
   { key: 'studentCode', label: 'Mã SV', nowrap: true, sort: true }, { key: 'fullName', label: 'Họ và tên', sort: true }, { key: 'className', label: 'Ngành/lớp' }, { key: 'cohort', label: 'Khóa học', nowrap: true },

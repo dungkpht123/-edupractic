@@ -213,6 +213,11 @@ test('a super administrator sees every function and an edit changes who may call
   chief.role = 'SUPER_ADMIN';
   await chief.get('/plans');
   await chief.get('/users');
+  await chief.get('/students');
+  await chief.get('/classes');
+  const created = await chief.post('/students', { studentCode: 'SVSA1', fullName: 'Sinh Viên Cấp Cao', classId: people.classId });
+  assert.ok(created.id);
+  await admin.refused(403, 'POST', '/students', { studentCode: 'SVADM', fullName: 'Không được', classId: people.classId });
   await admin.refused(403, 'GET', '/plans');
   await admin.refused(403, 'GET', '/role-permissions');
   const matrix = await chief.get('/role-permissions');

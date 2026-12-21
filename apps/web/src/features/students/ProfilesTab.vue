@@ -17,7 +17,7 @@ import { t } from '@/lib/i18n';
 import StudentForm from './StudentForm.vue';
 
 const session = useSessionStore();
-const isManager = computed(() => session.acts('MANAGER'));
+const isManager = computed(() => session.acts('MANAGER', 'SUPER_ADMIN'));
 const list = useListQuery(['classId']);
 const picked = useSelection(() => `${session.role}|${list.search.value}|${list.sort.value}|${list.dir.value}|${JSON.stringify(list.filters.value)}`);
 const { data, error } = useApiQuery<Paged<StudentRow>>('/students', list.params);
