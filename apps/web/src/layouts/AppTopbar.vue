@@ -29,7 +29,7 @@ const newNotices = computed(() => (session.acts('STUDENT') ? unread.value?.count
     <button
       type="button"
       class="grid size-[46px] shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink transition-colors hover:border-hover-line hover:bg-hover"
-      :aria-label="t(sidebarHidden ? 'Hiện menu' : 'Ẩn menu')"
+      :aria-label="t(sidebarHidden ? 'Mở rộng menu' : 'Thu gọn menu')"
       :aria-expanded="!sidebarHidden"
       @click="$emit('menu')"
     >
@@ -47,7 +47,7 @@ const newNotices = computed(() => (session.acts('STUDENT') ? unread.value?.count
       >
         <CalendarDays :size="17" class="text-brand-ink" aria-hidden="true" />{{ formatToday() }}
       </component>
-      <PreferenceToggles class="max-tablet:ml-auto" />
+      <PreferenceToggles theme-only class="max-tablet:ml-auto" />
       <RouterLink
         v-if="newNotices"
         :to="{ name: 'notifications' }"

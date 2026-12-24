@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/client';
 import type { InboxRow, Paged } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
@@ -21,6 +22,17 @@ const lastPage = computed(() => (data.value ? Math.max(1, Math.ceil(data.value.m
 const opened = ref<string>();
 
 const markRead = useAction((id: string) => api.post(`/notifications/${id}/read`));
+// The user menu links here with ?open=<id>. The id then leaves the URL, so the same link works again.
+// It waits for the list: a first load that is still running would come back with the message unread.
+const route = useRoute();
+const router = useRouter();
+watch([() => route.query.open, data], ([id, loaded]) => {
+  if (typeof id !== 'string' || !loaded) return;
+  opened.value = id;
+  void markRead.execute(id);
+  const { open: _, ...query } = route.query;
+  void router.replace({ query });
+}, { immediate: true });
 const markAll = useAction(() => api.post('/notifications/read-all'), { success: 'Đã đánh dấu tất cả là đã đọc.' });
 const chosen = ref<string[]>([]);
 function toggleChosen(id: string) {

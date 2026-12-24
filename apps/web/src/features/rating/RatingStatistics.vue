@@ -3,7 +3,7 @@ import { ClipboardCheck, MessageSquare, Star, ThumbsUp, Users } from '@lucide/vu
 import { computed, ref } from 'vue';
 import { downloadFile } from '@/api/client';
 import { errorMessage } from '@/api/error';
-import type { Role, SiteCriterion, SiteRatingList, SiteRatingRow } from '@/api/types';
+import type { SiteCriterion, SiteRatingList, SiteRatingRow } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import BaseModal from '@/components/BaseModal.vue';
 import BasePanel from '@/components/BasePanel.vue';
@@ -42,11 +42,14 @@ const ratingCount = (count: number) => t('{count} phiếu', { count: formatNumbe
 const scoreCount = (count: number) => t('{count} lượt chấm', { count: formatNumber(count) });
 
 const satisfaction = computed(() => levelSlices(summary.value?.stars ?? [], starLabels, ratingCount));
-// The color belongs to the role, so a filter never repaints the others.
-const roleSlices = computed(() => allRoles.flatMap((role: Role, index): Slice[] => {
-  const count = summary.value?.roles.find((row) => row.role === role)?.count ?? 0;
-  return count ? [{ key: role, label: roleShort(role), count, detail: ratingCount(count), color: `var(--role-${index + 1})`, ink: `var(--role-${index + 1}-ink)` }] : [];
-}).sort((a, b) => b.count - a.count));
+const participationSlices = computed((): Slice[] => {
+  const { rated, total } = participation.value!;
+  const people = (count: number) => t('{count} người', { count: formatNumber(count) });
+  return [
+    { key: 'rated', label: t('Đã gửi đánh giá'), count: rated, detail: people(rated), color: 'var(--color-brand)', ink: '#fff' },
+    { key: 'waiting', label: t('Chưa gửi đánh giá'), count: total - rated, detail: people(total - rated), color: 'var(--waiting)', ink: 'var(--color-ink)' },
+  ];
+});
 const groupCharts = computed(() => groupScoresOf(summary.value).map((group) => ({ ...group, slices: levelSlices(group.stars, agree, scoreCount) })));
 
 const criteria = computed(() => siteCriteria.map((criterion, index) => ({
@@ -68,10 +71,6 @@ const bad = (stars: readonly number[]) => stars[0]! + stars[1]!;
 const satisfactionNote = computed(() => {
   const { stars, count } = summary.value!;
   return t('{good} hài lòng (mức 4–5), {bad} không hài lòng (mức 1–2).', { good: formatShare(good(stars), count), bad: formatShare(bad(stars), count) });
-});
-const roleNote = computed(() => {
-  const [first, second] = roleSlices.value;
-  return first && first.count !== second?.count ? t('{role} gửi nhiều phiếu nhất, chiếm {share}.', { role: first.label, share: formatShare(first.count, summary.value!.count) }) : '';
 });
 /** Names the best and the worst, ties included. */
 function rankNote(rows: { label: string; average: number | null }[]): string {
@@ -98,7 +97,7 @@ const criteriaNote = computed(() => {
 });
 
 /** One chart at a time, or all of them when nothing is chosen. */
-const charts = { ring: 'Phân bố mức độ hài lòng', roles: 'Cơ cấu người tham gia đánh giá', roleScores: 'Điểm hài lòng theo vai trò', groups: 'Mức độ đồng ý theo nhóm tiêu chí', radar: 'Điểm trung bình của 12 tiêu chí', ranking: 'Xếp hạng 12 tiêu chí' } as const;
+const charts = { ring: 'Phân bố mức độ hài lòng', participation: 'Tỷ lệ người tham gia đánh giá', roleScores: 'Điểm hài lòng theo vai trò', groups: 'Mức độ đồng ý theo nhóm tiêu chí', radar: 'Điểm trung bình của 12 tiêu chí', ranking: 'Xếp hạng 12 tiêu chí' } as const;
 type Chart = keyof typeof charts;
 const chosen = ref('');
 const chartOptions = computed(() => (Object.keys(charts) as Chart[]).map((value) => ({ value, label: t(charts[value]) })));
@@ -154,7 +153,7 @@ async function exportExcel() {
         <div class="stat-card"><ThumbsUp :size="18" /><p>{{ t('Tỷ lệ hài lòng') }}</p><b>{{ summary.satisfaction == null ? '—' : formatShare(good(summary.stars), summary.count) }}</b><small>{{ t('Tỷ lệ đánh giá 4 hoặc 5 sao.') }}</small></div>
         <div class="stat-card"><MessageSquare :size="18" /><p>{{ t('Ý kiến đóng góp') }}</p><b>{{ formatNumber(summary.comments) }}</b></div>
       </div>
-      <NoticeBox v-if="participation && !error" class="mt-3 !mb-0">{{ t('Tỷ lệ đánh giá: {rated}/{total} người ({share}) trong toàn hệ thống, không tính quản trị cấp cao.', { rated: formatNumber(participation.rated), total: formatNumber(participation.total), share: formatShare(participation.rated, participation.total) }) }}</NoticeBox>
+      <NoticeBox v-if="participation && !error" class="mt-3 !mb-0">{{ t('Tỷ lệ đánh giá: {rated}/{total} người ({share}) trong toàn hệ thống.', { rated: formatNumber(participation.rated), total: formatNumber(participation.total), share: formatShare(participation.rated, participation.total) }) }}</NoticeBox>
     </BasePanel>
 
     <template v-if="summary && !error && summary.count > 0">
@@ -162,17 +161,16 @@ async function exportExcel() {
         <h2 class="text-xl font-bold">{{ t('Biểu đồ') }}</h2>
         <FilterSelect v-model="chosen" label="Tất cả biểu đồ" :options="chartOptions" />
       </div>
-      <div v-if="shows('ring') || shows('roles')" class="pair" :class="{ single: chosen }">
+      <div v-if="shows('ring') || shows('participation')" class="pair" :class="{ single: chosen }">
         <BasePanel v-if="shows('ring')" :title="t('Phân bố mức độ hài lòng')" :description="t('Mỗi phần là tỷ lệ phiếu theo mức độ hài lòng chung. Số ở giữa là điểm trung bình.')">
           <p class="note">{{ satisfactionNote }}</p>
           <PieChart :slices="satisfaction" :label="t('Phân bố mức độ hài lòng')" legend>
             <b class="text-4xl">{{ formatAverage(summary.average) }}</b><span class="text-sm text-muted">{{ t('trên 5 điểm') }}</span>
           </PieChart>
         </BasePanel>
-        <BasePanel v-if="shows('roles')" :title="t('Cơ cấu người tham gia đánh giá')" :description="t('Mỗi phần là tỷ lệ phiếu do một vai trò gửi. Số ở giữa là tổng số phiếu.')">
-          <p v-if="roleNote" class="note">{{ roleNote }}</p>
-          <PieChart :slices="roleSlices" :label="t('Cơ cấu người tham gia đánh giá')" legend>
-            <b class="text-4xl">{{ formatNumber(summary.count) }}</b><span class="text-sm text-muted">{{ t('phiếu') }}</span>
+        <BasePanel v-if="shows('participation') && participation" :title="t('Tỷ lệ người tham gia đánh giá')" :description="t('Số người đã đánh giá trên tổng số người trong hệ thống. Không thay đổi theo bộ lọc.')">
+          <PieChart :slices="participationSlices" :label="t('Tỷ lệ người tham gia đánh giá')" legend>
+            <b class="text-4xl">{{ formatNumber(participation.rated) }}</b><span class="text-sm text-muted">{{ t('trên {total} người', { total: formatNumber(participation.total) }) }}</span>
           </PieChart>
         </BasePanel>
       </div>
@@ -284,17 +282,15 @@ async function exportExcel() {
 </template>
 
 <style scoped>
-/* Checked for color blindness against both surfaces. Levels run from red over gray to blue; roles follow the order of allRoles. */
+/* Checked for color blindness against both surfaces. Levels run from red over gray to blue. */
 .charts {
   --level-1: #c0392b; --level-2: #f0935f; --level-3: #d3dad6; --level-4: #6bb0ea; --level-5: #1f5fae;
   --level-1-ink: #fff; --level-2-ink: #14201a; --level-3-ink: #14201a; --level-4-ink: #14201a; --level-5-ink: #fff;
-  --role-1: #257de0; --role-2: #f47230; --role-3: #00b894; --role-4: #f2a600; --role-5: #ee7fac; --role-6: #008a17; --role-7: #6a4ce2;
-  --role-1-ink: #fff; --role-2-ink: #14201a; --role-3-ink: #14201a; --role-4-ink: #14201a; --role-5-ink: #14201a; --role-6-ink: #fff; --role-7-ink: #fff;
+  --waiting: #cfdad4;
 }
 [data-theme='dark'] .charts {
   --level-1: #d63d32; --level-5: #3275cc;
-  --role-1: #338ced; --role-2: #e76624; --role-3: #00a888; --role-4: #d28e05; --role-5: #e24d8b; --role-6: #0aac23; --role-7: #9887ef;
-  --role-6-ink: #14201a; --role-7-ink: #14201a;
+  --waiting: #2b5a4e;
 }
 .pair { display: grid; gap: 0 17px; }
 .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

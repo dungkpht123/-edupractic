@@ -39,14 +39,14 @@ const sidebarClass = computed(() => {
   <div
     v-if="session.user"
     class="min-h-dvh tablet:grid"
-    :class="wide && collapsed ? 'tablet:grid-cols-1' : 'tablet:grid-cols-[242px_minmax(0,1fr)] desktop:grid-cols-[264px_minmax(0,1fr)]'"
+    :class="wide && collapsed ? 'tablet:grid-cols-[72px_minmax(0,1fr)]' : 'tablet:grid-cols-[242px_minmax(0,1fr)] desktop:grid-cols-[264px_minmax(0,1fr)]'"
     @keydown.esc="menuOpen = false"
   >
     <div v-if="menuOpen && !wide" class="fixed inset-0 z-20 bg-[#14231970]" @click="menuOpen = false" />
     <AppSidebar
       class="fixed inset-y-0 left-0 z-25 transition-[translate,visibility,width] duration-[220ms] tablet:sticky tablet:top-0 tablet:z-auto"
       :class="sidebarClass"
-      :style="wide && collapsed ? { display: 'none' } : undefined"
+      :collapsed="wide && collapsed"
     />
     <main class="min-w-0 p-[7px]">
       <AppTopbar :sidebar-hidden="sidebarHidden" @menu="toggleMenu" />

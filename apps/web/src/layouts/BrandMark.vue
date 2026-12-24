@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { t } from '@/lib/i18n';
 
-defineProps<{ compact?: boolean }>();
+/** `iconOnly` leaves just the letter, for the collapsed sidebar. */
+defineProps<{ compact?: boolean; iconOnly?: boolean }>();
 </script>
 
 <template>
@@ -13,7 +14,7 @@ defineProps<{ compact?: boolean }>();
     >
       E
     </div>
-    <div>
+    <div v-if="!iconOnly">
       <strong class="block tracking-[0.1px] text-white" :class="compact ? 'text-xl tablet:text-2xl' : 'text-3xl'">EduPractic</strong>
       <small class="text-white" :class="compact ? 'hidden text-sm min-[420px]:block desktop:text-base' : 'text-md'">{{ t('Quản lý kiến tập sư phạm') }}</small>
     </div>
