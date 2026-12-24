@@ -6,3 +6,7 @@ dist/
 .env
 apps/api/storage/
 apps/api/src/generated/
+*.png
+*.pdf
+build_guide.py
+*.md

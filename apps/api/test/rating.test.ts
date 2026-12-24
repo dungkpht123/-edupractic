@@ -46,12 +46,21 @@ test('every role scores every criterion, and the rating reaches the super admini
   assert.equal(list.summary.criteria.length, siteCriteria.length);
   assert.equal(list.summary.stars.reduce((sum: number, count: number) => sum + count, 0), raters.length);
   assert.ok(list.summary.satisfaction != null);
+  // The charts: one rating per role, and the scores of a criterion add up to the ratings.
+  assert.deepEqual(
+    list.summary.roles.map((row: { role: string; count: number }) => `${row.role}:${row.count}`).sort(),
+    ['ADMIN:1', 'LEADER:1', 'LECTURER:1', 'MANAGER:1', 'MENTOR:1', 'STUDENT:1'],
+  );
+  const criterion = (name: string) => list.summary.criteria.find((row: { criterion: string }) => row.criterion === name);
+  assert.deepEqual(criterion('LOOK').stars, [1, 2, 1, 1, 1]);
+  assert.deepEqual(criterion('REUSE').stars, [1, 1, 1, 2, 1]);
   assert.equal(list.summary.comments, raters.length);
   assert.ok(list.data.every((row: { fullName: string; scores: unknown[] }) => row.fullName && row.scores.length === siteCriteria.length));
 
   const students = await admin.get('/site-ratings?role=STUDENT');
   assert.equal(students.summary.count, 1);
   assert.equal(students.data[0].role, 'STUDENT');
+  assert.deepEqual(students.summary.roles, [{ role: 'STUDENT', count: 1, average: 4 }]);
   assert.equal(students.data[0].stars, 4);
 
   const file = await admin.get('/site-ratings/export?role=STUDENT');

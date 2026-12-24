@@ -583,6 +583,9 @@ export interface SiteRatingSummary {
   comments: number;
   /** How many ratings fall in each overall star, from 1 to 5. */
   stars: [number, number, number, number, number];
-  criteria: { criterion: SiteCriterion; average: number | null }[];
+  /** How many ratings each role sent, and their average overall satisfaction. Roles without a rating are left out. */
+  roles: { role: Role; count: number; average: number }[];
+  /** `stars` counts the scores from 1 to 5 given to the criterion. */
+  criteria: { criterion: SiteCriterion; average: number | null; stars: [number, number, number, number, number] }[];
 }
 export interface SiteRatingList extends Paged<SiteRatingRow> { summary: SiteRatingSummary }

@@ -48,7 +48,7 @@ const sidebarClass = computed(() => {
       :class="sidebarClass"
       :style="wide && collapsed ? { display: 'none' } : undefined"
     />
-    <main class="min-w-0 px-[13px] py-[17px] tablet:p-[23px] desktop:px-7 desktop:pt-6 desktop:pb-[45px]">
+    <main class="min-w-0 p-[7px]">
       <AppTopbar :sidebar-hidden="sidebarHidden" @menu="toggleMenu" />
       <NoPlan v-if="route.meta.needsPlan && !plan" />
       <RouterView v-else :key="`${session.role}:${route.path}`" />

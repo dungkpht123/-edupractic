@@ -146,12 +146,14 @@ function onlyAdmins() {
 
 function summaryOf(rows: SiteRating[]): SiteRatingSummary {
   const stars: SiteRatingSummary['stars'] = [0, 0, 0, 0, 0];
+  const roles = new Map<SiteRating['role'], SiteRating[]>();
   let sum = 0;
   let happy = 0;
   for (const row of rows) {
     stars[row.stars - 1]! += 1;
     sum += row.stars;
     if (row.stars >= 4) happy += 1;
+    roles.set(row.role, [...(roles.get(row.role) ?? []), row]);
   }
   return {
     count: rows.length,
@@ -159,9 +161,12 @@ function summaryOf(rows: SiteRating[]): SiteRatingSummary {
     satisfaction: rows.length ? Math.round((happy / rows.length) * 100) : null,
     comments: rows.filter((row) => row.comment).length,
     stars,
+    roles: [...roles].map(([role, sent]) => ({ role, count: sent.length, average: averageOf(sent) })),
     criteria: siteCriteria.map((criterion) => {
       const values = rows.map((row) => row.scores.find((score) => score.criterion === criterion)?.stars).filter((stars): stars is number => stars != null);
-      return { criterion, average: values.length ? Math.round((values.reduce((total, stars) => total + stars, 0) / values.length) * 10) / 10 : null };
+      const given: SiteRatingSummary['stars'] = [0, 0, 0, 0, 0];
+      for (const value of values) given[value - 1]! += 1;
+      return { criterion, average: values.length ? averageOf(values.map((value) => ({ stars: value }))) : null, stars: given };
     }),
   };
 }
