@@ -1038,7 +1038,7 @@ export const en = {
   'Cao nhất: {top} ({topScore}/5). Thấp nhất: {last} ({lastScore}/5).': 'Highest: {top} ({topScore}/5). Lowest: {last} ({lastScore}/5).',
   'Nên ưu tiên cải thiện: {names} ({score}/5).': 'Improve first: {names} ({score}/5).',
   '{share} đồng ý (mức 4–5)': '{share} agree (levels 4–5)',
-  'Mới có {count} phiếu nên các tỷ lệ bên dưới chỉ mang tính tham khảo.': 'Only {count} {count|rating|ratings} so far, so treat the shares below as a rough guide.',
+  'Tỷ lệ đánh giá: {rated}/{total} người ({share}) trong toàn hệ thống, không tính quản trị cấp cao.': 'Participation: {rated} of {total} people ({share}) across the whole system, not counting super administrators.',
   'phiếu': 'ratings',
   'Nhóm tiêu chí': 'Criterion group',
   'Điểm hài lòng theo vai trò': 'Satisfaction by role',

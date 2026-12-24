@@ -588,4 +588,8 @@ export interface SiteRatingSummary {
   /** `stars` counts the scores from 1 to 5 given to the criterion. */
   criteria: { criterion: SiteCriterion; average: number | null; stars: [number, number, number, number, number] }[];
 }
-export interface SiteRatingList extends Paged<SiteRatingRow> { summary: SiteRatingSummary }
+export interface SiteRatingList extends Paged<SiteRatingRow> {
+  summary: SiteRatingSummary;
+  /** People who rated, out of every account. Super administrators are left out, and filters do not apply. */
+  participation: { rated: number; total: number };
+}

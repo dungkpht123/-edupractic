@@ -28,6 +28,7 @@ import { agree, criterionLabel, formatAverage, formatShare, groupScoresOf, siteC
 const list = useListQuery(['role', 'from', 'to'] as const);
 const { data: ratings, error } = useApiQuery<SiteRatingList>('/site-ratings', list.params);
 const summary = computed(() => ratings.value?.summary);
+const participation = computed(() => ratings.value?.participation);
 const roleOptions = computed(() => allRoles.map((value) => ({ value, label: roleShort(value) })));
 
 /** The best level comes first. A level keeps its color in every chart. */
@@ -60,8 +61,6 @@ const markOf = (value: number): Label | null => {
   return value === highest.value ? 'Cao nhất' : value === lowest.value ? 'Thấp nhất' : null;
 };
 
-/** Below this many ratings one more answer moves every share a lot. */
-const FEW = 10;
 /** Levels 4 and 5 count as good, 1 and 2 as bad. */
 const good = (stars: readonly number[]) => stars[3]! + stars[4]!;
 const bad = (stars: readonly number[]) => stars[0]! + stars[1]!;
@@ -155,7 +154,7 @@ async function exportExcel() {
         <div class="stat-card"><ThumbsUp :size="18" /><p>{{ t('Tỷ lệ hài lòng') }}</p><b>{{ summary.satisfaction == null ? '—' : formatShare(good(summary.stars), summary.count) }}</b><small>{{ t('Tỷ lệ đánh giá 4 hoặc 5 sao.') }}</small></div>
         <div class="stat-card"><MessageSquare :size="18" /><p>{{ t('Ý kiến đóng góp') }}</p><b>{{ formatNumber(summary.comments) }}</b></div>
       </div>
-      <NoticeBox v-if="summary && summary.count > 0 && summary.count < FEW" class="mt-3 !mb-0">{{ t('Mới có {count} phiếu nên các tỷ lệ bên dưới chỉ mang tính tham khảo.', { count: summary.count }) }}</NoticeBox>
+      <NoticeBox v-if="participation && !error" class="mt-3 !mb-0">{{ t('Tỷ lệ đánh giá: {rated}/{total} người ({share}) trong toàn hệ thống, không tính quản trị cấp cao.', { rated: formatNumber(participation.rated), total: formatNumber(participation.total), share: formatShare(participation.rated, participation.total) }) }}</NoticeBox>
     </BasePanel>
 
     <template v-if="summary && !error && summary.count > 0">

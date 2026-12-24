@@ -59,6 +59,10 @@ test('every role scores every criterion, and the rating reaches the super admini
 
   const students = await admin.get('/site-ratings?role=STUDENT');
   assert.equal(students.summary.count, 1);
+  // The seeded admin is also a super administrator, so that account counts on neither side. The filter changes nothing.
+  const participation = { rated: raters.length - 1, total: (await server.db.user.count()) - 1 };
+  assert.deepEqual(list.participation, participation);
+  assert.deepEqual(students.participation, participation);
   assert.equal(students.data[0].role, 'STUDENT');
   assert.deepEqual(students.summary.roles, [{ role: 'STUDENT', count: 1, average: 4 }]);
   assert.equal(students.data[0].stars, 4);
@@ -70,6 +74,16 @@ test('every role scores every criterion, and the rating reaches the super admini
   await chief.login('admin', 'admin');
   chief.role = 'SUPER_ADMIN';
   assert.equal((await chief.get('/site-ratings')).summary.count, raters.length);
-  const inbox = await chief.get('/notifications/inbox?pageSize=20');
-  assert.ok(inbox.data.some((row: { title: string }) => row.title === 'Có đánh giá & góp ý mới'));
+  const ratingMail = async () => (await chief.get('/notifications/inbox?pageSize=100')).data
+    .filter((row: { title: string }) => row.title === 'Có đánh giá & góp ý mới');
+  // The student rated twice, but an edit does not notify again.
+  const { fullName } = students.data[0];
+  assert.equal((await ratingMail()).filter((row: { content: string }) => row.content.includes(fullName)).length, 1);
+
+  // A double click sends two first ratings at the same time.
+  const before = (await ratingMail()).length;
+  const second = people.students[1]!.client;
+  const body = { stars: 5, scores: scoresOf(5), comment: '' };
+  await Promise.all([second.put('/site-ratings/mine', body), second.put('/site-ratings/mine', body)]);
+  assert.equal((await ratingMail()).length, before + 1);
 });

@@ -66,13 +66,13 @@ export class RatingsService {
     const userId = currentUser().id;
 
     return this.db.write(async (tx) => {
-      const row = await tx.siteRating.upsert({
-        where: { userId },
-        create: { userId, role, stars: dto.stars, comment },
-        update: { role, stars: dto.stars, comment },
-      });
+      // Inserts nothing when the account has already rated, also when two requests arrive together.
+      const { count: created } = await tx.siteRating.createMany({ data: [{ userId, role, stars: dto.stars, comment }], skipDuplicates: true });
+      const row = await tx.siteRating.update({ where: { userId }, data: { role, stars: dto.stars, comment } });
       await tx.siteRatingScore.deleteMany({ where: { ratingId: row.id } });
       await tx.siteRatingScore.createMany({ data: scores.map((score) => ({ ratingId: row.id, criterion: score.criterion, stars: score.stars })) });
+      // Only the first rating is news. A later edit does not notify again.
+      if (created === 0) return shown({ ...row, scores });
       const chiefs = await tx.userRole.findMany({
         where: { role: 'SUPER_ADMIN', userId: { not: userId }, user: { status: 'ACTIVE' } },
         select: { userId: true },
@@ -90,7 +90,12 @@ export class RatingsService {
     onlyAdmins();
     const listed = matching(query, await this.matched(query), (row) => [row.fullName, row.username, row.comment]);
     const { skip, take } = skipTake(query);
-    return { ...paged(query, listed.slice(skip, skip + take), listed.length), summary: summaryOf(listed) };
+    const everyone = { roles: { none: { role: 'SUPER_ADMIN' } } } as const;
+    const [rated, total] = await Promise.all([
+      this.db.siteRating.count({ where: { user: everyone } }),
+      this.db.user.count({ where: everyone }),
+    ]);
+    return { ...paged(query, listed.slice(skip, skip + take), listed.length), summary: summaryOf(listed), participation: { rated, total } };
   }
 
   async exportRatings(query: SiteRatingsExportQuery) {
