@@ -6,7 +6,7 @@ import { rule, stateChanged } from '../../common/errors.ts';
 import { stored, t } from '../../common/i18n.ts';
 import { countBy, page, pickRows } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
-import { finalScore, gradeFor } from '../../common/score.ts';
+import { finalScore, gradeFor, letterFor } from '../../common/score.ts';
 import { missingEvidence } from '../../db/figures.ts';
 import { audit, notify } from '../../db/log.ts';
 import { PrismaService } from '../../db/prisma.service.ts';
@@ -33,7 +33,7 @@ export class ResultsService {
     });
     const rows = records.map<ResultRow>((e) => ({
       ...identityRow(e), lecturerForm: formCell(formOf(e.evaluations, 'LECTURER')), mentorForm: formCell(formOf(e.evaluations, 'MENTOR')),
-      finalScore: numberOrNull(e.result?.finalScore), gradeLabel: e.result?.gradeLevel.label ?? null,
+      finalScore: numberOrNull(e.result?.finalScore), ...(e.result ? letterFor(Number(e.result.finalScore)) : { letter: null, point: null }), gradeLabel: e.result?.gradeLevel.label ?? null,
       proposedGrade: e.proposal?.gradeLevel.label ?? null, status: e.result?.status ?? 'NONE',
     }));
     const data = rows.filter((row) => !query.status || row.status === query.status);
@@ -50,10 +50,10 @@ export class ResultsService {
       title: `Bảng điểm ${plan.code}`, kind: 'Kết quả', fileName: 'Bang-diem', planId: plan.id, planCode: plan.code, format: query.format, filter: query.search ?? '',
       columns: [
         { header: 'Mã SV', kind: 'text' }, { header: 'Họ và tên', kind: 'text' }, { header: 'Nhóm', kind: 'text' },
-        { header: 'Điểm giảng viên', kind: 'score' }, { header: 'Điểm cơ sở', kind: 'score' }, { header: 'Điểm cuối', kind: 'score' },
+        { header: 'Điểm giảng viên', kind: 'score' }, { header: 'Điểm cơ sở', kind: 'score' }, { header: 'Điểm cuối', kind: 'score' }, { header: 'Điểm chữ', kind: 'text' }, { header: 'Thang 4', kind: 'score' },
         { header: 'Giảng viên đề xuất', kind: 'text' }, { header: 'Xếp loại', kind: 'text' }, { header: 'Công bố', kind: 'text' },
       ],
-      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, row.lecturerForm.score, row.mentorForm.score, row.finalScore, row.proposedGrade, row.gradeLabel, statusCell('result', row.status)]),
+      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, row.lecturerForm.score, row.mentorForm.score, row.finalScore, row.letter, row.point, row.proposedGrade, row.gradeLabel, statusCell('result', row.status)]),
     });
   }
 
@@ -134,7 +134,7 @@ export class ResultsService {
     return {
       result: {
         lecturerScore: numberOrNull(result.lecturerScore), mentorScore: numberOrNull(result.mentorScore), lecturerWeight: plan.lecturerWeight!, mentorWeight: plan.mentorWeight!,
-        finalScore: Number(result.finalScore), gradeLabel: result.gradeLevel.label, isPassing: result.gradeLevel.isPassing, outcome,
+        finalScore: Number(result.finalScore), ...letterFor(Number(result.finalScore)), gradeLabel: result.gradeLevel.label, isPassing: result.gradeLevel.isPassing, outcome,
         missingEvidence: await missingEvidence(this.db, plan.id, enrollmentId), status: result.status, publishedAt: result.publishedAt?.toISOString() ?? null,
       },
     };

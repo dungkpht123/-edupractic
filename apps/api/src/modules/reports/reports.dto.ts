@@ -1,6 +1,7 @@
 import { IsIn } from 'class-validator';
 import type { CompareBy, Semester } from '@edupractic/contract';
-import { ExportQuery, ListQuery, OptionalRefId } from '../../common/dto.ts';
+import { ExportQuery, ListQuery, OptionalOneOf, OptionalRefId, OptionalText } from '../../common/dto.ts';
+import { letterScale } from '../../common/score.ts';
 import { OptionalSemester } from '../plans/plans.dto.ts';
 
 export class ReportsExportQuery extends ExportQuery {
@@ -19,4 +20,20 @@ export class CompareExportQuery extends ExportQuery {
   @OptionalRefId() academicYearId: string | null = null;
   @OptionalSemester() semester: Semester | null = null;
   @OptionalRefId() majorId: string | null = null;
+}
+
+const letters = [...letterScale.map(({ label }) => label), 'NONE'];
+export class ScoresQuery extends ListQuery {
+  @OptionalText(20) cohort: string | null = null;
+  @OptionalRefId() academicYearId: string | null = null;
+  @OptionalSemester() semester: Semester | null = null;
+  @OptionalRefId() majorId: string | null = null;
+  @OptionalOneOf(letters) letter: string | null = null;
+}
+export class ScoresExportQuery extends ExportQuery {
+  @OptionalText(20) cohort: string | null = null;
+  @OptionalRefId() academicYearId: string | null = null;
+  @OptionalSemester() semester: Semester | null = null;
+  @OptionalRefId() majorId: string | null = null;
+  @OptionalOneOf(letters) letter: string | null = null;
 }

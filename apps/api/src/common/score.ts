@@ -19,3 +19,13 @@ export function finalScore(lecturer: number | null, mentor: number | null, lectu
 export function gradeFor<T extends { minScore: number }>(score: number, levels: T[]): T | undefined {
   return [...levels].sort((a, b) => b.minScore - a.minScore).find((level) => score >= level.minScore);
 }
+
+/** Letter grades on the 10-point scale, best first, and their points on the 4-point scale. The same for every plan, next to the grade levels a plan sets itself. */
+export const letterScale = [
+  { label: 'A+', minScore: 9, point: 4 }, { label: 'A', minScore: 8.5, point: 4 }, { label: 'B+', minScore: 8, point: 3.5 }, { label: 'B', minScore: 7, point: 3 }, { label: 'C+', minScore: 6.5, point: 2.5 },
+  { label: 'C', minScore: 5.5, point: 2 }, { label: 'D+', minScore: 5, point: 1.5 }, { label: 'D', minScore: 4, point: 1 }, { label: 'F', minScore: 0, point: 0 },
+];
+export function letterFor(score: number): { letter: string; point: number } {
+  const { label, point } = gradeFor(score, letterScale)!;
+  return { letter: label, point };
+}

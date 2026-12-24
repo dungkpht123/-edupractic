@@ -6,6 +6,7 @@ import type { Paged, ResultRow, SupervisorKind } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
+import LetterGrade from '@/components/LetterGrade.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
@@ -35,7 +36,7 @@ const stats = computed(() => {
 const canEdit = computed(() => session.acts('MANAGER') && isOpen.value);
 const columns = computed<Column[]>(() => [
   { key: 'studentCode', label: 'Mã SV', nowrap: true }, { key: 'fullName', label: 'Họ và tên' }, { key: 'lecturerForm', label: 'Phiếu giảng viên' },
-  { key: 'mentorForm', label: 'Phiếu cơ sở' }, { key: 'finalScore', label: 'Tổng kết', align: 'right' }, { key: 'gradeLabel', label: 'Xếp loại' }, { key: 'proposedGrade', label: 'Giảng viên đề xuất' },
+  { key: 'mentorForm', label: 'Phiếu cơ sở' }, { key: 'finalScore', label: 'Tổng kết', align: 'right' }, { key: 'letter', label: 'Điểm chữ', align: 'center' }, { key: 'point', label: 'Thang 4', align: 'right' }, { key: 'gradeLabel', label: 'Xếp loại' }, { key: 'proposedGrade', label: 'Giảng viên đề xuất' },
   { key: 'status', label: 'Tình trạng tổng hợp' }, ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
 ]);
 const sides = [['lecturerForm', 'LECTURER'], ['mentorForm', 'MENTOR']] as const;
@@ -89,7 +90,7 @@ const reopenForm = (row: ResultRow, formId: string, kind: SupervisorKind) =>
   <NoticeBox v-if="missing.length">{{ t('Chưa tổng hợp được {count} sinh viên vì thiếu phiếu đã nộp: {list}.', { count: missing.length, list: missing.join(', ') }) }}</NoticeBox>
   <NoticeBox v-if="published !== null">{{ t('Đã công bố {count} sinh viên.', { count: published }) }}</NoticeBox>
   <NoticeBox v-if="undecided.length">{{ t('Chưa công bố {count} sinh viên vì còn minh chứng bắt buộc đang chờ duyệt: {list}. Hãy duyệt rồi công bố tiếp. Sinh viên đã công bố không nhận thêm thông báo.', { count: undecided.length, list: undecided.join(', ') }) }}</NoticeBox>
-  <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.enrollmentId" :min-width="1020" empty="Không có sinh viên nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
+  <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.enrollmentId" :min-width="1160" empty="Không có sinh viên nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #studentCode="{ row }"><RouterLink :to="{ name: 'students-detail', params: { id: row.enrollmentId } }" class="link">{{ row.studentCode }}</RouterLink></template>
     <template #fullName="{ row }"><b>{{ row.fullName }}</b><br /><span class="text-muted">{{ row.groupName ?? t('Chưa có nhóm') }}</span></template>
     <template v-for="[key, kind] in sides" :key="key" #[key]="{ row }">
@@ -100,6 +101,8 @@ const reopenForm = (row: ResultRow, formId: string, kind: SupervisorKind) =>
       </span>
     </template>
     <template #finalScore="{ row }"><b>{{ formatScore(row.finalScore) }}</b></template>
+    <template #letter="{ row }"><LetterGrade v-if="row.letter" :letter="row.letter" /><template v-else>—</template></template>
+    <template #point="{ row }">{{ formatScore(row.point) }}</template>
     <template #status="{ row }"><StatusPill kind="result" :value="row.status" /></template>
     <template #actions="{ row }"><BaseButton v-if="row.status !== 'NONE'" size="sm" variant="gray" @click="reopenResult(row)">{{ t('Mở lại') }}</BaseButton></template>
   </DataTable>

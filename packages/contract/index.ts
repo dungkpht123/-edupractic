@@ -440,6 +440,10 @@ export interface ResultRow {
   lecturerForm: { id: string | null; status: EvaluationDisplay; score: number | null };
   mentorForm: { id: string | null; status: EvaluationDisplay; score: number | null };
   finalScore: number | null;
+  /** From A+ to F. */
+  letter: string | null;
+  /** On the 4-point scale, taken from the letter. */
+  point: number | null;
   gradeLabel: string | null;
   /** The grade the lecturer proposed. */
   proposedGrade: string | null;
@@ -466,6 +470,10 @@ export interface Result {
   lecturerWeight: number;
   mentorWeight: number;
   finalScore: number;
+  /** From A+ to F. */
+  letter: string;
+  /** On the 4-point scale, taken from the letter. */
+  point: number;
   gradeLabel: string;
   isPassing: boolean;
   outcome: EnrollmentStatus;
@@ -554,6 +562,27 @@ export interface CompareRow {
   grades: { label: string; count: number }[];
 }
 export interface CompareReport { plans: number; schools: number; total: CompareRow; data: CompareRow[] }
+/** One student in one plan. Scores are null until the result is published. */
+export interface ScoreRow {
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  className: string;
+  cohort: string | null;
+  majorName: string;
+  planCode: string;
+  lecturerScore: number | null;
+  mentorScore: number | null;
+  finalScore: number | null;
+  letter: string | null;
+  point: number | null;
+  gradeLabel: string | null;
+}
+export interface ScoreSummary { students: number; graded: number; averageScore: number | null; averagePoint: number | null; letters: { label: string; count: number }[] }
+/** `cohort` is NONE for classes without one. */
+export interface CohortScores extends ScoreSummary { cohort: string }
+/** `summary` covers the chosen cohort. Neither it nor `cohorts` follows the search or the letter. */
+export interface ScoreBoard extends Paged<ScoreRow> { scale: { label: string; minScore: number; point: number }[]; cohorts: CohortScores[]; summary: ScoreSummary }
 
 export const siteCriteria = ['LOOK', 'LAYOUT', 'EASE', 'FIT', 'CLEAR', 'FLOW', 'SPEED', 'STABLE', 'ACCURATE', 'TIME', 'EFFECT', 'REUSE'] as const;
 export type SiteCriterion = (typeof siteCriteria)[number];

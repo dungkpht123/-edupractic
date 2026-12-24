@@ -413,6 +413,29 @@ test('the office compares cohorts, majors, faculties and schools over the plans 
   assert.equal(file.subarray(0, 2).toString(), 'PK');
 });
 
+test('the office reads the scores of a whole cohort, with letter grades', async () => {
+  const read = (query: object) => leader.get(`/reports/scores?${new URLSearchParams(query as Record<string, string>)}`);
+  const board = await read({ cohort: 'K50' });
+  // The same results as above: 8.6 is an A and 5.6 a C. The third student has no published result.
+  assert.deepEqual([board.summary.students, board.summary.graded, board.summary.averageScore], [3, 2, 7.1]);
+  assert.deepEqual(board.summary.letters.filter((row: any) => row.count), [{ label: 'A', count: 1 }, { label: 'C', count: 1 }]);
+  assert.deepEqual(board.cohorts.map((row: any) => [row.cohort, row.students, row.averageScore]), [['K50', 3, 7.1]]);
+  assert.deepEqual(board.data.map((row: any) => row.letter).sort(), ['A', 'C', null]);
+  assert.equal(board.scale.length, 9);
+  // A is 4 points and C is 2.
+  assert.deepEqual([board.summary.averagePoint, board.data.map((row: any) => row.point).sort()], [3, [2, 4, null]]);
+
+  const best = await read({ letter: 'A' });
+  assert.deepEqual([best.meta.total, best.data[0].finalScore, best.summary.students], [1, 8.6, 3]);
+  assert.equal((await read({ letter: 'NONE' })).meta.total, 1);
+  assert.equal((await read({ letter: 'A+' })).meta.total, 0);
+  assert.equal((await read({ search: 'sv001' })).data[0].studentCode, 'SV001');
+  assert.deepEqual([(await read({ cohort: 'K49' })).meta.total, (await read({ semester: '1' })).cohorts], [0, []]);
+  await leader.refused(400, 'GET', '/reports/scores?letter=Z');
+  for (const person of [admin, lecturer, mentor, first]) await person.refused(403, 'GET', '/reports/scores');
+  assert.equal((await manager.get('/reports/scores/export?cohort=K50')).subarray(0, 2).toString(), 'PK');
+});
+
 test('a closed plan keeps its journal, files and messages, but nothing can be added', async () => {
   await manager.post(`/enrollments/${enrollmentOf.get(third)}/withdraw`, { reason: 'Chuyển trường' });
   await manager.post(`/plans/${planId}/close`);
