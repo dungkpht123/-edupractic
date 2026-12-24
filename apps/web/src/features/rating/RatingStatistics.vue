@@ -84,10 +84,9 @@ function rankNote(rows: { label: string; average: number | null }[]): string {
 }
 const groupNote = computed(() => rankNote(groupCharts.value.map((group) => ({ label: t(group.title), average: group.average }))));
 
-const roleColumns = computed(() => (summary.value?.roles ?? [])
-  .map((row): ChartColumn => ({ key: row.role, label: roleShort(row.role), value: row.average, detail: ratingCount(row.count) }))
-  .sort((a, b) => b.value - a.value));
-const roleRankNote = computed(() => rankNote(roleColumns.value.map((column) => ({ label: column.label, average: column.value }))));
+const roleShares = computed(() => (participation.value?.roles ?? [])
+  .map((row) => ({ ...row, share: row.rated / row.total }))
+  .sort((a, b) => b.share - a.share || b.total - a.total));
 const rankedCriteria = computed(() => criteria.value
   .map((row): ChartColumn => ({ key: row.criterion, label: `${row.number}. ${row.label}`, value: row.value, flagged: markOf(row.value) === 'Thấp nhất' }))
   .sort((a, b) => b.value - a.value));
@@ -97,7 +96,7 @@ const criteriaNote = computed(() => {
 });
 
 /** One chart at a time, or all of them when nothing is chosen. */
-const charts = { ring: 'Phân bố mức độ hài lòng', participation: 'Tỷ lệ người tham gia đánh giá', roleScores: 'Điểm hài lòng theo vai trò', groups: 'Mức độ đồng ý theo nhóm tiêu chí', radar: 'Điểm trung bình của 12 tiêu chí', ranking: 'Xếp hạng 12 tiêu chí' } as const;
+const charts = { ring: 'Phân bố mức độ hài lòng', participation: 'Tỷ lệ người tham gia đánh giá', roleShares: 'Tỷ lệ đánh giá theo vai trò', groups: 'Mức độ đồng ý theo nhóm tiêu chí', radar: 'Điểm trung bình của 12 tiêu chí', ranking: 'Xếp hạng 12 tiêu chí' } as const;
 type Chart = keyof typeof charts;
 const chosen = ref('');
 const chartOptions = computed(() => (Object.keys(charts) as Chart[]).map((value) => ({ value, label: t(charts[value]) })));
@@ -148,7 +147,7 @@ async function exportExcel() {
       <LoadState v-if="!summary || error" :error="error" />
       <EmptyState v-else-if="summary.count === 0">{{ t(list.filtering.value || list.search.value ? 'Không có đánh giá nào phù hợp.' : 'Chưa có đánh giá nào.') }}</EmptyState>
       <div v-else class="stat-grid">
-        <div class="stat-card"><Users :size="18" /><p>{{ t('Tổng lượt đánh giá') }}</p><b>{{ formatNumber(summary.count) }}</b></div>
+        <div class="stat-card"><Users :size="18" /><p>{{ t('Tỷ lệ đánh giá') }}</p><b>{{ `${formatNumber(participation!.rated)}/${formatNumber(participation!.total)}` }}</b><small>{{ t('{share} số người trong hệ thống.', { share: formatShare(participation!.rated, participation!.total) }) }}</small></div>
         <div class="stat-card"><Star :size="18" /><p>{{ t('Điểm trung bình') }}</p><b>{{ `${formatAverage(summary.average)}/5` }}</b></div>
         <div class="stat-card"><ThumbsUp :size="18" /><p>{{ t('Tỷ lệ hài lòng') }}</p><b>{{ summary.satisfaction == null ? '—' : formatShare(good(summary.stars), summary.count) }}</b><small>{{ t('Tỷ lệ đánh giá 4 hoặc 5 sao.') }}</small></div>
         <div class="stat-card"><MessageSquare :size="18" /><p>{{ t('Ý kiến đóng góp') }}</p><b>{{ formatNumber(summary.comments) }}</b></div>
@@ -175,9 +174,15 @@ async function exportExcel() {
         </BasePanel>
       </div>
 
-      <BasePanel v-if="shows('roleScores')" :title="t('Điểm hài lòng theo vai trò')" :description="t('Cột càng cao thì vai trò đó càng hài lòng. Điểm từ 1 đến 5, xếp từ cao xuống thấp.')">
-        <p v-if="roleRankNote" class="note">{{ roleRankNote }}</p>
-        <ColumnChart :columns="roleColumns" :label="t('Điểm hài lòng theo vai trò')" />
+      <BasePanel v-if="shows('roleShares')" :title="t('Tỷ lệ đánh giá theo vai trò')" :description="t('Số người đã đánh giá trên tổng số người của từng vai trò, xếp từ cao xuống thấp. Không thay đổi theo bộ lọc.')">
+        <ul class="role-shares">
+          <li v-for="row in roleShares" :key="row.role">
+            <span>{{ roleShort(row.role) }}</span>
+            <span class="bar-track" aria-hidden="true"><span :style="{ width: `${row.share * 100}%` }" /></span>
+            <span class="people">{{ t('{rated}/{total} người', { rated: formatNumber(row.rated), total: formatNumber(row.total) }) }}</span>
+            <b>{{ formatShare(row.rated, row.total) }}</b>
+          </li>
+        </ul>
       </BasePanel>
 
       <BasePanel v-if="shows('groups')" :title="t('Mức độ đồng ý theo nhóm tiêu chí')" :description="t('Mỗi vòng gồm mọi lượt chấm của 3 tiêu chí trong nhóm. Số ở giữa là điểm trung bình.')">
@@ -300,6 +305,11 @@ async function exportExcel() {
 .stat-card b { display: block; margin-top: 4px; font-size: 22px; }
 .bar-track { display: block; height: 6px; margin-top: 6px; overflow: hidden; border-radius: 999px; background: var(--color-track); }
 .bar-track span { display: block; height: 100%; border-radius: inherit; background: var(--color-brand); }
+.role-shares li { display: grid; grid-template-columns: minmax(0, 1fr) auto 62px; align-items: center; gap: 8px 14px; padding: 11px 0; border-bottom: 1px solid var(--color-row); font-size: 14px; }
+.role-shares li:last-child { border-bottom: 0; }
+.role-shares .bar-track { grid-row: 2; grid-column: 1 / -1; height: 14px; margin-top: 0; }
+.role-shares .people { color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.role-shares b { text-align: right; font-size: 16px; font-variant-numeric: tabular-nums; }
 .detail-scores { display: grid; gap: 8px; margin-top: 16px; }
 .detail-scores li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--color-line); }
 .detail-scores b { color: var(--color-brand-ink); white-space: nowrap; }
@@ -337,6 +347,9 @@ details { margin-top: 18px; font-size: 13px; }
 .low { background: var(--color-accent-soft); color: var(--color-accent-ink); }
 @media (min-width: 720px) {
   .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .role-shares li { grid-template-columns: 150px minmax(0, 1fr) 120px 62px; }
+  .role-shares .bar-track { grid-row: auto; grid-column: auto; }
+  .role-shares .people { text-align: right; }
 }
 @media (min-width: 1051px) {
   .criteria { grid-template-columns: repeat(2, minmax(0, 1fr)); }

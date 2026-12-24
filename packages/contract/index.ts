@@ -591,5 +591,10 @@ export interface SiteRatingSummary {
 export interface SiteRatingList extends Paged<SiteRatingRow> {
   summary: SiteRatingSummary;
   /** People who rated, out of every account. Super administrators are left out, and filters do not apply. */
-  participation: { rated: number; total: number };
+  participation: {
+    rated: number;
+    total: number;
+    /** The same for the people who hold each role. Someone with two roles counts in both. Roles nobody holds are left out. */
+    roles: { role: Role; rated: number; total: number }[];
+  };
 }

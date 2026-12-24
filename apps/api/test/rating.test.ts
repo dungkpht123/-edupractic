@@ -60,9 +60,13 @@ test('every role scores every criterion, and the rating reaches the super admini
   const students = await admin.get('/site-ratings?role=STUDENT');
   assert.equal(students.summary.count, 1);
   // The seeded admin is also a super administrator, so that account counts on neither side. The filter changes nothing.
-  const participation = { rated: raters.length - 1, total: (await server.db.user.count()) - 1 };
-  assert.deepEqual(list.participation, participation);
-  assert.deepEqual(students.participation, participation);
+  const participationOf = ({ participation: { roles, ...all } }: any) => ({ ...all, roles: roles.map((row: any) => `${row.role}:${row.rated}/${row.total}`).sort() });
+  const participation = {
+    rated: raters.length - 1, total: (await server.db.user.count()) - 1,
+    roles: ['LEADER:1/1', 'LECTURER:1/2', 'MANAGER:1/1', 'MENTOR:1/2', 'STUDENT:1/3'],
+  };
+  assert.deepEqual(participationOf(list), participation);
+  assert.deepEqual(participationOf(students), participation);
   assert.equal(students.data[0].role, 'STUDENT');
   assert.deepEqual(students.summary.roles, [{ role: 'STUDENT', count: 1, average: 4 }]);
   assert.equal(students.data[0].stars, 4);

@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { formatAverage } from './survey';
 
-export interface ChartColumn { key: string; label: string; value: number; detail?: string; /** Draws the column in the accent color. */ flagged?: boolean }
+export interface ChartColumn { key: string; label: string; value: number; /** Draws the column in the accent color. */ flagged?: boolean }
 
 /** Upright columns for scores from 0 to 5. Every column shows its value and its full name, so it needs no legend. */
 const props = defineProps<{ columns: ChartColumn[]; label: string }>();
@@ -20,7 +20,7 @@ const summary = computed(() => `${props.label}: ${props.columns.map((column) => 
         </div>
       </div>
       <div class="names">
-        <p v-for="column in columns" :key="column.key">{{ column.label }}<small v-if="column.detail">{{ column.detail }}</small></p>
+        <p v-for="column in columns" :key="column.key">{{ column.label }}</p>
       </div>
     </div>
   </div>
@@ -39,5 +39,4 @@ const summary = computed(() => `${props.label}: ${props.columns.map((column) => 
 .slot b { position: absolute; left: 0; right: 0; padding-bottom: 5px; text-align: center; font-size: 13px; }
 .names { margin-top: 10px; }
 .names p { padding-inline: 5px; text-align: center; font-size: 12px; line-height: 1.4; }
-.names small { display: block; margin-top: 2px; color: var(--color-muted); font-size: 12px; }
 </style>

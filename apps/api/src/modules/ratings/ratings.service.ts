@@ -91,11 +91,14 @@ export class RatingsService {
     const listed = matching(query, await this.matched(query), (row) => [row.fullName, row.username, row.comment]);
     const { skip, take } = skipTake(query);
     const everyone = { roles: { none: { role: 'SUPER_ADMIN' } } } as const;
-    const [rated, total] = await Promise.all([
+    const [rated, total, holders, raters] = await Promise.all([
       this.db.siteRating.count({ where: { user: everyone } }),
       this.db.user.count({ where: everyone }),
+      this.db.userRole.groupBy({ by: ['role'], where: { user: everyone }, _count: true }),
+      this.db.userRole.groupBy({ by: ['role'], where: { user: { ...everyone, siteRating: { isNot: null } } }, _count: true }),
     ]);
-    return { ...paged(query, listed.slice(skip, skip + take), listed.length), summary: summaryOf(listed), participation: { rated, total } };
+    const roles = holders.map((row) => ({ role: row.role, rated: raters.find((sent) => sent.role === row.role)?._count ?? 0, total: row._count }));
+    return { ...paged(query, listed.slice(skip, skip + take), listed.length), summary: summaryOf(listed), participation: { rated, total, roles } };
   }
 
   async exportRatings(query: SiteRatingsExportQuery) {
