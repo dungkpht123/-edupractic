@@ -23,7 +23,7 @@ const form = reactive({
 const choices = (props.user ? allRoles : (['MANAGER', 'LEADER', 'ADMIN', 'SUPER_ADMIN'] satisfies Role[]))
   .filter((role) => session.role === 'SUPER_ADMIN' || (role !== 'SUPER_ADMIN' && !(role === 'ADMIN' && session.acts('MANAGER'))));
 const canOpenProfiles = session.acts('MANAGER', 'SUPER_ADMIN');
-const keepsRoles = session.acts('MANAGER') && props.user?.id === session.user!.id;
+const keepsRoles = session.role === 'MANAGER' && props.user?.id === session.user!.id;
 const sameRoles = () => props.user!.roles.length === form.roles.length && form.roles.every((role) => props.user!.roles.includes(role));
 const save = useAction(
   async () => {

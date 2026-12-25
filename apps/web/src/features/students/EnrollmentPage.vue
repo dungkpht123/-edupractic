@@ -25,7 +25,7 @@ const { data: item, error } = useApiQuery<EnrollmentDetail>(`/enrollments/${id}`
 useDetailTitle(() => item.value?.fullName);
 
 const isOffice = computed(() => session.acts('MANAGER', 'LEADER'));
-const isSupervisor = computed(() => session.role === 'LECTURER' || session.role === 'MENTOR');
+const isSupervisor = computed(() => session.acts('LECTURER', 'MENTOR'));
 const columns: Column[] = [
   { key: 'code', label: 'Mã', nowrap: true }, { key: 'title', label: 'Hoạt động' }, { key: 'startAt', label: 'Thời gian', nowrap: true },
   { key: 'display', label: 'Tình trạng' }, { key: 'status', label: 'Điểm danh' },

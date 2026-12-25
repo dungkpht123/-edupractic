@@ -30,7 +30,7 @@ const stats = computed(() => {
   return [total('Tổng tài liệu', sumOf(data.value.counts)), done('Biểu mẫu', sumOf(forms)), done('Tài liệu hướng dẫn', GUIDE)];
 });
 const canUpload = computed(() =>
-  session.acts('LECTURER', 'MENTOR') ? isOpen.value : session.acts('MANAGER') && ['DRAFT', 'APPROVED', 'PUBLISHED'].includes(plan.value?.status ?? ''));
+  session.acts('MANAGER') ? ['DRAFT', 'APPROVED', 'PUBLISHED'].includes(plan.value?.status ?? '') : session.acts('LECTURER', 'MENTOR') && isOpen.value);
 const columns: Column[] = [
   { key: 'title', label: 'Tên tài liệu', sort: true }, { key: 'category', label: 'Loại' }, { key: 'groupName', label: 'Dành cho' }, { key: 'uploadedAt', label: 'Người tải lên', sort: true },
   { key: 'actions', label: 'Thao tác', align: 'right' },

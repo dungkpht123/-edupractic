@@ -46,7 +46,7 @@ const { data: groups } = useApiQuery<Items<GroupRow>>(planPath('/groups'));
 
 const isStudent = computed(() => session.role === 'STUDENT');
 const canPlan = computed(() => isWorking.value && session.acts('MANAGER', 'LECTURER', 'MENTOR'));
-const canTake = computed(() => isOpen.value && (session.role === 'LECTURER' || session.role === 'MENTOR'));
+const canTake = computed(() => isOpen.value && session.acts('LECTURER', 'MENTOR'));
 const canComplete = computed(() => isOpen.value && session.role !== 'STUDENT' && session.role !== 'LEADER');
 const columns = computed<Column[]>(() => [
   { key: 'code', label: 'Mã', nowrap: true }, { key: 'title', label: 'Nội dung hoạt động' }, { key: 'startAt', label: 'Thời gian' },

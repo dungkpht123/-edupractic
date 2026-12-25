@@ -29,7 +29,7 @@ export class EvaluationService {
     const plan = await getPlan(this.db, planId);
     const records = await this.db.enrollment.findMany({
       where: { AND: [{ planId: plan.id, ...active }, enrollmentScope()] },
-      include: { ...studentIdentity, evaluations: { where: { evaluatorKind: supervisorKind() } } }, orderBy: { student: { studentCode: 'asc' } },
+      include: { ...studentIdentity, evaluations: { where: { evaluatorKind: supervisorKind(query.kind) } } }, orderBy: { student: { studentCode: 'asc' } },
     });
     const rows = records.map<EvaluationRow>((e) => ({ ...identityRow(e), status: e.evaluations[0]?.status ?? 'NOT_STARTED', totalScore: scoreOrNull(e.evaluations[0]?.totalScore) }));
     const data = rows.filter((row) => !query.status || row.status === query.status);
@@ -52,8 +52,8 @@ export class EvaluationService {
     });
   }
 
-  async form(enrollmentId: string): Promise<EvaluationForm> {
-    const evaluatorKind = supervisorKind();
+  async form(enrollmentId: string, kind?: SupervisorKind): Promise<EvaluationForm> {
+    const evaluatorKind = supervisorKind(kind);
     await getEnrollment(this.db, enrollmentId);
     const enrollment = await this.db.enrollment.findUniqueOrThrow({
       where: { id: enrollmentId }, include: { ...studentIdentity, plan: true, evaluations: { where: { evaluatorKind }, include: { scores: true } } },
@@ -87,7 +87,7 @@ export class EvaluationService {
   }
 
   private async saveDraft(tx: Db, enrollmentId: string, dto: ScoresDto) {
-    const evaluatorKind = supervisorKind();
+    const evaluatorKind = supervisorKind(dto.kind);
     const { planId } = await getEnrollment(tx, enrollmentId);
     const plan = await lockPlan(tx, planId, ['PUBLISHED']);
     await lockEnrollments(tx, [enrollmentId]);

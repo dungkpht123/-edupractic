@@ -27,7 +27,7 @@ import FeedbackForm from './FeedbackForm.vue';
 
 const session = useSessionStore();
 const isStudent = computed(() => session.role === 'STUDENT');
-const isSupervisor = computed(() => session.role === 'LECTURER' || session.role === 'MENTOR');
+const isSupervisor = computed(() => session.acts('LECTURER', 'MENTOR'));
 const { plan, planId, planPath, isOpen } = useCurrentPlan();
 const { enrollmentId, error: enrollmentError } = useMyEnrollment();
 

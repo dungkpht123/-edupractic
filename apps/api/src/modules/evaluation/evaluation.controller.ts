@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, Post, Put, Query } from '@nestjs/common';
 import { Id, needReason, ReasonDto } from '../../common/dto.ts';
 import { Access, EVERYONE, OFFICE, SUPERVISORS } from '../auth/access.ts';
-import { EvaluationsExportQuery, EvaluationsQuery, ProposalDto, ResultsExportQuery, ResultsQuery, ScoresDto } from './evaluation.dto.ts';
+import { EvaluationKindQuery, EvaluationsExportQuery, EvaluationsQuery, ProposalDto, ResultsExportQuery, ResultsQuery, ScoresDto } from './evaluation.dto.ts';
 import { EvaluationService } from './evaluation.service.ts';
 import { ProposalsService } from './proposals.service.ts';
 import { ResultsService } from './results.service.ts';
@@ -16,7 +16,7 @@ export class EvaluationController {
 
   @Access(...SUPERVISORS) @Get('plans/:id/evaluations') forms(@Id() id: string, @Query() query: EvaluationsQuery) { return this.evaluation.list(id, query); }
   @Access(...SUPERVISORS) @Get('plans/:id/evaluations/export') exportForms(@Id() id: string, @Query() query: EvaluationsExportQuery) { return this.evaluation.exportList(id, query); }
-  @Access(...SUPERVISORS) @Get('enrollments/:id/evaluation') form(@Id() id: string) { return this.evaluation.form(id); }
+  @Access(...SUPERVISORS) @Get('enrollments/:id/evaluation') form(@Id() id: string, @Query() query: EvaluationKindQuery) { return this.evaluation.form(id, query.kind); }
   @Access(...SUPERVISORS) @Put('enrollments/:id/evaluation') save(@Id() id: string, @Body() dto: ScoresDto) { return this.evaluation.save(id, dto); }
   @Access(...SUPERVISORS) @Post('enrollments/:id/evaluation/submit') submit(@Id() id: string, @Body() dto: ScoresDto) { return this.evaluation.submit(id, dto); }
   @Access('MANAGER') @Post('evaluations/:id/reopen')

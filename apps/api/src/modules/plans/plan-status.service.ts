@@ -34,7 +34,7 @@ export class PlanStatusService {
   approve(id: string) {
     return this.change(id, ['SUBMITTED'], 'APPROVED', async (tx, plan) => {
       // BR-08: an administrator may approve their own plan, and the history shows it.
-      if (plan.submittedById === currentUser().id && context().role !== 'ADMIN') rule(t('Người trình kế hoạch không được tự phê duyệt.'));
+      if (plan.submittedById === currentUser().id && context().role !== 'ADMIN' && context().role !== 'SUPER_ADMIN') rule(t('Người trình kế hoạch không được tự phê duyệt.'));
       await audit(tx, 'plan.approve', stored('Phê duyệt kế hoạch {name}', { name: plan.name }), { planId: id, entityId: id });
       await notify(tx, [plan.submittedById], stored('Kế hoạch đã được phê duyệt'), stored('{code} {name} đã được phê duyệt.', { code: plan.code, name: plan.name }));
       return { approvedById: currentUser().id };

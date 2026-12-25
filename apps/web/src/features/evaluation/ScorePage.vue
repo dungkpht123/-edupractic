@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/client';
-import type { EvaluationForm } from '@/api/types';
+import type { EvaluationForm, SupervisorKind } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import BasePanel from '@/components/BasePanel.vue';
 import FormField from '@/components/FormField.vue';
@@ -15,6 +15,7 @@ import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { formatDateTime, formatNumber, formatScore } from '@/lib/format';
 import { t } from '@/lib/i18n';
+import { supervisorLabel } from '@/lib/labels';
 import { sideScore } from '@/lib/score';
 import { useSessionStore } from '@/stores/session';
 import ProposalPanel from './ProposalPanel.vue';
@@ -23,7 +24,9 @@ const session = useSessionStore();
 const route = useRoute();
 const router = useRouter();
 const id = route.params.id as string;
-const { data: form, error } = useApiQuery<EvaluationForm>(`/enrollments/${id}/evaluation`);
+const kind = ref<SupervisorKind>(route.query.kind === 'MENTOR' ? 'MENTOR' : 'LECTURER');
+const formQuery = computed(() => (session.role === 'SUPER_ADMIN' ? { kind: kind.value } : {}));
+const { data: form, error } = useApiQuery<EvaluationForm>(`/enrollments/${id}/evaluation`, formQuery);
 useDetailTitle(() => (form.value ? t('Phiếu đánh giá: {name}', { name: form.value.fullName }) : undefined));
 
 // Filled once. A background refetch must not overwrite scores that are being typed.
@@ -32,6 +35,7 @@ watch(form, (value) => {
   if (!value || draft.value) return;
   draft.value = { scores: Object.fromEntries(value.criteria.map((c) => [c.id, c.score ?? ''])), comment: value.comment ?? '' };
 }, { immediate: true });
+watch(kind, () => { draft.value = undefined; });
 
 const total = computed(() => {
   const scores = form.value?.criteria.map((c) => draft.value?.scores[c.id]) ?? [];
@@ -39,7 +43,8 @@ const total = computed(() => {
     ? sideScore(scores as number[], form.value!.criteria.map((c) => c.maxScore))
     : null;
 });
-const save = useAction(() => api.put(`/enrollments/${id}/evaluation`, draft.value), { success: 'Đã lưu phiếu nháp.' });
+const scores = () => (session.role === 'SUPER_ADMIN' ? { ...draft.value, kind: kind.value } : draft.value);
+const save = useAction(() => api.put(`/enrollments/${id}/evaluation`, scores()), { success: 'Đã lưu phiếu nháp.' });
 const submit = () =>
   ask({
     title: t('Nộp phiếu đánh giá'),
@@ -47,7 +52,7 @@ const submit = () =>
     confirmLabel: t('Nộp phiếu'),
     success: 'Đã nộp phiếu đánh giá.',
     run: async () => {
-      await api.post(`/enrollments/${id}/evaluation/submit`, draft.value);
+      await api.post(`/enrollments/${id}/evaluation/submit`, scores());
       await router.push({ name: 'evaluation' });
     },
   });
@@ -55,7 +60,12 @@ const submit = () =>
 
 <template>
   <LoadState v-if="!form || !draft" :error="error" />
-  <BasePanel v-else :title="`${form.studentCode} – ${form.fullName}`" :description="form.groupName ?? undefined">
+  <template v-else>
+  <div v-if="session.role === 'SUPER_ADMIN'" class="mb-3 flex flex-wrap gap-2">
+    <BaseButton size="sm" :variant="kind === 'LECTURER' ? 'primary' : 'light'" @click="kind = 'LECTURER'">{{ supervisorLabel('LECTURER') }}</BaseButton>
+    <BaseButton size="sm" :variant="kind === 'MENTOR' ? 'primary' : 'light'" @click="kind = 'MENTOR'">{{ supervisorLabel('MENTOR') }}</BaseButton>
+  </div>
+  <BasePanel :title="`${form.studentCode} – ${form.fullName}`" :description="form.groupName ?? undefined">
     <template #actions>
       <StatusPill kind="evaluation" :value="form.status" />
       <RouterLink :to="{ name: 'students-detail', params: { id } }" class="link text-sm">{{ t('Xem hồ sơ kiến tập') }}</RouterLink>
@@ -109,5 +119,6 @@ const submit = () =>
       </p>
     </form>
   </BasePanel>
-  <ProposalPanel v-if="form && session.acts('LECTURER')" :enrollment-id="id" />
+  <ProposalPanel v-if="session.acts('LECTURER')" :enrollment-id="id" />
+  </template>
 </template>

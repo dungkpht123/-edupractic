@@ -15,7 +15,7 @@ import FeedbackForm from './FeedbackForm.vue';
 
 const props = defineProps<{ enrollment: { id: string; planId: string } }>();
 const session = useSessionStore();
-const isSupervisor = computed(() => session.role === 'LECTURER' || session.role === 'MENTOR');
+const isSupervisor = computed(() => session.acts('LECTURER', 'MENTOR'));
 const { data, error } = useApiQuery<Items<FeedbackRow>>(() => `/enrollments/${props.enrollment.id}/feedbacks`);
 const writing = ref(false);
 </script>

@@ -65,8 +65,9 @@ export async function lockEnrollments(tx: Db, ids: string[]) {
   if (ids.length) await tx.$queryRaw`SELECT id FROM enrollments WHERE id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE`;
 }
 
-/** Which side the current user supervises. Only for routes open to lecturers and mentors. */
-export const supervisorKind = (): SupervisorKind => (acts('MENTOR') ? 'MENTOR' : 'LECTURER');
-/** BR-14: the group's own supervisor of that side. */
+/** Which side the current user supervises. Super Admin may choose either side; everyone else keeps their own. */
+export const supervisorKind = (requested?: SupervisorKind | null): SupervisorKind =>
+  context().role === 'SUPER_ADMIN' && requested ? requested : acts('MENTOR') ? 'MENTOR' : 'LECTURER';
+/** BR-14: the group's own supervisor of that side. Super Admin may act for either side. */
 export const supervises = (group: { lecturerId: string | null; mentorId: string | null } | null, kind: SupervisorKind) =>
-  !!group && acts(kind) && currentUser().id === (kind === 'LECTURER' ? group.lecturerId : group.mentorId);
+  context().role === 'SUPER_ADMIN' || (!!group && acts(kind) && currentUser().id === (kind === 'LECTURER' ? group.lecturerId : group.mentorId));

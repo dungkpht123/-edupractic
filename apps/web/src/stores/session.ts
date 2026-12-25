@@ -12,8 +12,11 @@ export const useSessionStore = defineStore('session', () => {
   const role = ref<Role | null>(null);
   const permissions = ref<string[] | null>(null);
   const isSignedIn = computed(() => user.value !== null);
-  /** Only the role chosen for this session. An administrator does not inherit the office roles. */
-  const acts = (...roles: Role[]) => role.value !== null && roles.includes(role.value);
+  /** Only the role chosen for this session. An administrator does not inherit the office roles. Super Admin holds every staff power. */
+  const acts = (...roles: Role[]) => {
+    if (role.value === 'SUPER_ADMIN') return roles.some((item) => item !== 'STUDENT');
+    return role.value !== null && roles.includes(role.value);
+  };
   /** Super Admin sees every screen. Other roles follow the edited permission matrix once it has loaded. */
   function canOpen(roles: Role[], permits: string[] = []) {
     if (role.value === 'SUPER_ADMIN') return true;

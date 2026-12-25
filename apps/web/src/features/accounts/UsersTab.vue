@@ -23,7 +23,7 @@ import UserForm from './UserForm.vue';
 const session = useSessionStore();
 /** The leader only reads this list. A manager runs every account except those of the administrators. */
 const canManage = computed(() => session.canOpen(['ADMIN', 'MANAGER'], ['accounts.manage']));
-const canTouch = (row: UserRow) => !session.acts('MANAGER') || !row.roles.some((role) => role === 'ADMIN' || role === 'SUPER_ADMIN');
+const canTouch = (row: UserRow) => session.role !== 'MANAGER' || !row.roles.some((role) => role === 'ADMIN' || role === 'SUPER_ADMIN');
 const list = useListQuery(['role', 'status']);
 const picked = useSelection(() => `${session.role}|${list.search.value}|${list.sort.value}|${list.dir.value}|${JSON.stringify(list.filters.value)}`);
 const { data, error } = useApiQuery<Paged<UserRow>>('/users', list.params);

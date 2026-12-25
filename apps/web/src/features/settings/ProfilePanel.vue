@@ -17,7 +17,7 @@ import { useSessionStore } from '@/stores/session';
 /** Everyone changes their own contact details, and a school mentor their position. Names and codes belong to the office. */
 const session = useSessionStore();
 const { data: profile, error } = useApiQuery<Profile>('/profile');
-const isMentor = computed(() => session.acts('MENTOR'));
+const isMentor = computed(() => session.role === 'MENTOR');
 const editing = ref(false);
 const form = reactive({ email: '', phone: '', position: '' });
 watch(editing, () => Object.assign(form, { email: profile.value?.email ?? '', phone: profile.value?.phone ?? '', position: profile.value?.position ?? '' }));

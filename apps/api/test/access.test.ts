@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { PASSWORD, startServer } from './server.ts';
+import { dayFromNow, PASSWORD, startServer } from './server.ts';
 import { createPeople } from './world.ts';
 
 const server = await startServer('access');
@@ -314,6 +314,11 @@ test('a super administrator sees every function and an edit changes who may call
   await chief.get('/classes');
   const created = await chief.post('/students', { studentCode: 'SVSA1', fullName: 'Sinh Viên Cấp Cao', classId: people.classId });
   assert.ok(created.id);
+  const plan = await chief.post('/plans', { code: 'KTSA1', name: 'Kiến tập cấp cao', academicYearId: people.academicYearId, startDate: dayFromNow(-10), endDate: dayFromNow(60) });
+  assert.ok(plan.id);
+  const school = await chief.get(`/host-schools/${people.schools[0]}`);
+  await chief.patch(`/host-schools/${people.schools[0]}`, { code: school.code, name: school.name, address: school.address });
+  await chief.get(`/plans/${plan.id}/evaluations`);
   await admin.refused(403, 'POST', '/students', { studentCode: 'SVADM', fullName: 'Không được', classId: people.classId });
   await admin.refused(403, 'GET', '/plans');
   await admin.refused(403, 'GET', '/role-permissions');

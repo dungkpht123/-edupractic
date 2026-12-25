@@ -745,6 +745,8 @@ export const en = {
   'Góp ý: {comment}': 'Comment: {comment}',
   'Quản trị cấp cao': 'Super administrator',
   'Xem toàn bộ chức năng và chỉnh quyền của từng vai trò. Dữ liệu nghiệp vụ mở theo phạm vi toàn trường.': 'See every function and edit what each role may do. Business records open across the whole school.',
+  'Có mọi quyền trong hệ thống: xem, lập, duyệt và sửa dữ liệu toàn trường, đồng thời chỉnh quyền của từng vai trò.': 'Has every permission in the system: view, create, approve and edit school-wide records, and change what each role may do.',
+  'Phía nhận xét': 'Feedback side',
   'Phân quyền': 'Permissions',
   'Bật hoặc tắt quyền của từng vai trò. Quản trị cấp cao luôn xem được toàn bộ chức năng và không nằm trong bảng này.': 'Turn each role’s permissions on or off. A super administrator always sees every function and is not in this table.',
   'Đã lưu phân quyền.': 'Saved the permissions.',

@@ -14,7 +14,10 @@ const { enrollmentId, error } = useMyEnrollment();
 </script>
 
 <template>
-  <ResultsPanel v-if="isOffice" />
+  <template v-if="isOffice">
+    <ResultsPanel />
+    <FormsPanel v-if="session.role === 'SUPER_ADMIN'" class="mt-4" />
+  </template>
   <template v-else-if="session.role === 'STUDENT'">
     <PlanSummary />
     <ResultPanel v-if="enrollmentId" :enrollment-id="enrollmentId" />

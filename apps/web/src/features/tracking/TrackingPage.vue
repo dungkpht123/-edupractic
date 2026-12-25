@@ -26,7 +26,7 @@ import EvidenceModal from './EvidenceModal.vue';
 
 const session = useSessionStore();
 const isStudent = computed(() => session.role === 'STUDENT');
-const isSupervisor = computed(() => session.role === 'LECTURER' || session.role === 'MENTOR');
+const isSupervisor = computed(() => session.acts('LECTURER', 'MENTOR'));
 const { plan, planPath, isOpen } = useCurrentPlan();
 const canClose = computed(() => isOpen.value && session.canOpen(['LECTURER'], ['evidence.close']));
 const closing = ref(false);

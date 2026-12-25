@@ -18,8 +18,12 @@ export function currentUser(): CurrentUser {
   return user;
 }
 
-/** An administrator may do everything that the two office roles may do. */
-export const grantedBy = (role: Role): Role[] => (role === 'ADMIN' ? ['ADMIN', 'MANAGER', 'LEADER'] : [role]);
+/** Powers of the active role. Super Admin holds every staff power. Mentor is left out so student contact details stay visible. */
+export const grantedBy = (role: Role): Role[] => {
+  if (role === 'SUPER_ADMIN') return ['SUPER_ADMIN', 'ADMIN', 'MANAGER', 'LEADER', 'LECTURER'];
+  if (role === 'ADMIN') return ['ADMIN', 'MANAGER', 'LEADER'];
+  return [role];
+};
 /** Whether the role in use grants one of these roles. */
 export function acts(...roles: Role[]): boolean {
   const { role } = context();

@@ -27,7 +27,7 @@ const intro: Record<Role, Label> = {
   MENTOR: 'Phối hợp tiếp nhận, hướng dẫn sinh viên và xác nhận các nội dung thuộc phạm vi phụ trách tại cơ sở.',
   STUDENT: 'Theo dõi kế hoạch, lịch hoạt động, nhiệm vụ và tình trạng hồ sơ kiến tập của bản thân.',
   ADMIN: 'Quản trị tài khoản, vai trò, danh mục dùng chung và nhật ký. Không lập, duyệt hay xem hồ sơ nghiệp vụ.',
-  SUPER_ADMIN: 'Xem toàn bộ chức năng và chỉnh quyền của từng vai trò. Dữ liệu nghiệp vụ mở theo phạm vi toàn trường.',
+  SUPER_ADMIN: 'Có mọi quyền trong hệ thống: xem, lập, duyệt và sửa dữ liệu toàn trường, đồng thời chỉnh quyền của từng vai trò.',
 };
 const icons: Record<string, Component> = {
   students: GraduationCap, school: School, groups: Users, check: CircleCheck, users: Users, pending: Clock, lock: Lock, calendar: CalendarDays,

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { FeedbackRow, Items, Paged } from '@edupractic/contract';
 import { statusCell, timeCell } from '../../common/cells.ts';
-import { currentUser } from '../../common/context.ts';
+import { context, currentUser } from '../../common/context.ts';
 import { found, notFound, rule } from '../../common/errors.ts';
 import { stored, t } from '../../common/i18n.ts';
 import { countBy, page, pickRows } from '../../common/list.ts';
@@ -65,7 +65,9 @@ export class FeedbackService {
       await lockPlan(tx, planId, ['PUBLISHED']);
       if (status === 'WITHDRAWN') rule(t('Sinh viên đã rút khỏi đợt kiến tập.'));
       await this.checkActivity(tx, dto.activityId, groupId);
-      const { id } = await tx.feedback.create({ data: { ...dto, enrollmentId, authorId: currentUser().id, authorKind: supervisorKind() } });
+      const { authorKind, ...fields } = dto;
+      const kind = supervisorKind(context().role === 'SUPER_ADMIN' ? authorKind : null);
+      const { id } = await tx.feedback.create({ data: { ...fields, enrollmentId, authorId: currentUser().id, authorKind: kind } });
       return { id };
     });
   }
@@ -74,7 +76,7 @@ export class FeedbackService {
     return this.db.write(async (tx) => {
       const { enrollment } = await this.ownDraft(tx, id);
       await this.checkActivity(tx, dto.activityId, enrollment.groupId);
-      await tx.feedback.update({ where: { id }, data: { ...dto } });
+      await tx.feedback.update({ where: { id }, data: { content: dto.content, activityId: dto.activityId } });
     });
   }
 
