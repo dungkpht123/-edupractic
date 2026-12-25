@@ -251,6 +251,60 @@ test('a student login is created with the profile, a free code and a temporary p
   await admin.refused(422, 'POST', `/users/${created.id}/activate`);
 });
 
+test('a lecturer or mentor login is created with the profile, a free code and a temporary password', async () => {
+  const lecturer = await people.manager.post('/lecturers', { lecturerCode: 'gvnew1', academicTitle: 'ThS.', fullName: 'Giảng Viên Mới' });
+  const lecturerRow = (await people.manager.get('/lecturers?search=GVNEW1')).data[0];
+  assert.equal(lecturerRow.id, lecturer.id);
+  assert.equal(lecturerRow.lecturerCode, 'GVNEW1');
+  assert.equal(lecturer.lecturerCode, 'GVNEW1');
+  assert.equal(lecturer.username, 'gvnew1');
+  assert.equal(lecturerRow.accountStatus, 'ACTIVE');
+  await client().refused(401, 'POST', '/auth/login', { username: 'gvnew1', password: 'anything' });
+  const lecturerIn = await client().login('gvnew1', lecturer.temporaryPassword);
+  await lecturerIn.refused(403, 'GET', '/profile', undefined, 'PASSWORD_CHANGE_REQUIRED');
+  await people.manager.refused(409, 'POST', '/lecturers', { lecturerCode: 'GVNEW1', fullName: 'Trùng mã' }, 'DUPLICATE');
+  const lecturerPreview = await people.manager.get('/lecturers/next-code');
+  assert.match(lecturerPreview.lecturerCode, /^GV\d{2}$/);
+  assert.notEqual(lecturerPreview.lecturerCode, 'GVNEW1');
+  const generatedLecturer = await people.manager.post('/lecturers', { lecturerCode: lecturerPreview.lecturerCode, fullName: 'Giảng Viên Mã Tự Cấp' });
+  assert.equal(generatedLecturer.lecturerCode, lecturerPreview.lecturerCode);
+  assert.equal(generatedLecturer.username, generatedLecturer.lecturerCode.toLowerCase());
+  const anotherLecturer = await people.manager.post('/lecturers', { fullName: 'Giảng Viên Mã Khác' });
+  assert.match(anotherLecturer.lecturerCode, /^GV\d{2}$/);
+  assert.notEqual(anotherLecturer.lecturerCode, generatedLecturer.lecturerCode);
+  await client().login(generatedLecturer.username, generatedLecturer.temporaryPassword);
+  await admin.refused(403, 'GET', '/lecturers/next-code');
+  await admin.refused(422, 'POST', `/users/${lecturer.id}/activate`);
+
+  const mentor = await people.manager.post('/mentors', { username: 'hdnew1', fullName: 'Giáo Viên Cơ Sở Mới', hostSchoolId: people.schools[0] });
+  const mentorAccount = (await admin.get('/users?search=hdnew1')).data[0];
+  assert.equal(mentorAccount.id, mentor.id);
+  assert.equal(mentor.username, 'hdnew1');
+  assert.equal(mentorAccount.status, 'ACTIVE');
+  await client().refused(401, 'POST', '/auth/login', { username: 'hdnew1', password: 'anything' });
+  const mentorIn = await client().login('hdnew1', mentor.temporaryPassword);
+  await mentorIn.refused(403, 'GET', '/profile', undefined, 'PASSWORD_CHANGE_REQUIRED');
+  await people.manager.refused(409, 'POST', '/mentors', { username: 'hdnew1', fullName: 'Trùng tên', hostSchoolId: people.schools[0] }, 'DUPLICATE');
+  const mentorPreview = await people.manager.get('/mentors/next-code');
+  assert.match(mentorPreview.username, /^coso\d$/);
+  assert.notEqual(mentorPreview.username, 'hdnew1');
+  const generatedMentor = await people.manager.post('/mentors', { username: mentorPreview.username, fullName: 'Giáo Viên Cơ Sở Mã Tự Cấp', hostSchoolId: people.schools[1] });
+  assert.equal(generatedMentor.username, mentorPreview.username);
+  const anotherMentor = await people.manager.post('/mentors', { fullName: 'Giáo Viên Cơ Sở Mã Khác', hostSchoolId: people.schools[0] });
+  assert.match(anotherMentor.username, /^coso\d$/);
+  assert.notEqual(anotherMentor.username, generatedMentor.username);
+  await client().login(generatedMentor.username, generatedMentor.temporaryPassword);
+  await admin.refused(403, 'GET', '/mentors/next-code');
+  await admin.refused(422, 'POST', `/users/${mentor.id}/activate`);
+
+  const extra = await admin.post('/users', { username: 'lanhdao4', fullName: 'Lãnh Đạo Bốn', roles: ['LEADER'] });
+  const leader = await server.firstVisit(admin, extra.id, 'lanhdao4');
+  await leader.refused(403, 'GET', '/lecturers/next-code');
+  await leader.refused(403, 'GET', '/mentors/next-code');
+  await leader.refused(403, 'POST', '/lecturers', { lecturerCode: 'GVLD', fullName: 'Không được' });
+  await leader.refused(403, 'POST', '/mentors', { username: 'hdld', fullName: 'Không được', hostSchoolId: people.schools[0] });
+});
+
 test('a super administrator sees every function and an edit changes who may call it', async () => {
   const chief = await client().login('admin', 'admin');
   chief.role = 'SUPER_ADMIN';

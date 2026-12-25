@@ -34,13 +34,17 @@ export async function createPeople({ admin, firstVisit, client }: Server) {
   }
   const lecturers: { id: string; client: Client }[] = [];
   for (const [code, fullName] of [['GV01', 'Phạm Minh Đức'], ['GV02', 'Hoàng Thu Hà']]) {
-    const { id } = await managerClient.post('/lecturers', { lecturerCode: code, academicTitle: 'TS.', fullName });
-    lecturers.push({ id, client: await firstVisit(admin, id, code!.toLowerCase()) });
+    const created = await managerClient.post('/lecturers', { lecturerCode: code, academicTitle: 'TS.', fullName });
+    const person = await client().login(code!.toLowerCase(), created.temporaryPassword);
+    await person.post('/auth/change-password', { currentPassword: created.temporaryPassword, newPassword: PASSWORD });
+    lecturers.push({ id: created.id, client: person });
   }
   const mentors: { id: string; client: Client }[] = [];
   for (const [index, username] of ['coso1', 'coso2'].entries()) {
-    const { id } = await managerClient.post('/mentors', { username, fullName: `Đỗ Văn Cơ Sở ${index + 1}`, hostSchoolId: schools[index] });
-    mentors.push({ id, client: await firstVisit(admin, id, username) });
+    const created = await managerClient.post('/mentors', { username, fullName: `Đỗ Văn Cơ Sở ${index + 1}`, hostSchoolId: schools[index] });
+    const person = await client().login(username, created.temporaryPassword);
+    await person.post('/auth/change-password', { currentPassword: created.temporaryPassword, newPassword: PASSWORD });
+    mentors.push({ id: created.id, client: person });
   }
   const students: { id: string; client: Client }[] = [];
   for (const [code, fullName] of [['SV001', 'Nguyễn Thị Ánh'], ['SV002', 'Vũ Đình Bảo'], ['SV003', 'Đặng Quốc Cường']]) {

@@ -241,6 +241,8 @@ export const en = {
   'Thêm hồ sơ sinh viên {name}': 'Added the student record of {name}',
   'Cập nhật hồ sơ sinh viên {name}': 'Updated the student record of {name}',
   'Mã giảng viên {code} đã tồn tại.': 'The lecturer ID {code} already exists.',
+  'Không cấp được mã giảng viên mới. Vui lòng thử lại.': 'A new lecturer ID could not be issued. Please try again.',
+  'Không cấp được tên đăng nhập mới. Vui lòng thử lại.': 'A new username could not be issued. Please try again.',
   'Thêm hồ sơ giảng viên {name}': 'Added the lecturer record of {name}',
   'Cập nhật hồ sơ giảng viên {name}': 'Updated the lecturer record of {name}',
   'Thêm hồ sơ giáo viên cơ sở {name}': 'Added the school mentor record of {name}',

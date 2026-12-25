@@ -11,7 +11,7 @@ import MyGroups from './MyGroups.vue';
 
 const session = useSessionStore();
 const { plan } = useCurrentPlan();
-const isOffice = computed(() => session.acts('MANAGER', 'LEADER'));
+const isOffice = computed(() => session.acts('MANAGER', 'LEADER', 'SUPER_ADMIN'));
 const tab = useTab(() => ['groups', 'lecturers'] as const);
 </script>
 

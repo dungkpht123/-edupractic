@@ -30,6 +30,13 @@ export const Username = () =>
     IsNotEmpty({ message: required('tên đăng nhập') }),
     Matches(/^[a-z0-9._-]{3,50}$/, { message: () => t('Tên đăng nhập gồm 3 đến 50 ký tự: chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới.') }),
   );
+/** Empty text becomes null, so the server can issue a username. */
+export const OptionalUsername = () =>
+  applyDecorators(
+    Transform((params) => { const value = emptyToNull(params); return typeof value === 'string' ? value.toLowerCase() : value; }),
+    IsOptional(),
+    Matches(/^[a-z0-9._-]{3,50}$/, { message: () => t('Tên đăng nhập gồm 3 đến 50 ký tự: chữ không dấu, số, dấu chấm, gạch ngang, gạch dưới.') }),
+  );
 /** YYYY-MM-DD, read as a DATE. */
 export const Day = (label: Label) =>
   applyDecorators(

@@ -15,7 +15,7 @@ import { t } from '@/lib/i18n';
 import LecturerForm from './LecturerForm.vue';
 
 const session = useSessionStore();
-const isManager = computed(() => session.acts('MANAGER'));
+const isManager = computed(() => session.acts('MANAGER', 'SUPER_ADMIN'));
 const { planId } = useCurrentPlan();
 const list = useListQuery();
 const picked = useSelection(() => `${planId.value ?? ''}|${session.role}|${list.search.value}|${list.sort.value}|${list.dir.value}`);
@@ -30,7 +30,7 @@ const editing = ref<LecturerRow | null>();
 </script>
 
 <template>
-  <p class="mb-3 px-1 text-base leading-relaxed text-muted">{{ t('Hồ sơ giảng viên dùng để phân công. Kích hoạt tài khoản đăng nhập ở mục Tài khoản & phân quyền.') }}</p>
+  <p class="mb-3 px-1 text-base leading-relaxed text-muted">{{ t('Hồ sơ giảng viên dùng để phân công. Khi thêm hồ sơ, mã được cấp ngay; mật khẩu tạm hiện dưới mẫu sau khi lưu.') }}</p>
   <ListToolbar :search="list.search.value" export-path="/lecturers/export" :export-query="{ ...list.params.value, planId }" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
     <template v-if="isManager" #actions><BaseButton @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm hồ sơ') }}</span></BaseButton></template>
   </ListToolbar>

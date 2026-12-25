@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { ExportQuery, ListQuery, OptionalDay, OptionalOneOf, OptionalRefId, OptionalText, RefId, Text, Username } from '../../common/dto.ts';
+import { ExportQuery, ListQuery, OptionalDay, OptionalOneOf, OptionalRefId, OptionalText, OptionalUsername, RefId, Text } from '../../common/dto.ts';
 import { Gender } from '../../generated/prisma/enums.ts';
 import { ContactDto, PersonDto } from '../users/users.dto.ts';
 
@@ -26,12 +26,18 @@ export class LecturerDto extends PersonDto {
   @UpperCase() @Text('mã giảng viên', 20) lecturerCode: string;
   @OptionalText(30) academicTitle: string | null = null;
 }
+export class CreateLecturerDto extends PersonDto {
+  /** Left empty, the server issues a free code with the same structure as the codes already stored. */
+  @UpperCase() @OptionalText(20) lecturerCode: string | null = null;
+  @OptionalText(30) academicTitle: string | null = null;
+}
 export class MentorDto extends PersonDto {
   @RefId('cơ sở tiếp nhận') hostSchoolId: string;
   @OptionalText(100) position: string | null = null;
 }
 export class CreateMentorDto extends MentorDto {
-  @Username() username: string;
+  /** Left empty, the server issues a free username with the same structure as the usernames already stored. */
+  @OptionalUsername() username: string | null = null;
 }
 
 export class NextStudentCodeQuery {

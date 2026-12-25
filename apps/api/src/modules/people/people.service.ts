@@ -16,7 +16,8 @@ import { hashPassword, randomPassword } from '../auth/passwords.ts';
 import { createAccount, updateAccount } from '../users/accounts.ts';
 import type { ContactDto } from '../users/users.dto.ts';
 import { mentorInclude, mentorRow } from './mentor-row.ts';
-import type { CreateMentorDto, CreateStudentDto, LecturerDto, LecturersExportQuery, LecturersQuery, MentorDto, MentorsExportQuery, MentorsQuery, NextStudentCodeQuery, ProfileDto, StudentDto, StudentsExportQuery, StudentsQuery } from './people.dto.ts';
+import type { CreateLecturerDto, CreateMentorDto, CreateStudentDto, LecturerDto, LecturersExportQuery, LecturersQuery, MentorDto, MentorsExportQuery, MentorsQuery, NextStudentCodeQuery, ProfileDto, StudentDto, StudentsExportQuery, StudentsQuery } from './people.dto.ts';
+import { allocateLecturerCode, allocateMentorUsername } from './person-code.ts';
 import { allocateStudentCode } from './student-code.ts';
 
 const studentInclude = { user: true, studentClass: { include: { major: true } } } satisfies Prisma.StudentProfileInclude;
@@ -170,13 +171,21 @@ export class PeopleService {
     });
   }
 
-  createLecturer({ lecturerCode, academicTitle, ...person }: LecturerDto) {
+  async nextLecturerCode() {
+    return { lecturerCode: await allocateLecturerCode(this.db) };
+  }
+
+  async createLecturer({ lecturerCode, academicTitle, ...person }: CreateLecturerDto) {
+    const temporaryPassword = randomPassword();
+    const passwordHash = await hashPassword(temporaryPassword);
     return this.db.write(async (tx) => {
-      if (await tx.lecturerProfile.findUnique({ where: { lecturerCode } })) duplicate(t('Mã giảng viên {code} đã tồn tại.', { code: lecturerCode }));
-      const { id } = await createAccount(tx, lecturerCode.toLowerCase(), person, ['LECTURER']);
-      await tx.lecturerProfile.create({ data: { userId: id, lecturerCode, academicTitle } });
+      const code = lecturerCode || await allocateLecturerCode(tx);
+      if (await tx.lecturerProfile.findUnique({ where: { lecturerCode: code } })) duplicate(t('Mã giảng viên {code} đã tồn tại.', { code }));
+      const { id } = await createAccount(tx, code.toLowerCase(), person, ['LECTURER']);
+      await tx.user.update({ where: { id }, data: { passwordHash, status: 'ACTIVE', mustChangePassword: true } });
+      await tx.lecturerProfile.create({ data: { userId: id, lecturerCode: code, academicTitle } });
       await audit(tx, 'lecturer.create', stored('Thêm hồ sơ giảng viên {name}', { name: person.fullName }), { entityId: id });
-      return { id };
+      return { id, lecturerCode: code, username: code.toLowerCase(), temporaryPassword };
     });
   }
 
@@ -213,13 +222,21 @@ export class PeopleService {
     });
   }
 
-  createMentor({ username, hostSchoolId, position, ...person }: CreateMentorDto) {
+  async nextMentorUsername() {
+    return { username: await allocateMentorUsername(this.db) };
+  }
+
+  async createMentor({ username, hostSchoolId, position, ...person }: CreateMentorDto) {
+    const temporaryPassword = randomPassword();
+    const passwordHash = await hashPassword(temporaryPassword);
     return this.db.write(async (tx) => {
       found(await tx.hostSchool.findUnique({ where: { id: hostSchoolId } }));
-      const { id } = await createAccount(tx, username, person, ['MENTOR']);
+      const login = username || await allocateMentorUsername(tx);
+      const { id } = await createAccount(tx, login, person, ['MENTOR']);
+      await tx.user.update({ where: { id }, data: { passwordHash, status: 'ACTIVE', mustChangePassword: true } });
       await tx.mentorProfile.create({ data: { userId: id, hostSchoolId, position } });
       await audit(tx, 'mentor.create', stored('Thêm hồ sơ giáo viên cơ sở {name}', { name: person.fullName }), { entityId: id });
-      return { id };
+      return { id, username: login, temporaryPassword };
     });
   }
 

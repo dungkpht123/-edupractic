@@ -3,7 +3,7 @@ import { currentUser } from '../../common/context.ts';
 import { Id } from '../../common/dto.ts';
 import { Access, EVERYONE, OFFICE } from '../auth/access.ts';
 import { ContactDto } from '../users/users.dto.ts';
-import { CreateMentorDto, CreateStudentDto, LecturerDto, LecturersExportQuery, LecturersQuery, MentorDto, MentorsExportQuery, MentorsQuery, NextStudentCodeQuery, ProfileDto, StudentDto, StudentsExportQuery, StudentsQuery } from './people.dto.ts';
+import { CreateLecturerDto, CreateMentorDto, CreateStudentDto, LecturerDto, LecturersExportQuery, LecturersQuery, MentorDto, MentorsExportQuery, MentorsQuery, NextStudentCodeQuery, ProfileDto, StudentDto, StudentsExportQuery, StudentsQuery } from './people.dto.ts';
 import { PeopleService } from './people.service.ts';
 
 @Controller()
@@ -25,11 +25,13 @@ export class PeopleController {
 
   @Access(...OFFICE) @Get('lecturers') lecturers(@Query() query: LecturersQuery) { return this.people.lecturers(query); }
   @Access(...OFFICE) @Get('lecturers/export') exportLecturers(@Query() query: LecturersExportQuery) { return this.people.exportLecturers(query); }
-  @Access('MANAGER') @Post('lecturers') createLecturer(@Body() dto: LecturerDto) { return this.people.createLecturer(dto); }
+  @Access('MANAGER') @Get('lecturers/next-code') nextLecturerCode() { return this.people.nextLecturerCode(); }
+  @Access('MANAGER') @Post('lecturers') createLecturer(@Body() dto: CreateLecturerDto) { return this.people.createLecturer(dto); }
   @Access('MANAGER') @Patch('lecturers/:id') updateLecturer(@Id() id: string, @Body() dto: LecturerDto) { return this.people.updateLecturer(id, dto); }
 
   @Access(...OFFICE) @Get('mentors') mentors(@Query() query: MentorsQuery) { return this.people.mentors(query); }
   @Access(...OFFICE) @Get('mentors/export') exportMentors(@Query() query: MentorsExportQuery) { return this.people.exportMentors(query); }
+  @Access('MANAGER') @Get('mentors/next-code') nextMentorUsername() { return this.people.nextMentorUsername(); }
   @Access('MANAGER') @Post('mentors') createMentor(@Body() dto: CreateMentorDto) { return this.people.createMentor(dto); }
   @Access('MANAGER') @Patch('mentors/:id') updateMentor(@Id() id: string, @Body() dto: MentorDto) { return this.people.updateMentor(id, dto); }
 }
