@@ -8,13 +8,17 @@ import { useSessionStore } from '@/stores/session';
 export function useApiQuery<T>(path: MaybeRefOrGetter<string | null>, query: MaybeRefOrGetter<Query> = {}, refreshMs?: number) {
   const session = useSessionStore();
   return useQuery<T>({
-    // Role and language are part of the key, because they change what the API returns.
-    queryKey: computed(() => [toValue(path), session.role, toValue(query), lang.value]),
+    // Account, role and language are part of the key, because they change what the API returns.
+    queryKey: computed(() => [toValue(path), session.user?.id ?? null, session.role, toValue(query), lang.value]),
     queryFn: () => api.get<T>(toValue(path)!, toValue(query)),
     enabled: computed(() => toValue(path) !== null),
     refetchInterval: refreshMs,
-    // Keeps the rows on screen while the next page or filter loads, but never shows another record.
+    // Keeps the rows on screen while the next page or filter loads, but never shows another account or record.
     placeholderData: (previous: T | undefined, previousQuery: { queryKey: readonly unknown[] } | undefined) =>
-      previousQuery?.queryKey[0] === toValue(path) && previousQuery?.queryKey[1] === session.role ? previous : undefined,
+      previousQuery?.queryKey[0] === toValue(path)
+      && previousQuery?.queryKey[1] === (session.user?.id ?? null)
+      && previousQuery?.queryKey[2] === session.role
+        ? previous
+        : undefined,
   } as never);
 }

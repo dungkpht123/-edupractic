@@ -23,6 +23,12 @@ export function setSessionExpiredHandler(handler: () => void) {
   onSessionExpired = handler;
 }
 
+/** Returns false when the refresh cookie belongs to another account. This tab must not continue as that person. */
+let onSessionRefreshed: (session: Session) => boolean = () => false;
+export function setSessionRefreshedHandler(handler: (session: Session) => boolean) {
+  onSessionRefreshed = handler;
+}
+
 async function toApiError(response: Response): Promise<ApiError> {
   const body = await response.json().catch(() => null);
   return new ApiError(response.status, body?.code ?? 'UNKNOWN', body?.message ?? t('Máy chủ gặp lỗi. Vui lòng thử lại.'), body?.details);
@@ -51,7 +57,10 @@ function refreshToken(): Promise<boolean> {
   refreshing ??= (async () => {
     const response = await fetchApi({ method: 'POST', path: '/auth/refresh', query: {}, token: null, role: null });
     if (!response.ok) return false;
-    credentials.token = ((await response.json()) as Session).accessToken;
+    const session = (await response.json()) as Session;
+    // The cookie is shared by every tab. A later login in another tab must not silently replace this tab's account.
+    if (!onSessionRefreshed(session)) return false;
+    credentials.token = session.accessToken;
     return true;
   })().finally(() => (refreshing = null));
   return refreshing;
@@ -60,7 +69,7 @@ function refreshToken(): Promise<boolean> {
 async function send(request: ApiRequest): Promise<Response> {
   let response = await fetchApi(request);
   if (response.status === 401 && !request.path.startsWith('/auth/')) {
-    if (await refreshToken()) response = await fetchApi({ ...request, token: credentials.token });
+    if (await refreshToken()) response = await fetchApi({ ...request, token: credentials.token, role: credentials.role });
     if (response.status === 401) onSessionExpired();
   }
   if (!response.ok) throw await toApiError(response);

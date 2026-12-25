@@ -3,7 +3,7 @@ import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import { t } from '@/lib/i18n';
 import App from './App.vue';
-import { setSessionExpiredHandler } from './api/client';
+import { setSessionExpiredHandler, setSessionRefreshedHandler } from './api/client';
 import { toast } from './composables/toast';
 import { queryClient } from './lib/queryClient';
 import { router } from './router';
@@ -14,6 +14,7 @@ const app = createApp(App);
 app.use(createPinia());
 app.use(VueQueryPlugin, { queryClient });
 
+setSessionRefreshedHandler((next) => useSessionStore().acceptRefresh(next));
 setSessionExpiredHandler(() => {
   const session = useSessionStore();
   if (!session.isSignedIn) return;

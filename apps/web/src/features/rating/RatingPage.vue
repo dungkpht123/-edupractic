@@ -37,6 +37,7 @@ watch(mine, (value) => {
   overall.value = value?.rating?.stars ?? 0;
   comment.value = value?.rating?.comment ?? '';
 }, { immediate: true });
+watch(() => session.user?.id, () => reset());
 
 const answered = computed(() => siteCriteria.filter((criterion) => scores[criterion] > 0).length);
 const progress = computed(() => Math.round((answered.value / siteCriteria.length) * 100));

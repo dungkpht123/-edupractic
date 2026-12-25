@@ -54,6 +54,14 @@ export const useSessionStore = defineStore('session', () => {
     sessionStorage.removeItem(ROLE_KEY);
     queryClient.clear();
   }
+  /** Keeps this tab on the signed-in account. Another tab may have replaced the refresh cookie. */
+  function acceptRefresh(next: Session) {
+    if (!user.value || next.user.id !== user.value.id) return false;
+    credentials.token = next.accessToken;
+    user.value = next.user;
+    if (!role.value || !next.user.roles.includes(role.value)) setRole(next.user.roles[0]!);
+    return true;
+  }
 
   let restoring: Promise<void> | null = null;
   /** Signs in again from the refresh cookie after a page load. Runs once. */
@@ -73,5 +81,5 @@ export const useSessionStore = defineStore('session', () => {
     user.value = await api.get<Me>('/auth/me');
   }
 
-  return { user, role, permissions, isSignedIn, acts, canOpen, setRole, clear, restore, login, logout, reload };
+  return { user, role, permissions, isSignedIn, acts, canOpen, setRole, clear, acceptRefresh, restore, login, logout, reload };
 });

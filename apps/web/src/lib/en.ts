@@ -749,6 +749,7 @@ export const en = {
   'Phía nhận xét': 'Feedback side',
   'Phân quyền': 'Permissions',
   'Bật hoặc tắt quyền của từng vai trò. Quản trị cấp cao luôn xem được toàn bộ chức năng và không nằm trong bảng này.': 'Turn each role’s permissions on or off. A super administrator always sees every function and is not in this table.',
+  'Kéo ngang bảng để xem đủ các vai trò, gồm Giáo viên cơ sở.': 'Scroll the table sideways to see every role, including school mentors.',
   'Đã lưu phân quyền.': 'Saved the permissions.',
   'Quyền': 'Permission',
   'Học kỳ': 'Semester',
