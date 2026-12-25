@@ -14,7 +14,7 @@ import { checkNewPassword, hashPassword, verifyPassword } from './passwords.ts';
 
 const MAX_FAILURES = 5;
 const LOCK_MINUTES = 15;
-export const SESSION_DAYS = 7;
+export const SESSION_DAYS = 1;
 /** Two tabs may refresh at the same moment, so a token still works shortly after its first use. */
 const REUSE_GRACE_MS = 10_000;
 
@@ -26,7 +26,7 @@ const me = ({ id, username, fullName, email, phone, mustChangePassword, roles }:
   id, username, fullName, email, phone, mustChangePassword, roles: roles.map((row) => row.role),
 });
 
-export interface OpenSession { session: Session; refreshToken: string; isPersistent: boolean }
+export interface OpenSession { session: Session; refreshToken: string; expiresAt: Date }
 
 @Injectable()
 export class AuthService {
@@ -35,7 +35,7 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async login({ username, password, remember }: LoginDto): Promise<OpenSession> {
+  async login({ username, password }: LoginDto): Promise<OpenSession> {
     const name = username.toLowerCase();
     // A username never contains "@", so the two cannot be mixed up.
     const user = await this.db.user.findFirst({ where: name.includes('@') ? { email: name } : { username: name }, include: withRoles });
@@ -53,7 +53,7 @@ export class AuthService {
       await tx.refreshToken.deleteMany({ where: { userId: user.id, expiresAt: { lt: new Date() } } });
       await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date(), failedLoginCount: 0, lockedUntil: null } });
       await audit(tx, 'auth.login', stored('Đăng nhập'), { entityId: user.id });
-      return this.open(tx, user, sessionId, remember);
+      return this.open(tx, user, sessionId, fromNow(SESSION_DAYS * 86_400_000));
     });
   }
 
@@ -74,7 +74,7 @@ export class AuthService {
       return signIn();
     }
     await this.db.refreshToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
-    return this.open(this.db, row.user, row.familyId, row.isPersistent);
+    return this.open(this.db, row.user, row.familyId, row.expiresAt);
   }
 
   async logout(token: string | undefined) {
@@ -105,10 +105,10 @@ export class AuthService {
     await tx.refreshToken.updateMany({ where: { ...where, revokedAt: null }, data: { revokedAt: new Date() } });
   }
 
-  private async open(tx: Db, user: Account, familyId: string, isPersistent: boolean): Promise<OpenSession> {
+  private async open(tx: Db, user: Account, familyId: string, expiresAt: Date): Promise<OpenSession> {
     const refreshToken = randomBytes(32).toString('base64url');
-    await tx.refreshToken.create({ data: { userId: user.id, familyId, tokenHash: sha256(refreshToken), isPersistent, expiresAt: fromNow(SESSION_DAYS * 86_400_000) } });
+    await tx.refreshToken.create({ data: { userId: user.id, familyId, tokenHash: sha256(refreshToken), isPersistent: true, expiresAt } });
     const accessToken = await this.jwt.signAsync({ sub: user.id, sid: familyId } satisfies TokenPayload);
-    return { session: { accessToken, user: me(user) }, refreshToken, isPersistent };
+    return { session: { accessToken, user: me(user) }, refreshToken, expiresAt };
   }
 }

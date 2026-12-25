@@ -7,7 +7,7 @@ import { t } from '../../common/i18n.ts';
 import { config } from '../../config.ts';
 import { Public, SignedIn } from './access.ts';
 import { ChangePasswordDto, LoginDto } from './auth.dto.ts';
-import { AuthService, type OpenSession, SESSION_DAYS } from './auth.service.ts';
+import { AuthService, type OpenSession } from './auth.service.ts';
 
 const COOKIE = 'edupractic_refresh';
 const cookie: CookieOptions = { httpOnly: true, sameSite: 'strict', secure: config.isProduction, path: '/api/v1/auth' };
@@ -52,9 +52,9 @@ export class AuthController {
     return this.auth.changePassword(dto);
   }
 
-  private start({ session, refreshToken, isPersistent }: OpenSession, response: Response): Session {
-    // Without a maximum age the browser drops the cookie when it is closed.
-    response.cookie(COOKIE, refreshToken, isPersistent ? { ...cookie, maxAge: SESSION_DAYS * 86_400_000 } : cookie);
+  private start({ session, refreshToken, expiresAt }: OpenSession, response: Response): Session {
+    // The cookie ends with the one-day session, so a refresh cannot keep someone signed in forever.
+    response.cookie(COOKIE, refreshToken, { ...cookie, maxAge: Math.max(0, expiresAt.getTime() - Date.now()) });
     return session;
   }
 }

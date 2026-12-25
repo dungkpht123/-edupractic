@@ -60,7 +60,7 @@ export const useSessionStore = defineStore('session', () => {
   const restore = () =>
     (restoring ??= api.post<Session>('/auth/refresh').then(apply, () => {}));
 
-  async function login(form: { username: string; password: string; remember: boolean }) {
+  async function login(form: { username: string; password: string }) {
     const session = await api.post<Session>('/auth/login', form);
     queryClient.clear();
     apply(session);

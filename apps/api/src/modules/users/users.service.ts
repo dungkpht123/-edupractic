@@ -78,7 +78,7 @@ export class UsersService {
   setRoles(id: string, roles: Role[]) {
     checkRoles(roles);
     protectAdmins(roles);
-    if (id === currentUser().id && !adminRoles.includes(context().role!)) rule(t('Bạn không thể tự thay đổi vai trò của mình.'));
+    if (id === currentUser().id && context().role !== 'SUPER_ADMIN') rule(t('Bạn không thể tự thay đổi vai trò của mình.'));
     return this.db.write(async (tx) => {
       const user = await this.find(tx, id);
       const before = user.roles.map((row) => row.role);

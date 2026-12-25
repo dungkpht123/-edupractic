@@ -13,7 +13,7 @@ const session = useSessionStore();
 const route = useRoute();
 const router = useRouter();
 
-const form = reactive({ username: '', password: '', remember: false });
+const form = reactive({ username: '', password: '' });
 const isShown = ref(false);
 const isAskingForPassword = ref(false);
 const login = useAction(() => session.login(form), {
@@ -53,8 +53,7 @@ const field = 'input h-11 rounded-xl! px-3.5! text-lg! tablet:text-[15px]!';
         </button>
       </div>
     </div>
-    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-base min-[375px]:text-md">
-      <label class="flex cursor-pointer items-center gap-1.5"><input v-model="form.remember" type="checkbox" class="check" /> {{ t('Ghi nhớ đăng nhập') }}</label>
+    <div class="flex justify-end text-base min-[375px]:text-md">
       <button type="button" class="link" @click="isAskingForPassword = true">{{ t('Quên mật khẩu?') }}</button>
     </div>
     <FormError :message="login.error" class="mt-0! px-2! py-1.5!" />

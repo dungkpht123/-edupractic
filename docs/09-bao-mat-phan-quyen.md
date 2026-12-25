@@ -60,7 +60,7 @@ T tạo và sửa, X xem, – không có quyền. "Nhóm" là nhóm được ph�
 | Mật khẩu | Băm Argon2id, tối thiểu 10 ký tự, chặn mật khẩu phổ biến |
 | Mật khẩu tạm | Sinh ngẫu nhiên, chỉ hiện một lần cho quản trị viên, bắt buộc đổi khi đăng nhập lần đầu |
 | Access token | JWT 15 phút, chỉ giữ trong bộ nhớ trang, không lưu `localStorage` |
-| Refresh token | Chuỗi ngẫu nhiên 7 ngày, cookie `HttpOnly`, `Secure`, `SameSite=Strict`. CSDL chỉ lưu bản băm SHA-256 |
+| Refresh token | Chuỗi ngẫu nhiên 1 ngày, cookie `HttpOnly`, `Secure`, `SameSite=Strict`. Làm mới không kéo dài hạn. Hết 1 ngày thì đăng nhập lại. CSDL chỉ lưu bản băm SHA-256 |
 | Xoay vòng | Mỗi lần làm mới sinh token mới. Dùng lại token cũ sau 10 giây thì thu hồi toàn bộ phiên đó. Khoảng 10 giây dành cho trường hợp mở nhiều tab |
 | Khóa tài khoản | Guard đọc trạng thái và vai trò từ CSDL ở mỗi request, nên khóa hoặc đổi quyền có hiệu lực ngay |
 | Dò mật khẩu | Sai 5 lần thì khóa tạm 15 phút, kèm giới hạn tần suất theo IP. Thông báo lỗi không cho biết tài khoản có tồn tại hay không |

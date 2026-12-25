@@ -13,7 +13,7 @@ export class LoginDto {
   /** A username or the email address of the account. */
   @Text('email hoặc tên đăng nhập', 254) username: string;
   @Password('mật khẩu') password: string;
-  /** Keeps the person signed in after the browser is closed. */
+  /** Accepted so older clients still sign in. Every session lasts one day. */
   @Flag() remember: boolean = false;
 }
 export class ChangePasswordDto {

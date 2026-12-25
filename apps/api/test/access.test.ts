@@ -143,6 +143,12 @@ test('signing out, locking and resetting a password end a session at once', asyn
   const { id: adminId } = (await admin.get('/users?search=admin')).data[0];
   await admin.refused(422, 'POST', `/users/${adminId}/lock`);
   await admin.refused(422, 'PUT', `/users/${adminId}/roles`, { roles: ['MANAGER'] });
+  await admin.refused(422, 'PUT', `/users/${adminId}/roles`, { roles: ['ADMIN', 'SUPER_ADMIN', 'MANAGER'] });
+  const chief = await client().login('admin', 'admin');
+  chief.role = 'SUPER_ADMIN';
+  await chief.put(`/users/${adminId}/roles`, { roles: ['ADMIN', 'SUPER_ADMIN', 'MANAGER'] });
+  await chief.refused(422, 'PUT', `/users/${adminId}/roles`, { roles: ['ADMIN', 'MANAGER'] });
+  await chief.put(`/users/${adminId}/roles`, { roles: ['ADMIN', 'SUPER_ADMIN'] });
 });
 
 test('five wrong passwords lock the account for a while, with the same answer as an unknown name', async () => {
@@ -160,16 +166,26 @@ test('the email address works in place of the username', async () => {
   await client().refused(401, 'POST', '/auth/login', { username: 'khac@example.edu.vn', password: PASSWORD });
 });
 
-test('the session outlives the browser only when the person asked for it, also after a refresh', async () => {
-  for (const remember of [true, false]) {
-    const person = client();
-    for (const [url, body] of [['/auth/login', { username: 'quanly', password: PASSWORD, remember }], ['/auth/refresh', undefined]] as const) {
-      const { headers } = await person.call('POST', url, body);
-      const cookie = headers.getSetCookie()[0]!;
-      assert.match(cookie, /HttpOnly; SameSite=Strict/);
-      assert.equal(/Max-Age=604800/.test(cookie), remember, `${url} ${cookie.replace(/=[^;]+/, '=…')}`);
-    }
-  }
+test('a session lasts one day, a refresh does not extend it, and then the person signs in again', async () => {
+  const person = client();
+  const login = await person.call('POST', '/auth/login', { username: 'quanly', password: PASSWORD, remember: true });
+  person.token = login.body.accessToken;
+  const first = login.headers.getSetCookie()[0]!;
+  assert.match(first, /HttpOnly; SameSite=Strict/);
+  const firstAge = Number(/Max-Age=(\d+)/.exec(first)?.[1]);
+  assert.ok(firstAge > 86_000 && firstAge <= 86_400, first.replace(/=[^;]+/, '=…'));
+
+  const before = await db.refreshToken.findFirstOrThrow({ where: { user: { username: 'quanly' }, usedAt: null, revokedAt: null }, orderBy: { createdAt: 'desc' } });
+  const refresh = await person.call('POST', '/auth/refresh');
+  const second = refresh.headers.getSetCookie()[0]!;
+  const secondAge = Number(/Max-Age=(\d+)/.exec(second)?.[1]);
+  assert.ok(secondAge > 0 && secondAge <= firstAge, second.replace(/=[^;]+/, '=…'));
+  const after = await db.refreshToken.findFirstOrThrow({ where: { familyId: before.familyId, usedAt: null, revokedAt: null } });
+  assert.equal(after.expiresAt.getTime(), before.expiresAt.getTime());
+
+  await db.$executeRaw`UPDATE refresh_tokens SET expires_at = now() - interval '1 second' WHERE family_id = ${before.familyId}::uuid`;
+  await person.refused(401, 'GET', '/plans');
+  await person.refused(401, 'POST', '/auth/refresh');
 });
 
 test('the data of Vinh University can be added again without touching what the office has edited', async () => {

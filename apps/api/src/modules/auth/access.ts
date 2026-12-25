@@ -69,7 +69,7 @@ export class AccessGuard implements CanActivate {
       where: { id: payload.sub },
       select: {
         id: true, username: true, fullName: true, status: true, mustChangePassword: true, roles: { select: { role: true }, orderBy: { role: 'asc' } },
-        refreshTokens: { where: { familyId: payload.sid, revokedAt: null }, select: { id: true }, take: 1 },
+        refreshTokens: { where: { familyId: payload.sid, revokedAt: null, expiresAt: { gt: new Date() } }, select: { id: true }, take: 1 },
       },
     });
     if (user?.status !== 'ACTIVE' || user.refreshTokens.length === 0) return expired();
