@@ -55,12 +55,14 @@ const save = useAction(
       <div class="grid gap-2.5 tablet:grid-cols-2">
         <label v-for="role in choices" :key="role" class="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-control border border-field px-3 py-2 text-base hover:border-field-hover has-checked:border-hover-line has-checked:bg-brand-soft has-checked:text-brand-ink"><input v-model="form.roles" type="checkbox" class="check" :value="role" :disabled="keepsRoles" />{{ roleLabel(role) }}</label>
       </div>
-      <p v-if="!user" class="mt-2.5 text-sm leading-normal text-muted">
-        {{ t('Tài khoản của giảng viên, giáo viên cơ sở và sinh viên được tạo cùng hồ sơ, do cán bộ quản lý nhập.') }}
-        <RouterLink v-if="canOpenProfiles" :to="{ path: '/students', query: { tab: 'all' } }" class="link" @click="emit('close')">{{ t('Mở Hồ sơ sinh viên') }}</RouterLink>
-        <RouterLink v-if="canOpenProfiles" :to="{ path: '/groups', query: { tab: 'lecturers' } }" class="link" @click="emit('close')">{{ t('Mở hồ sơ giảng viên') }}</RouterLink>
-        <RouterLink v-if="canOpenProfiles" :to="{ path: '/schools', query: { tab: 'mentors' } }" class="link" @click="emit('close')">{{ t('Mở giáo viên cơ sở') }}</RouterLink>
-      </p>
+      <div v-if="!user" class="mt-3 rounded-xl border border-line bg-brand-soft px-3.5 py-3">
+        <p class="text-sm leading-relaxed text-ink">{{ t('Tài khoản của giảng viên, giáo viên cơ sở và sinh viên được tạo cùng hồ sơ, do cán bộ quản lý nhập.') }}</p>
+        <div v-if="canOpenProfiles" class="mt-2.5 flex flex-wrap gap-2">
+          <RouterLink :to="{ path: '/students', query: { tab: 'all' } }" class="inline-flex min-h-8 items-center rounded-control border border-hover-line bg-surface px-2.5 text-sm font-semibold text-brand-ink hover:bg-hover" @click="emit('close')">{{ t('Mở Hồ sơ sinh viên') }}</RouterLink>
+          <RouterLink :to="{ path: '/groups', query: { tab: 'lecturers' } }" class="inline-flex min-h-8 items-center rounded-control border border-hover-line bg-surface px-2.5 text-sm font-semibold text-brand-ink hover:bg-hover" @click="emit('close')">{{ t('Mở hồ sơ giảng viên') }}</RouterLink>
+          <RouterLink :to="{ path: '/schools', query: { tab: 'mentors' } }" class="inline-flex min-h-8 items-center rounded-control border border-hover-line bg-surface px-2.5 text-sm font-semibold text-brand-ink hover:bg-hover" @click="emit('close')">{{ t('Mở giáo viên cơ sở') }}</RouterLink>
+        </div>
+      </div>
     </fieldset>
   </FormModal>
 </template>
