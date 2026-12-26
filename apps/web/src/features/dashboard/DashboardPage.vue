@@ -79,16 +79,16 @@ const icons: Record<string, Component> = {
       <BasePanel v-if="session.acts('STUDENT')" :title="t('Lịch sắp tới')">
         <EmptyState v-if="data.agenda.length === 0">{{ t('Chưa có hoạt động sắp tới.') }}</EmptyState>
         <ul v-else>
-          <li v-for="event in data.agenda" :key="event.startAt + event.title" class="border-b border-row py-3 last:border-0">
+          <li v-for="event in data.agenda" :key="event.id" class="border-b border-row py-3 last:border-0">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <b class="text-base">{{ event.title }}</b>
+              <RouterLink :to="{ name: 'schedule', query: { activity: event.id } }" class="text-base font-bold hover:text-brand-ink">{{ event.title }}</RouterLink>
               <StatusPill v-if="event.attendance" kind="attendance" :value="event.attendance" />
               <span v-else class="text-sm text-muted">{{ t('Chưa điểm danh') }}</span>
             </div>
             <p class="mt-1 text-sm text-muted">
               {{ formatDateTime(event.startAt) }}<template v-if="event.place"> · {{ event.place }}</template>
             </p>
-            <RouterLink :to="{ name: 'schedule' }" class="link mt-1 inline-block text-sm font-semibold">{{ t('Xem') }}</RouterLink>
+            <RouterLink :to="{ name: 'schedule', query: { activity: event.id } }" class="link mt-1 inline-block text-sm font-semibold">{{ t('Xem') }}</RouterLink>
           </li>
         </ul>
       </BasePanel>
@@ -101,7 +101,8 @@ const icons: Record<string, Component> = {
           <li v-for="(item, index) in data.recent" :key="index" class="flex gap-[13px] border-b border-row py-3 last:border-0">
             <span class="mt-[5px] size-[9px] shrink-0 rounded-full bg-accent" aria-hidden="true" />
             <div class="min-w-0">
-              <strong class="mb-[5px] block text-base leading-normal">{{ item.text }}</strong>
+              <RouterLink v-if="item.page" :to="{ name: item.page, query: item.query }" class="mb-[5px] block text-base leading-normal font-bold hover:text-brand-ink">{{ item.text }}</RouterLink>
+              <strong v-else class="mb-[5px] block text-base leading-normal">{{ item.text }}</strong>
               <small class="text-xs text-muted">{{ formatDate(item.at) }} · {{ item.source }}</small>
             </div>
           </li>

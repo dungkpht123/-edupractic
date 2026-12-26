@@ -523,4 +523,12 @@ export const en = {
   '{name} đã đánh giá trang web {stars} sao.': '{name} rated the website {stars} stars.',
   'Có đánh giá & góp ý mới': 'New rating and feedback',
   '{name} đã gửi đánh giá {stars} sao.': '{name} sent a {stars}-star rating.',
+  'Hoạt động sắp diễn ra: {title}': 'Coming up: {title}',
+  '{title} bắt đầu lúc {time}.': '{title} starts at {time}.',
+  'Hoạt động đã kết thúc: {title}': 'Activity ended: {title}',
+  '{title} của {group} đã kết thúc. Hãy cập nhật điểm danh và tình trạng.': '{title} of {group} has ended. Please update attendance and the activity status.',
+  'Sắp đến hạn nộp: {title}': 'Due soon: {title}',
+  'Hạn nộp {title} là {dueAt}.': '{title} is due {dueAt}.',
+  'Đã quá hạn nộp: {title}': 'Overdue: {title}',
+  '{title} đã quá hạn từ {dueAt}. Bạn vẫn nộp được nếu giảng viên chưa đóng nhận bài.': '{title} has been overdue since {dueAt}. You can still hand it in unless the lecturer has closed the item.',
 };

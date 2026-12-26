@@ -28,9 +28,14 @@ const route = useRoute();
 const router = useRouter();
 watch([() => route.query.open, data], ([id, loaded]) => {
   if (typeof id !== 'string' || !loaded) return;
-  opened.value = id;
+  const row = loaded.data.find((item) => item.id === id);
   void markRead.execute(id);
   const { open: _, ...query } = route.query;
+  if (row?.page) {
+    void router.push({ name: row.page, query: row.query });
+    return;
+  }
+  opened.value = id;
   void router.replace({ query });
 }, { immediate: true });
 const markAll = useAction(() => api.post('/notifications/read-all'), { success: 'Đã đánh dấu tất cả là đã đọc.' });
@@ -43,8 +48,12 @@ const markChosen = useAction(() => api.post('/notifications/read-selected', { id
   done: () => (chosen.value = []),
 });
 function toggle(row: InboxRow) {
-  opened.value = opened.value === row.id ? undefined : row.id;
   if (!row.readAt) void markRead.execute(row.id);
+  if (row.page) {
+    void router.push({ name: row.page, query: row.query });
+    return;
+  }
+  opened.value = opened.value === row.id ? undefined : row.id;
 }
 </script>
 
@@ -63,7 +72,7 @@ function toggle(row: InboxRow) {
       <li v-for="row in data.data" :key="row.id" class="border-b border-row last:border-0">
         <div class="flex items-start gap-2">
           <input type="checkbox" class="check mt-4" :checked="chosen.includes(row.id)" :aria-label="t('Chọn dòng {index}', { index: row.code })" @change="toggleChosen(row.id)" />
-        <button type="button" class="flex w-full items-start gap-[13px] rounded-lg px-1.5 py-3.5 text-left hover:bg-hover" :aria-expanded="opened === row.id" @click="toggle(row)">
+        <button type="button" class="flex w-full items-start gap-[13px] rounded-lg px-1.5 py-3.5 text-left hover:bg-hover" :aria-expanded="row.page ? undefined : opened === row.id" @click="toggle(row)">
           <span class="mt-[5px] size-[9px] shrink-0 rounded-full" :class="row.readAt ? 'bg-field' : 'bg-accent'" aria-hidden="true" />
           <span class="min-w-0 flex-1">
             <span class="block text-base leading-normal" :class="row.readAt ? '' : 'font-bold'">{{ row.title }}<span v-if="!row.readAt" class="sr-only"> ({{ t('chưa đọc') }})</span></span>

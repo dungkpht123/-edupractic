@@ -21,6 +21,19 @@ export function textOf({ title, content, params }: Pick<Notification, 'title' | 
   return { title: render(title, own?.title), content: render(content, own?.content) };
 }
 
+const activityNotices = new Set(['Hoạt động sắp diễn ra: {title}', 'Hoạt động đã kết thúc: {title}', 'Lịch mới: {title}', 'Đổi lịch: {title}', 'Hủy hoạt động: {title}']);
+const evidenceNotices = new Set(['Sắp đến hạn nộp: {title}', 'Đã quá hạn nộp: {title}']);
+
+/** Where a click on this notice should go. Older activity notices still open the schedule by title. */
+export function linkOf({ title, params }: Pick<Notification, 'title' | 'params'>) {
+  const own = params as { title?: { title?: string }; link?: { page?: string; query?: Record<string, string> } } | null;
+  if (own?.link?.page) return { page: own.link.page, query: own.link.query ?? {} };
+  const name = typeof own?.title?.title === 'string' ? own.title.title : '';
+  if (activityNotices.has(title) && name) return { page: 'schedule', query: { search: name } };
+  if (evidenceNotices.has(title)) return { page: 'tracking', query: {} };
+  return { page: null, query: {} };
+}
+
 type Target = Pick<Notification, 'targetRole' | 'targetPlanId' | 'targetGroupId'>;
 /** Who gets a notification, as of now. People without an active account are left out. */
 function audienceOf({ targetRole, targetPlanId, targetGroupId }: Target): Prisma.UserWhereInput {
@@ -48,7 +61,7 @@ export class NotificationsService {
       orderBy: { notification: { sentAt: 'desc' } },
     });
     const data = rows.map<InboxRow>(({ notification: n, readAt }) => ({
-      id: n.id, code: notificationCode(n.seq), ...textOf(n), sender: nameOrNull(n.sender) ?? t('Hệ thống'), sentAt: n.sentAt!.toISOString(), readAt: readAt?.toISOString() ?? null,
+      id: n.id, code: notificationCode(n.seq), ...textOf(n), ...linkOf(n), sender: nameOrNull(n.sender) ?? t('Hệ thống'), sentAt: n.sentAt!.toISOString(), readAt: readAt?.toISOString() ?? null,
     }));
     return page(query, data, (n) => [n.title, n.content, n.sender]);
   }

@@ -17,14 +17,16 @@ export async function audit(tx: Db, action: string, text: StoredText, details: A
   });
 }
 
+export interface NoticeLink { page: string; query: Record<string, string> }
+
 /** Sends a notification written by the system. People without an active account are skipped. */
-export async function notify(tx: Db, userIds: (string | null)[], title: StoredText, content: StoredText) {
+export async function notify(tx: Db, userIds: (string | null)[], title: StoredText, content: StoredText, link?: NoticeLink) {
   const ids = [...new Set(userIds.filter((id) => id !== null))];
   const users = ids.length ? await tx.user.findMany({ where: { id: { in: ids }, status: 'ACTIVE' }, select: { id: true } }) : [];
   if (users.length === 0) return;
   await tx.notification.create({
     data: {
-      title: title.key, content: content.key, params: { title: title.params, content: content.params }, status: 'SENT', sentAt: new Date(),
+      title: title.key, content: content.key, params: json({ title: title.params, content: content.params, ...(link ? { link } : {}) }), status: 'SENT', sentAt: new Date(),
       recipients: { createMany: { data: users.map((user) => ({ userId: user.id })) } },
     },
   });

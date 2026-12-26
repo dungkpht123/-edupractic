@@ -214,6 +214,7 @@ model User {
   gradeProposals        GradeProposal[]
   closedSubmissions     SubmissionClosure[]
   siteRating            SiteRating?
+  reminderSends         ReminderSend[]
 
   @@index([status])
   @@index([fullName])
@@ -982,6 +983,21 @@ model NotificationRecipient {
   @@id([notificationId, userId])
   @@index([userId, readAt])
   @@map("notification_recipients")
+}
+
+// One reminder per person, item and moment. A moved start or a new deadline can remind again.
+model ReminderSend {
+  userId   String   @map("user_id") @db.Uuid
+  kind     String   @db.VarChar(40)
+  entityId String   @map("entity_id") @db.Uuid
+  stamp    String   @db.VarChar(40)
+  sentAt   DateTime @default(now()) @map("sent_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@id([userId, kind, entityId, stamp])
+  @@index([entityId])
+  @@map("reminder_sends")
 }
 
 // Append-only: UPDATE and DELETE are rejected by a trigger, see the first migration.

@@ -2,6 +2,7 @@
 import { Bell } from '@lucide/vue';
 import { onMounted } from 'vue';
 import { RouterLink } from 'vue-router';
+import { api } from '@/api/client';
 import type { InboxRow, Paged } from '@/api/types';
 import LoadState from '@/components/LoadState.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
@@ -27,8 +28,9 @@ onMounted(() => void refetch());
       <RouterLink
         v-for="row in data.data"
         :key="row.id"
-        :to="{ name: 'notifications', query: { open: row.id } }"
+        :to="row.page ? { name: row.page, query: row.query } : { name: 'notifications', query: { open: row.id } }"
         class="flex items-start gap-2.5 rounded-lg px-3 py-2 hover:bg-canvas"
+        @click="!row.readAt && api.post(`/notifications/${row.id}/read`)"
       >
         <span class="mt-[6px] size-2 shrink-0 rounded-full" :class="row.readAt ? 'bg-field' : 'bg-accent'" aria-hidden="true" />
         <span class="min-w-0 flex-1">

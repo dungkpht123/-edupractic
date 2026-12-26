@@ -9,7 +9,7 @@ import { active, activityDisplay, identityRow, nameOrNull, person, studentIdenti
 import { enrollmentScope, getPlan, groupScope, supervisorKind } from '../../db/scope.ts';
 import type { InternshipPlan, Prisma } from '../../generated/prisma/client.ts';
 import { submitBlock } from '../evidence/evidence.service.ts';
-import { textOf } from '../notifications/notifications.service.ts';
+import { linkOf, textOf } from '../notifications/notifications.service.ts';
 
 const two = (value: number) => String(value).padStart(2, '0');
 
@@ -147,7 +147,7 @@ export class DashboardService {
         })),
         ...activities.filter((row) => activityDisplay(row) === 'OVERDUE').slice(0, 5).map((row): DashboardTask => ({
           title: row.title, detail: row.group.name, detailKind: '', at: row.endAt.toISOString(),
-          badge: 'OVERDUE', badgeKind: 'activity', page: 'schedule', query: {},
+          badge: 'OVERDUE', badgeKind: 'activity', page: 'schedule', query: { activity: row.id },
         })),
         ...(entries > 0 ? [{
           title: t('{count} nhật ký đang chờ', { count: entries }), detail: reviewerKind === 'MENTOR' ? t('Cần bạn xác nhận') : t('Cần bạn kiểm tra'),
@@ -196,7 +196,7 @@ export class DashboardService {
     const upcoming = activities.filter((a) => activityDisplay(a) !== 'OVERDUE');
     const shown = (upcoming.length ? upcoming : [...activities].reverse()).slice(0, 4);
     const agenda: DashboardEvent[] = shown.map((row) => ({
-      title: row.title, startAt: row.startAt.toISOString(), endAt: row.endAt.toISOString(), place: row.location, attendance: row.attendances[0]?.status ?? null,
+      id: row.id, title: row.title, startAt: row.startAt.toISOString(), endAt: row.endAt.toISOString(), place: row.location, attendance: row.attendances[0]?.status ?? null,
     }));
     const rank = { NEEDS_REVISION: 0, NOT_SUBMITTED: 1, SUBMITTED: 2, CONFIRMED: 3 };
     const tasks: DashboardTask[] = plan && mine ? requirements.map((requirement): DashboardTask => {
@@ -238,12 +238,12 @@ export class DashboardService {
 
   private async logs(where: Prisma.AuditLogWhereInput) {
     const rows = await this.db.auditLog.findMany({ where, include: { actor: person }, orderBy: { id: 'desc' }, take: 5 });
-    return rows.map((log) => ({ text: render(log.label, log.params), at: log.createdAt.toISOString(), source: nameOrNull(log.actor) ?? t('Hệ thống') }));
+    return rows.map((log) => ({ text: render(log.label, log.params), at: log.createdAt.toISOString(), source: nameOrNull(log.actor) ?? t('Hệ thống'), page: null, query: {} }));
   }
   private async messages() {
     const rows = await this.db.notificationRecipient.findMany({
       where: { userId: currentUser().id }, include: { notification: { include: { sender: person } } }, orderBy: { notification: { sentAt: 'desc' } }, take: 5,
     });
-    return rows.map(({ notification: n }) => ({ text: textOf(n).title, at: n.sentAt!.toISOString(), source: nameOrNull(n.sender) ?? t('Hệ thống') }));
+    return rows.map(({ notification: n }) => ({ text: textOf(n).title, at: n.sentAt!.toISOString(), source: nameOrNull(n.sender) ?? t('Hệ thống'), ...linkOf(n) }));
   }
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { CalendarDays, List, Plus } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { api } from '@/api/client';
 import type { ActivityRow, GroupRow, Items, Paged } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
@@ -26,7 +27,8 @@ import AttendanceModal from './AttendanceModal.vue';
 import ActivityCalendar from './ActivityCalendar.vue';
 
 const session = useSessionStore();
-const { plan, planPath, isOpen, isWorking } = useCurrentPlan();
+const route = useRoute();
+const { plan, planPath, isOpen, isWorking, select } = useCurrentPlan();
 const list = useListQuery(['status', 'groupId']);
 const picked = useSelection(() => `${plan.value?.id ?? ''}|${session.role}|${list.search.value}|${list.sort.value}|${list.dir.value}|${JSON.stringify(list.filters.value)}`);
 const { data, error } = useApiQuery<Paged<ActivityRow>>(planPath('/activities'), list.params);
@@ -57,6 +59,15 @@ const columns = computed<Column[]>(() => [
 /** undefined: closed. null: a new activity. */
 const editing = ref<ActivityRow | null>();
 const attending = ref<ActivityRow>();
+const focusId = computed(() => (typeof route.query.activity === 'string' ? route.query.activity : ''));
+watch(focusId, async (id) => {
+  if (!id) return;
+  const row = await api.get<ActivityRow>(`/activities/${id}`);
+  if (plan.value?.id !== row.planId) select(row.planId);
+  calendarMode.value = false;
+  if (list.search.value !== row.title) list.set({ search: row.title });
+  if (session.role !== 'STUDENT' && row.status !== 'CANCELLED' && row.display !== 'UPCOMING') attending.value = row;
+}, { immediate: true });
 const complete = useAction((row: ActivityRow) => api.post(`/activities/${row.id}/complete`), { success: 'Đã đánh dấu hoàn thành.' });
 const checkIn = useAction((row: ActivityRow) => api.post(`/activities/${row.id}/check-in`), { success: 'Đã ghi nhận bạn có mặt. Người hướng dẫn sẽ xác nhận điểm danh.' });
 const cancel = (row: ActivityRow) =>

@@ -482,7 +482,7 @@ export interface Result {
   publishedAt: string | null;
 }
 
-export interface InboxRow { id: string; code: string; title: string; content: string; sender: string; sentAt: string; readAt: string | null }
+export interface InboxRow { id: string; code: string; title: string; content: string; sender: string; sentAt: string; readAt: string | null; page: string | null; query: Record<string, string> }
 export interface NotificationRow {
   id: string;
   code: string;
@@ -514,6 +514,7 @@ export interface DashboardTask {
 }
 /** An activity on the student's own group calendar, with the mark recorded for that student. */
 export interface DashboardEvent {
+  id: string;
   title: string;
   startAt: string;
   endAt: string;
@@ -522,7 +523,7 @@ export interface DashboardEvent {
 }
 export interface Dashboard {
   stats: { icon: string; label: string; value: string; hint: string }[];
-  recent: { text: string; at: string; source: string }[];
+  recent: { text: string; at: string; source: string; page: string | null; query: Record<string, string> }[];
   quick: { page: string; title: string; hint: string }[];
   progress: Metric[];
   tasks: DashboardTask[];

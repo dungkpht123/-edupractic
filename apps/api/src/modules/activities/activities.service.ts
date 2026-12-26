@@ -138,10 +138,11 @@ export class ActivitiesService {
       if (groups.length < ids.length) notFound();
       const place = fields.location ? `, ${fields.location}` : '';
       for (const group of groups) {
-        await tx.activity.create({ data: { ...fields, groupId: group.id } });
+        const created = await tx.activity.create({ data: { ...fields, groupId: group.id } });
         if (plan.status !== 'PUBLISHED') continue;
         await notify(tx, await others(tx, group), stored('Lịch mới: {title}', { title: fields.title }),
-          stored('Thời gian: {time}{place}.', { time: formatTimeRange(fields.startAt, fields.endAt), place }));
+          stored('Thời gian: {time}{place}.', { time: formatTimeRange(fields.startAt, fields.endAt), place }),
+          { page: 'schedule', query: { activity: created.id } });
       }
       await audit(tx, 'activity.create', stored('Thêm hoạt động {title} cho {groups}', { title: fields.title, groups: groups.map((g) => g.name).join(', ') }), { planId });
     });
@@ -161,7 +162,8 @@ export class ActivitiesService {
       });
       if (why) {
         await notify(tx, await others(tx, group), stored('Đổi lịch: {title}', { title: dto.title }),
-          stored('Thời gian mới: {endAt}. Lý do: {why}', { endAt: formatTimeRange(dto.startAt, dto.endAt), why }));
+          stored('Thời gian mới: {endAt}. Lý do: {why}', { endAt: formatTimeRange(dto.startAt, dto.endAt), why }),
+          { page: 'schedule', query: { activity: id } });
       }
     });
   }
@@ -181,7 +183,7 @@ export class ActivitiesService {
       if (status !== 'PLANNED') stateChanged();
       await tx.activity.update({ where: { id }, data: { status: 'CANCELLED', cancelReason: why } });
       await audit(tx, 'activity.cancel', stored('Hủy hoạt động {title} của {name}', { title, name: group.name }), { planId: plan.id, entityId: id, reason: why });
-      if (plan.status === 'PUBLISHED') await notify(tx, await others(tx, group), stored('Hủy hoạt động: {title}', { title }), stored('Lý do: {why}', { why }));
+      if (plan.status === 'PUBLISHED') await notify(tx, await others(tx, group), stored('Hủy hoạt động: {title}', { title }), stored('Lý do: {why}', { why }), { page: 'schedule', query: { activity: id } });
     });
   }
 
