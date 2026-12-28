@@ -18,9 +18,9 @@ jobs:
       MIGRATE_DATABASE_URL: postgresql://edupractic:edupractic@127.0.0.1:5432/edupractic
       JWT_SECRET: ci-only-secret-that-is-longer-than-32-characters
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -35,7 +35,7 @@ jobs:
         run: pnpm --filter @edupractic/web exec playwright install --with-deps chromium
       - name: Browser tests
         run: pnpm --filter @edupractic/web test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
