@@ -10,6 +10,8 @@ import FilterSelect from '@/components/FilterSelect.vue';
 import LoadState from '@/components/LoadState.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
+import RowActions from '@/components/RowActions.vue';
+import SegmentedControl from '@/components/SegmentedControl.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useAction } from '@/composables/useAction';
@@ -32,7 +34,8 @@ const { plan, planPath, isOpen, isWorking, select } = useCurrentPlan();
 const list = useListQuery(['status', 'groupId']);
 const picked = useSelection(() => `${plan.value?.id ?? ''}|${session.role}|${list.search.value}|${list.sort.value}|${list.dir.value}|${JSON.stringify(list.filters.value)}`);
 const { data, error } = useApiQuery<Paged<ActivityRow>>(planPath('/activities'), list.params);
-const calendarMode = ref(false);
+const view = ref<'calendar' | 'list'>('list');
+const calendarMode = computed(() => view.value === 'calendar');
 const calendarPath = computed(() => (calendarMode.value ? planPath('/activities')() : null));
 const calendarQuery = computed(() => ({ ...list.params.value, page: 1, pageSize: 5000 }));
 const { data: calendarData, error: calendarError } = useApiQuery<Paged<ActivityRow>>(calendarPath, calendarQuery, 60_000);
@@ -49,11 +52,13 @@ const { data: groups } = useApiQuery<Items<GroupRow>>(planPath('/groups'));
 const isStudent = computed(() => session.role === 'STUDENT');
 const canPlan = computed(() => isWorking.value && session.acts('MANAGER', 'LECTURER', 'MENTOR'));
 const canTake = computed(() => isOpen.value && session.acts('LECTURER', 'MENTOR'));
+/** Attendance comes before completion, so the main button of a row changes once everyone is recorded. */
+const isAttended = (row: ActivityRow) => row.attendanceDone >= row.attendanceTotal;
 const canComplete = computed(() => isOpen.value && session.role !== 'STUDENT' && session.role !== 'LEADER');
 const columns = computed<Column[]>(() => [
   { key: 'code', label: 'Mã', nowrap: true }, { key: 'title', label: 'Nội dung hoạt động' }, { key: 'startAt', label: 'Thời gian' },
   { key: 'groupName', label: 'Nhóm thực hiện', nowrap: true }, { key: 'display', label: 'Trạng thái' },
-  ...(isStudent.value ? [{ key: 'mine', label: 'Tham gia' } as const] : [{ key: 'attendanceDone', label: 'Điểm danh', align: 'center' } as const, { key: 'actions', label: 'Thao tác', align: 'right' } as const]),
+  ...(isStudent.value ? [{ key: 'mine', label: 'Tham gia' } as const] : [{ key: 'attendanceDone', label: 'Điểm danh', align: 'center' } as const, { key: 'actions', label: 'Thao tác', align: 'center' } as const]),
 ]);
 
 /** undefined: closed. null: a new activity. */
@@ -64,7 +69,7 @@ watch(focusId, async (id) => {
   if (!id) return;
   const row = await api.get<ActivityRow>(`/activities/${id}`);
   if (plan.value?.id !== row.planId) select(row.planId);
-  calendarMode.value = false;
+  view.value = 'list';
   if (list.search.value !== row.title) list.set({ search: row.title });
   if (session.role !== 'STUDENT' && row.status !== 'CANCELLED' && row.display !== 'UPCOMING') attending.value = row;
 }, { immediate: true });
@@ -89,11 +94,8 @@ const cancel = (row: ActivityRow) =>
     />
     <FilterSelect label="Tất cả trạng thái" :options="optionsOf('activity')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
     <template #actions>
-      <div class="flex flex-wrap gap-2">
-        <BaseButton :variant="calendarMode ? 'light' : 'gray'" @click="calendarMode = true"><CalendarDays :size="15" /><span>{{ t('Lịch') }}</span></BaseButton>
-        <BaseButton :variant="calendarMode ? 'gray' : 'light'" @click="calendarMode = false"><List :size="15" /><span>{{ t('Danh sách') }}</span></BaseButton>
-        <BaseButton icon="add" v-if="canPlan" @click="editing = null">{{ t('Thêm hoạt động') }}</BaseButton>
-      </div>
+      <SegmentedControl v-model="view" :options="[{ value: 'calendar', label: t('Lịch'), icon: CalendarDays }, { value: 'list', label: t('Danh sách'), icon: List }]" />
+      <BaseButton icon="add" v-if="canPlan" @click="editing = null">{{ t('Thêm hoạt động') }}</BaseButton>
     </template>
   </ListToolbar>
   <ActivityCalendar v-if="calendarMode && calendarData" :activities="calendarData.data" />
@@ -115,14 +117,13 @@ const cancel = (row: ActivityRow) =>
     </template>
     <template #attendanceDone="{ row }">{{ row.attendanceDone }}/{{ row.attendanceTotal }}</template>
     <template #actions="{ row }">
-      <div class="flex flex-wrap justify-end gap-1.5">
-        <BaseButton :icon="canTake ? 'attendance' : 'view'" v-if="row.display !== 'UPCOMING' && row.status !== 'CANCELLED'" size="sm" variant="light" @click="attending = row">{{ canTake ? t('Điểm danh') : t('Xem điểm danh') }}</BaseButton>
-        <BaseButton icon="confirm" v-if="canComplete && (row.display === 'OVERDUE' || row.display === 'ONGOING')" size="sm" :disabled="complete.pending" @click="complete.execute(row)">{{ t('Hoàn thành') }}</BaseButton>
-        <template v-if="canPlan && row.status === 'PLANNED'">
-          <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
-          <BaseButton icon="refuse" size="sm" variant="dangerLight" @click="cancel(row)">{{ t('Hủy') }}</BaseButton>
-        </template>
-      </div>
+      <RowActions :actions="[
+        canComplete && (row.display === 'OVERDUE' || row.display === 'ONGOING') && isAttended(row) && { label: t('Hoàn thành'), icon: 'confirm', run: () => complete.execute(row), isNext: true, isDisabled: complete.pending },
+        row.display !== 'UPCOMING' && row.status !== 'CANCELLED' && { label: canTake ? t('Điểm danh') : t('Xem điểm danh'), icon: canTake ? 'attendance' : 'view', run: () => (attending = row), isNext: canTake && row.status === 'PLANNED' && !isAttended(row) },
+        canComplete && (row.display === 'OVERDUE' || row.display === 'ONGOING') && !isAttended(row) && { label: t('Hoàn thành'), icon: 'confirm', run: () => complete.execute(row), isDisabled: complete.pending },
+        canPlan && row.status === 'PLANNED' && { label: t('Sửa'), icon: 'edit', run: () => (editing = row) },
+        canPlan && row.status === 'PLANNED' && { label: t('Hủy'), icon: 'refuse', run: () => cancel(row), isDanger: true },
+      ]" />
     </template>
   </DataTable>
   <ActivityForm v-if="editing !== undefined && plan" :plan="plan" :activity="editing" :groups="groups?.data ?? []" @close="editing = undefined" />

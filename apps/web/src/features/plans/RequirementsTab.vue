@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import type { Items, PlanRow, Requirement } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import BasePanel from '@/components/BasePanel.vue';
+import RowActions from '@/components/RowActions.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import { ask } from '@/composables/confirm';
 import { useApiQuery } from '@/composables/useApiQuery';
@@ -20,7 +21,7 @@ const isDraft = computed(() => session.acts('MANAGER') && props.plan.status === 
 const canExtend = computed(() => session.acts('MANAGER') && ['APPROVED', 'PUBLISHED'].includes(props.plan.status));
 const columns = computed<Column[]>(() => [
   { key: 'title', label: 'Hạng mục' }, { key: 'dueAt', label: 'Hạn nộp', nowrap: true }, { key: 'isMandatory', label: 'Yêu cầu' }, { key: 'reviewerKind', label: 'Người duyệt' },
-  ...(isDraft.value || canExtend.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  ...(isDraft.value || canExtend.value ? [{ key: 'actions', label: 'Thao tác', align: 'center' } as const] : []),
 ]);
 /** undefined: closed. null: a new requirement. */
 const editing = ref<Requirement | null>();
@@ -40,10 +41,10 @@ const remove = (row: Requirement) =>
       <template #isMandatory="{ row }">{{ row.isMandatory ? t('Bắt buộc') : t('Tự chọn') }}</template>
       <template #reviewerKind="{ row }">{{ supervisorLabel(row.reviewerKind) }}</template>
       <template #actions="{ row }">
-        <div class="flex justify-end gap-1.5">
-          <BaseButton :icon="isDraft ? 'edit' : 'extend'" size="sm" variant="light" @click="editing = row">{{ isDraft ? t('Sửa') : t('Gia hạn') }}</BaseButton>
-          <BaseButton icon="delete" v-if="isDraft" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
-        </div>
+        <RowActions :actions="[
+          { label: isDraft ? t('Sửa') : t('Gia hạn'), icon: isDraft ? 'edit' : 'extend', run: () => (editing = row) },
+          isDraft && { label: t('Xóa'), icon: 'delete', run: () => remove(row), isDanger: true },
+        ]" />
       </template>
     </DataTable>
   </BasePanel>

@@ -48,3 +48,21 @@ pnpm db:demo
 ```
 
 Lệnh cuối tạo riêng bộ mẫu cho cơ sở dữ liệu `edupractic` và lưu minh chứng trong `apps/api/storage`. Khi đã có ba kế hoạch chính, lệnh giữ nguyên bộ chính và kiểm tra các tình huống minh họa bổ sung trong `demo-gallery.ts`. Nếu trùng một phần, lệnh dừng để giữ nguyên dữ liệu. Chạy lại không đặt lại mật khẩu, không khôi phục tệp đã xóa và không đặt lại kết quả đã sửa. `pnpm dev` không tự nạp bộ mẫu.
+
+## Bộ dữ liệu mở rộng
+
+`pnpm --filter @edupractic/api db:demo-more` nạp thêm 50 sinh viên, 6 giảng viên, 9 giáo viên cơ sở tại 9 trường và 4 kế hoạch. Cần có sẵn tài khoản `demo.ql`, `demo.ld`, danh mục ngành, trường và năm học 2026-2027.
+
+| Mã | Thời gian | Trạng thái | Quy mô |
+|---|---|---|---|
+| DEMO-KT-26C | 05/10–23/10/2026 | Đã kết thúc | 18 sinh viên, 3 trường |
+| DEMO-KT-26D | 14/12–31/12/2026 | Đã công bố | 20 sinh viên, 4 trường, đủ các bước chấm điểm |
+| DEMO-KT-27B | 22/02–12/03/2027 | Đã duyệt | 12 sinh viên, 2 trường |
+| DEMO-KT-27C | 22/03–09/04/2027 | Dự thảo | Chưa xếp sinh viên |
+
+- Thời gian nằm trong năm học 2026-2027 của Nghệ An theo Quyết định 3747/QĐ-UBND ngày 14/8/2026: khai giảng 05/9, học kỳ I kết thúc trước 17/01, kết thúc năm học trước 31/5. Các đợt tránh Tết Dương lịch, Tết Nguyên đán và Giỗ Tổ Hùng Vương.
+- Đây là lịch minh họa, không phải kế hoạch kiến tập chính thức của Trường Đại học Vinh.
+- Đánh giá web trong bộ này có chữ `[Dữ liệu mẫu]` ở đầu góp ý. Không dùng các đánh giá đó làm kết quả khảo sát.
+- Bài nộp minh chứng trong bộ này không có tệp đính kèm.
+- Tài khoản và mật khẩu nằm trong `apps/api/demo-more-accounts.local`, không đưa lên Git.
+- Chạy lại thì lệnh dừng, không nạp lần hai. Cơ sở dữ liệu ngoài máy này cần thêm `--live`.

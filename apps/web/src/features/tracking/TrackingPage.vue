@@ -8,6 +8,7 @@ import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import LoadState from '@/components/LoadState.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useCurrentPlan } from '@/composables/useCurrentPlan';
@@ -49,7 +50,7 @@ const opened = ref<EvidenceRow | null>(null);
 const columns: Column[] = [
   { key: 'studentCode', label: 'Mã SV', nowrap: true }, { key: 'fullName', label: 'Họ và tên' }, { key: 'requirementTitle', label: 'Tên hồ sơ/minh chứng' },
   { key: 'dueAt', label: 'Hạn nộp', nowrap: true }, { key: 'reviewerKind', label: 'Người phụ trách' }, { key: 'status', label: 'Tình trạng' },
-  { key: 'actions', label: 'Thao tác', align: 'right' },
+  { key: 'actions', label: 'Thao tác', align: 'center' },
 ];
 </script>
 
@@ -87,8 +88,10 @@ const columns: Column[] = [
         </span>
       </template>
       <template #actions="{ row }">
-        <BaseButton icon="confirm" v-if="row.canReview" size="sm" @click="opened = row">{{ t('Duyệt') }}</BaseButton>
-        <BaseButton icon="view" v-else-if="row.submissionId" size="sm" variant="light" @click="opened = row">{{ t('Xem') }}</BaseButton>
+        <RowActions :actions="[
+          row.canReview && { label: t('Duyệt'), icon: 'confirm', run: () => (opened = row), isNext: true },
+          !row.canReview && row.submissionId !== null && { label: t('Xem'), icon: 'view', run: () => (opened = row) },
+        ]" />
       </template>
     </DataTable>
   </template>

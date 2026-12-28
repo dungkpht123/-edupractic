@@ -7,6 +7,7 @@ import BaseButton from '@/components/BaseButton.vue';
 import BasePanel from '@/components/BasePanel.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import ExportButton from '@/components/ExportButton.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useAction } from '@/composables/useAction';
@@ -25,7 +26,7 @@ const isWorking = computed(() => ['APPROVED', 'PUBLISHED'].includes(props.plan.s
 const canEdit = computed(() => session.acts('MANAGER') && (props.plan.status === 'DRAFT' || isWorking.value));
 const columns = computed<Column[]>(() => [
   { key: 'code', label: 'Mã cơ sở', nowrap: true }, { key: 'name', label: 'Tên cơ sở' }, { key: 'placed', label: 'Đã xếp / chỉ tiêu', align: 'center' },
-  { key: 'status', label: 'Trạng thái' }, ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  { key: 'status', label: 'Trạng thái' }, ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'center' } as const] : []),
 ]);
 
 /** undefined: closed. null: adds a school. */
@@ -58,14 +59,12 @@ const remove = (row: PlanSchoolRow) =>
       </template>
       <template #status="{ row }"><StatusPill kind="reception" :value="row.status" /></template>
       <template #actions="{ row }">
-        <div class="flex justify-end gap-1.5">
-          <template v-if="isWorking">
-            <BaseButton icon="confirm" v-if="row.status !== 'CONFIRMED'" size="sm" variant="light" :disabled="confirm.pending" @click="confirm.execute(row)">{{ t('Đồng ý') }}</BaseButton>
-            <BaseButton icon="refuse" v-if="row.status !== 'DECLINED' && row.placed === 0" size="sm" variant="dangerLight" @click="decline(row)">{{ t('Từ chối') }}</BaseButton>
-          </template>
-          <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa chỉ tiêu') }}</BaseButton>
-          <BaseButton icon="detach" v-if="row.placed === 0" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Gỡ khỏi đợt') }}</BaseButton>
-        </div>
+        <RowActions :actions="[
+          isWorking && row.status !== 'CONFIRMED' && { label: t('Đồng ý'), icon: 'confirm', run: () => confirm.execute(row), isNext: true, isDisabled: confirm.pending },
+          { label: t('Sửa chỉ tiêu'), icon: 'edit', run: () => (editing = row) },
+          isWorking && row.status !== 'DECLINED' && row.placed === 0 && { label: t('Từ chối'), icon: 'refuse', run: () => decline(row), isDanger: true },
+          row.placed === 0 && { label: t('Gỡ khỏi đợt'), icon: 'detach', run: () => remove(row), isDanger: true },
+        ]" />
       </template>
     </DataTable>
   </BasePanel>

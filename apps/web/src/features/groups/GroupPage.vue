@@ -8,6 +8,7 @@ import BasePanel from '@/components/BasePanel.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import DetailList from '@/components/DetailList.vue';
 import LoadState from '@/components/LoadState.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useDetailTitle } from '@/composables/pageTitle';
@@ -28,7 +29,7 @@ const isStudent = computed(() => session.role === 'STUDENT');
 const columns = computed<Column[]>(() => [
   { key: 'studentCode', label: 'Mã SV', nowrap: true }, { key: 'fullName', label: 'Họ và tên' }, { key: 'className', label: 'Ngành/lớp' },
   ...(isStudent.value ? [] : [{ key: 'phone', label: 'Số điện thoại', nowrap: true } as const]), { key: 'display', label: 'Trạng thái' },
-  ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'center' } as const] : []),
 ]);
 
 const adding = ref(false);
@@ -61,7 +62,11 @@ const remove = (row: GroupDetail['members'][number]) =>
         </template>
         <template #fullName="{ row }"><b>{{ row.fullName }}</b></template>
         <template #display="{ row }"><StatusPill kind="enrollment" :value="row.display" /></template>
-        <template #actions="{ row }"><BaseButton icon="removePerson" v-if="row.display === 'CONFIRMED' || row.display === 'ONGOING'" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Đưa ra khỏi nhóm') }}</BaseButton></template>
+        <template #actions="{ row }">
+          <RowActions :actions="[
+            (row.display === 'CONFIRMED' || row.display === 'ONGOING') && { label: t('Đưa ra khỏi nhóm'), icon: 'removePerson', run: () => remove(row), isDanger: true },
+          ]" />
+        </template>
       </DataTable>
     </BasePanel>
     <AddMembers v-if="adding && plan" :group="group" :plan="plan" @close="adding = false" />

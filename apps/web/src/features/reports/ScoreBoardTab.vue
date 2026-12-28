@@ -10,6 +10,7 @@ import LetterGrade from '@/components/LetterGrade.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import LoadState from '@/components/LoadState.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
+import RowActions from '@/components/RowActions.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useListQuery } from '@/composables/useListQuery';
 import { formatScore } from '@/lib/format';
@@ -33,7 +34,7 @@ const figures = computed(() => {
 
 const cohortColumns = computed<Column[]>(() => [
   { key: 'cohort', label: 'Khóa học', nowrap: true }, { key: 'students', label: 'Sinh viên', align: 'center' }, { key: 'graded', label: 'Đã có kết quả', align: 'center' },
-  { key: 'averageScore', label: 'Điểm trung bình', align: 'center' }, { key: 'averagePoint', label: 'Trung bình thang 4', align: 'center' }, { key: 'letters', label: 'Điểm chữ' }, { key: 'actions', label: 'Thao tác', align: 'right' },
+  { key: 'averageScore', label: 'Điểm trung bình', align: 'center' }, { key: 'averagePoint', label: 'Trung bình thang 4', align: 'center' }, { key: 'letters', label: 'Điểm chữ' }, { key: 'actions', label: 'Thao tác', align: 'center' },
 ]);
 const columns: Column[] = [
   { key: 'studentCode', label: 'Mã SV', nowrap: true, sort: true }, { key: 'fullName', label: 'Họ và tên', sort: true }, { key: 'cohort', label: 'Khóa học' }, { key: 'planCode', label: 'Đợt kiến tập' },
@@ -93,7 +94,11 @@ const columns: Column[] = [
           </span>
           <template v-else>—</template>
         </template>
-        <template #actions="{ row }"><BaseButton icon="view" size="sm" variant="light" @click="list.set({ cohort: row.cohort })">{{ t('Xem bảng điểm') }}</BaseButton></template>
+        <template #actions="{ row }">
+          <RowActions :actions="[
+            { label: t('Xem bảng điểm'), icon: 'view', run: () => list.set({ cohort: row.cohort }) },
+          ]" />
+        </template>
       </DataTable>
     </BasePanel>
     <BasePanel :title="chosen ? t('Bảng điểm khóa {cohort}', { cohort: nameOf(chosen) }) : t('Bảng điểm mọi khóa')">

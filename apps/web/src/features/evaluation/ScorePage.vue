@@ -8,6 +8,7 @@ import BasePanel from '@/components/BasePanel.vue';
 import FormField from '@/components/FormField.vue';
 import LoadState from '@/components/LoadState.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
+import SegmentedControl from '@/components/SegmentedControl.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useDetailTitle } from '@/composables/pageTitle';
@@ -60,10 +61,7 @@ const submit = () =>
 <template>
   <LoadState v-if="!form || !draft" :error="error" />
   <template v-else>
-  <div v-if="session.role === 'SUPER_ADMIN'" class="mb-3 flex flex-wrap gap-2">
-    <BaseButton size="sm" :variant="kind === 'LECTURER' ? 'primary' : 'light'" @click="kind = 'LECTURER'">{{ supervisorLabel('LECTURER') }}</BaseButton>
-    <BaseButton size="sm" :variant="kind === 'MENTOR' ? 'primary' : 'light'" @click="kind = 'MENTOR'">{{ supervisorLabel('MENTOR') }}</BaseButton>
-  </div>
+  <SegmentedControl v-if="session.role === 'SUPER_ADMIN'" v-model="kind" class="mb-3" :options="[{ value: 'LECTURER', label: supervisorLabel('LECTURER') }, { value: 'MENTOR', label: supervisorLabel('MENTOR') }]" />
   <BasePanel :title="`${form.studentCode} – ${form.fullName}`" :description="form.groupName ?? undefined">
     <template #actions>
       <StatusPill kind="evaluation" :value="form.status" />

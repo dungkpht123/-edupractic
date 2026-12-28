@@ -14,6 +14,7 @@ import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import LoadState from '@/components/LoadState.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
+import RowActions from '@/components/RowActions.vue';
 import { toast } from '@/composables/toast';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useListQuery } from '@/composables/useListQuery';
@@ -110,7 +111,7 @@ const columns: Column[] = [
   { key: 'average', label: 'Điểm trung bình', align: 'center' },
   { key: 'comment', label: 'Góp ý' },
   { key: 'updatedAt', label: 'Thời điểm', nowrap: true },
-  { key: 'actions', label: 'Thao tác', align: 'right' },
+  { key: 'actions', label: 'Thao tác', align: 'center' },
 ];
 const exporting = ref(false);
 
@@ -257,7 +258,9 @@ async function exportExcel() {
         <template #comment="{ row }">{{ row.comment || '—' }}</template>
         <template #updatedAt="{ row }">{{ formatDateTime(row.updatedAt) }}</template>
         <template #actions="{ row }">
-          <BaseButton icon="view" size="sm" variant="light" @click="viewing = row">{{ t('Chi tiết') }}</BaseButton>
+          <RowActions :actions="[
+            { label: t('Chi tiết'), icon: 'view', run: () => (viewing = row) },
+          ]" />
         </template>
       </DataTable>
     </BasePanel>

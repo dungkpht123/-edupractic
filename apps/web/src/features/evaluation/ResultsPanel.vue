@@ -10,6 +10,7 @@ import LetterGrade from '@/components/LetterGrade.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useApiQuery } from '@/composables/useApiQuery';
@@ -35,9 +36,9 @@ const stats = computed(() => {
 });
 const canEdit = computed(() => session.acts('MANAGER') && isOpen.value);
 const columns = computed<Column[]>(() => [
-  { key: 'studentCode', label: 'Mã SV', nowrap: true }, { key: 'fullName', label: 'Họ và tên' }, { key: 'lecturerForm', label: 'Phiếu giảng viên' },
-  { key: 'mentorForm', label: 'Phiếu cơ sở' }, { key: 'finalScore', label: 'Tổng kết', align: 'center' }, { key: 'letter', label: 'Điểm chữ', align: 'center' }, { key: 'point', label: 'Thang 4', align: 'center' }, { key: 'gradeLabel', label: 'Xếp loại', align: 'center', nowrap: true },
-  { key: 'status', label: 'Tình trạng' }, ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  { key: 'studentCode', label: 'Mã SV', nowrap: true }, { key: 'fullName', label: 'Họ và tên', nowrap: true }, { key: 'lecturerForm', label: 'Giảng viên' },
+  { key: 'mentorForm', label: 'Cơ sở' }, { key: 'finalScore', label: 'Tổng kết', align: 'center' }, { key: 'letter', label: 'Điểm chữ', align: 'center' }, { key: 'point', label: 'Thang 4', align: 'center' }, { key: 'gradeLabel', label: 'Xếp loại', align: 'center', nowrap: true },
+  { key: 'status', label: 'Tình trạng' }, ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'center' } as const] : []),
 ]);
 const sides = [['lecturerForm', 'LECTURER'], ['mentorForm', 'MENTOR']] as const;
 
@@ -77,8 +78,9 @@ const reopenForm = (row: ResultRow, formId: string, kind: SupervisorKind) =>
     <template #point="{ row }">{{ formatScore(row.point) }}</template>
     <template #status="{ row }"><StatusPill kind="result" :value="row.status" /><span v-if="row.holdReason" class="mt-1 block max-w-52 text-muted">{{ row.holdReason }}</span></template>
     <template #actions="{ row }">
-      <BaseButton v-if="row.status === 'AGGREGATED' || row.status === 'HELD'" icon="publish" size="sm" variant="light" @click="publish([row])">{{ t('Công bố') }}</BaseButton>
-      <BaseButton v-else-if="row.status === 'PUBLISHED'" icon="sendBack" size="sm" variant="dangerLight" @click="recall(row)">{{ t('Thu hồi') }}</BaseButton>
+      <RowActions :actions="[
+        row.status === 'PUBLISHED' ? { label: t('Thu hồi'), icon: 'sendBack', run: () => recall(row), isDanger: true } : row.status !== 'NONE' && { label: t('Công bố'), icon: 'publish', run: () => publish([row]), isNext: true },
+      ]" />
     </template>
   </DataTable>
 </template>

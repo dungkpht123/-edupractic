@@ -5,6 +5,7 @@ import BaseButton from '@/components/BaseButton.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useListQuery } from '@/composables/useListQuery';
@@ -25,7 +26,7 @@ const { data: classes } = useApiQuery<Items<StudentClass>>('/classes');
 const columns = computed<Column[]>(() => [
   { key: 'studentCode', label: 'Mã SV', nowrap: true }, { key: 'fullName', label: 'Họ và tên' }, { key: 'className', label: 'Ngành/lớp' }, { key: 'cohort', label: 'Khóa học', nowrap: true },
   { key: 'dateOfBirth', label: 'Ngày sinh', nowrap: true }, { key: 'gender', label: 'Giới tính' }, { key: 'email', label: 'Liên hệ' }, { key: 'accountStatus', label: 'Tài khoản' },
-  ...(isManager.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  ...(isManager.value ? [{ key: 'actions', label: 'Thao tác', align: 'center' } as const] : []),
 ]);
 /** undefined: closed. null: a new profile. */
 const editing = ref<StudentRow | null>();
@@ -48,7 +49,11 @@ const editing = ref<StudentRow | null>();
     <template #gender="{ row }">{{ genderLabel(row.gender) }}</template>
     <template #email="{ row }">{{ row.email ?? '—' }}<br />{{ row.phone ?? '—' }}</template>
     <template #accountStatus="{ row }"><StatusPill kind="user" :value="row.accountStatus" /></template>
-    <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
+    <template #actions="{ row }">
+      <RowActions :actions="[
+        { label: t('Sửa'), icon: 'edit', run: () => (editing = row) },
+      ]" />
+    </template>
   </DataTable>
   <StudentForm v-if="editing !== undefined" :student="editing" :classes="classes?.data ?? []" @close="editing = undefined" />
 </template>

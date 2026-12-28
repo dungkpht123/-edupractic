@@ -8,6 +8,7 @@ import DataTable, { type Column } from '@/components/DataTable.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
+import RowActions from '@/components/RowActions.vue';
 import { ask } from '@/composables/confirm';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
@@ -33,7 +34,7 @@ const canUpload = computed(() =>
   session.acts('MANAGER') ? ['DRAFT', 'APPROVED', 'PUBLISHED'].includes(plan.value?.status ?? '') : session.acts('LECTURER', 'MENTOR') && isOpen.value);
 const columns: Column[] = [
   { key: 'title', label: 'Tên tài liệu', sort: true }, { key: 'category', label: 'Loại' }, { key: 'groupName', label: 'Dành cho' }, { key: 'uploadedAt', label: 'Người tải lên', sort: true },
-  { key: 'actions', label: 'Thao tác', align: 'right' },
+  { key: 'actions', label: 'Thao tác', align: 'center' },
 ];
 const uploading = ref(false);
 const download = useAction((row: DocumentRow) => downloadFile(`/documents/${row.id}/download`, row.originalName));
@@ -65,10 +66,10 @@ const remove = (row: DocumentRow) =>
     <template #groupName="{ row }">{{ row.groupName ?? t('Cả đợt') }}</template>
     <template #uploadedAt="{ row }">{{ row.uploadedBy }}<br /><span class="text-muted">{{ formatDate(row.uploadedAt) }}</span></template>
     <template #actions="{ row }">
-      <div class="flex justify-end gap-1.5">
-        <BaseButton icon="download" size="sm" variant="light" :disabled="download.pending" @click="download.execute(row)">{{ t('Tải xuống') }}</BaseButton>
-        <BaseButton icon="delete" v-if="row.canRemove && canUpload" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
-      </div>
+      <RowActions :actions="[
+        { label: t('Tải xuống'), icon: 'download', run: () => download.execute(row), isDisabled: download.pending },
+        row.canRemove && canUpload && { label: t('Xóa'), icon: 'delete', run: () => remove(row), isDanger: true },
+      ]" />
     </template>
   </DataTable>
   <DocumentForm v-if="uploading && plan" :plan-id="plan.id" @close="uploading = false" />

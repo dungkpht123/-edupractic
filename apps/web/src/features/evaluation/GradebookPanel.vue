@@ -12,6 +12,8 @@ import ListToolbar from '@/components/ListToolbar.vue';
 import LoadState from '@/components/LoadState.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
+import RowActions from '@/components/RowActions.vue';
+import SegmentedControl from '@/components/SegmentedControl.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useAction } from '@/composables/useAction';
@@ -130,17 +132,14 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
       ? t('Bấm tên sinh viên để xem từng tiêu chí và ghi nhận xét. Điểm cơ sở hiện ra sau khi bạn nộp điểm. Sinh viên chỉ thấy kết quả khi bạn công bố.')
       : t('Bạn chấm phần điểm của cơ sở. Bấm Chấm điểm để nhập điểm, bấm tên sinh viên để xem từng tiêu chí và ghi nhận xét. Giảng viên phụ trách nhóm quyết định công bố kết quả.') }}
   </p>
-  <div v-if="isSuper" class="mb-3 flex flex-wrap gap-2">
-    <BaseButton size="sm" :variant="isLecturer ? 'primary' : 'light'" @click="kind = 'LECTURER'">{{ supervisorLabel('LECTURER') }}</BaseButton>
-    <BaseButton size="sm" :variant="isLecturer ? 'light' : 'primary'" @click="kind = 'MENTOR'">{{ supervisorLabel('MENTOR') }}</BaseButton>
-  </div>
+  <SegmentedControl v-if="isSuper" v-model="kind" class="mb-3" :options="[{ value: 'LECTURER', label: supervisorLabel('LECTURER') }, { value: 'MENTOR', label: supervisorLabel('MENTOR') }]" />
   <ListToolbar :search="list.search.value" :filtering="list.filtering.value" placeholder="Tìm kiếm trong danh sách (mã SV, họ tên, nhóm...)" :export-path="plan && `/plans/${plan.id}/evaluations/export`" :export-query="filters" @search="list.set({ search: $event })" @clear="list.clear()">
     <FilterSelect v-if="groups && groups.data.length > 1" label="Tất cả nhóm" :options="groups.data.map((group) => ({ value: group.id, label: group.name }))" :model-value="list.filters.value.groupId" @update:model-value="list.set({ groupId: $event })" />
     <FilterSelect label="Tất cả tình trạng" :options="states" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
     <template v-if="isOpen" #actions>
-      <BaseButton icon="save" variant="light" :disabled="!dirty.length" :pending="save.pending" @click="save.execute()">{{ t('Lưu nháp') }}<template v-if="dirty.length"> ({{ dirty.length }})</template></BaseButton>
+      <BaseButton v-if="dirty.length" icon="save" variant="light" :pending="save.pending" @click="save.execute()">{{ t('Lưu nháp') }} ({{ dirty.length }})</BaseButton>
       <template v-if="isLecturer">
-        <BaseButton icon="lock" variant="gray" :disabled="!holdable.length" @click="hold(holdable)">{{ t('Tạm giữ') }}<template v-if="holdable.length"> ({{ holdable.length }})</template></BaseButton>
+        <BaseButton v-if="holdable.length" icon="lock" variant="gray" @click="hold(holdable)">{{ t('Tạm giữ') }} ({{ holdable.length }})</BaseButton>
         <BaseButton icon="publish" :disabled="!picked.length" @click="publishRows(picked)">{{ t('Công bố') }}<template v-if="picked.length"> ({{ picked.length }})</template></BaseButton>
       </template>
     </template>
@@ -165,7 +164,7 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
               <th scope="col" class="number">{{ t('Xếp loại') }}</th>
             </template>
             <th scope="col" class="text-left">{{ t('Tình trạng') }}</th>
-            <th scope="col" class="text-right">{{ t('Thao tác') }}</th>
+            <th scope="col" class="w-px">{{ t('Thao tác') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -195,15 +194,15 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
                 {{ row.overall.evidence === 'WAITING' ? t('Chưa công bố được: minh chứng bắt buộc đang chờ duyệt') : t('Thiếu minh chứng bắt buộc') }}
               </span>
             </td>
-            <td class="actions text-right">
-              <div class="flex flex-wrap justify-end gap-2">
-                <BaseButton v-if="row.canEdit" :icon="opened.has(keyOf(row)) ? 'collapse' : 'edit'" size="sm" variant="light" :aria-expanded="opened.has(keyOf(row))" @click="toggle(row)">{{ opened.has(keyOf(row)) ? t('Thu gọn') : t('Chấm điểm') }}</BaseButton>
-                <template v-if="isLecturer && isOpen">
-                  <BaseButton v-if="canPublish(row)" icon="publish" size="sm" @click="publishRows([row])">{{ t('Công bố') }}</BaseButton>
-                  <BaseButton v-if="row.state === 'READY'" icon="lock" size="sm" variant="gray" @click="hold([row])">{{ t('Tạm giữ') }}</BaseButton>
-                  <BaseButton v-if="row.state === 'PUBLISHED'" icon="sendBack" size="sm" variant="dangerLight" @click="recall(row)">{{ t('Thu hồi') }}</BaseButton>
-                </template>
-              </div>
+            <td class="actions">
+              <RowActions
+                :actions="[
+                  row.canEdit && { label: opened.has(keyOf(row)) ? t('Thu gọn') : t('Chấm điểm'), icon: opened.has(keyOf(row)) ? 'collapse' : 'edit', run: () => toggle(row), isExpanded: opened.has(keyOf(row)) },
+                  isLecturer && canPublish(row) && { label: t('Công bố'), icon: 'publish', run: () => publishRows([row]), isNext: true },
+                  isLecturer && isOpen && row.state === 'READY' && { label: t('Tạm giữ'), icon: 'lock', run: () => hold([row]) },
+                  isLecturer && isOpen && row.state === 'PUBLISHED' && { label: t('Thu hồi'), icon: 'sendBack', run: () => recall(row), isDanger: true },
+                ]"
+              />
             </td>
           </tr>
           <tr v-if="row.canEdit && opened.has(keyOf(row)) && drafts[keyOf(row)]" class="scoring">
@@ -284,6 +283,7 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
   .criteria { grid-template-columns: 1fr; gap: 12px; }
   .criterion { flex-direction: row; align-items: center; gap: 12px; }
   .field { width: 124px; flex: none; }
+  .gradebook .actions:not(:has(button)) { display: none; }
   .gradebook .actions:has(button) { padding-top: 10px; }
 }
 </style>

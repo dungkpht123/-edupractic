@@ -9,6 +9,7 @@ import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import NoPlan from '@/components/NoPlan.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useAction } from '@/composables/useAction';
@@ -42,7 +43,7 @@ const canEdit = computed(() => isManager.value && ['DRAFT', 'APPROVED', 'PUBLISH
 const columns = computed<Column[]>(() => [
   { key: 'studentCode', label: 'Mã SV', nowrap: true, sort: true }, { key: 'fullName', label: 'Họ và tên', sort: true }, { key: 'className', label: 'Ngành/lớp' }, { key: 'cohort', label: 'Khóa học', nowrap: true },
   { key: 'groupName', label: 'Nhóm', nowrap: true }, { key: 'hostSchoolName', label: 'Cơ sở tiếp nhận' }, { key: 'display', label: 'Trạng thái' },
-  ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'center' } as const] : []),
 ]);
 const groupOptions = computed(() => [...(groups.value?.data ?? []).map((g) => ({ value: g.id, label: g.name })), { value: 'none', label: t('Chưa có nhóm') }]);
 
@@ -74,13 +75,11 @@ const withdraw = (row: EnrollmentRow) =>
       <template #fullName="{ row }"><b>{{ row.fullName }}</b></template>
       <template #display="{ row }"><StatusPill kind="enrollment" :value="row.display" /></template>
       <template #actions="{ row }">
-        <div class="flex justify-end gap-1.5">
-          <template v-if="row.status === 'PENDING'">
-            <BaseButton icon="confirm" size="sm" variant="light" :disabled="confirm.pending" @click="confirm.execute(row)">{{ t('Xác nhận') }}</BaseButton>
-            <BaseButton icon="removePerson" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Bỏ ghi danh') }}</BaseButton>
-          </template>
-          <BaseButton icon="withdraw" v-else-if="row.status === 'CONFIRMED'" size="sm" variant="dangerLight" @click="withdraw(row)">{{ t('Rút khỏi đợt') }}</BaseButton>
-        </div>
+        <RowActions :actions="[
+          row.status === 'PENDING' && { label: t('Xác nhận'), icon: 'confirm', run: () => confirm.execute(row), isNext: true, isDisabled: confirm.pending },
+          row.status === 'PENDING' && { label: t('Bỏ ghi danh'), icon: 'removePerson', run: () => remove(row), isDanger: true },
+          row.status === 'CONFIRMED' && { label: t('Rút khỏi đợt'), icon: 'withdraw', run: () => withdraw(row), isDanger: true },
+        ]" />
       </template>
     </DataTable>
   </template>

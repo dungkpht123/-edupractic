@@ -4,6 +4,7 @@ import type { LecturerRow, Paged } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useCurrentPlan } from '@/composables/useCurrentPlan';
@@ -22,7 +23,7 @@ const { data, error } = useApiQuery<Paged<LecturerRow>>('/lecturers', () => ({ .
 const columns = computed<Column[]>(() => [
   { key: 'lecturerCode', label: 'Mã GV', nowrap: true, sort: true }, { key: 'displayName', label: 'Họ và tên', sort: true }, { key: 'email', label: 'Liên hệ' },
   { key: 'groupCount', label: 'Số nhóm trong đợt', align: 'center' }, { key: 'accountStatus', label: 'Tài khoản' },
-  ...(isManager.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  ...(isManager.value ? [{ key: 'actions', label: 'Thao tác', align: 'center' } as const] : []),
 ]);
 /** undefined: closed. null: a new lecturer. */
 const editing = ref<LecturerRow | null>();
@@ -37,7 +38,11 @@ const editing = ref<LecturerRow | null>();
     <template #displayName="{ row }"><b>{{ row.displayName }}</b></template>
     <template #email="{ row }">{{ row.email ?? '—' }}<br /><span class="text-muted">{{ row.phone }}</span></template>
     <template #accountStatus="{ row }"><StatusPill kind="user" :value="row.accountStatus" /></template>
-    <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
+    <template #actions="{ row }">
+      <RowActions :actions="[
+        { label: t('Sửa'), icon: 'edit', run: () => (editing = row) },
+      ]" />
+    </template>
   </DataTable>
   <LecturerForm v-if="editing !== undefined" :lecturer="editing" @close="editing = undefined" />
 </template>

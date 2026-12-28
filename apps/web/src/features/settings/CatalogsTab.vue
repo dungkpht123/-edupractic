@@ -5,6 +5,7 @@ import BaseButton from '@/components/BaseButton.vue';
 import ExportButton from '@/components/ExportButton.vue';
 import BasePanel from '@/components/BasePanel.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { formatDateRange } from '@/lib/format';
@@ -15,7 +16,7 @@ const { data: years, error: yearsError } = useApiQuery<Items<AcademicYear>>('/ac
 const { data: majors, error: majorsError } = useApiQuery<Items<Major>>('/majors');
 const { data: classes, error: classesError } = useApiQuery<Items<StudentClass>>('/classes');
 
-const actions: Column = { key: 'actions', label: 'Thao tác', align: 'right' };
+const actions: Column = { key: 'actions', label: 'Thao tác', align: 'center' };
 const yearColumns: Column[] = [{ key: 'name', label: 'Năm học' }, { key: 'time', label: 'Thời gian' }, actions];
 const status: Column = { key: 'isActive', label: 'Trạng thái', align: 'center', nowrap: true };
 // The faculty is optional, so its column appears once a major has one.
@@ -36,7 +37,11 @@ const editing = ref<CatalogEntry>();
     <DataTable :columns="yearColumns" :data="years" :error="yearsError" :row-key="(row) => row.id" :min-width="420">
       <template #name="{ row }"><b>{{ row.name }}</b></template>
       <template #time="{ row }">{{ formatDateRange(row.startDate, row.endDate) }}</template>
-      <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = { kind: 'year', row }">{{ t('Sửa') }}</BaseButton></template>
+      <template #actions="{ row }">
+        <RowActions :actions="[
+          { label: t('Sửa'), icon: 'edit', run: () => (editing = { kind: 'year', row }) },
+        ]" />
+      </template>
     </DataTable>
   </BasePanel>
   <BasePanel :title="t('Ngành đào tạo')">
@@ -46,7 +51,11 @@ const editing = ref<CatalogEntry>();
       <template #faculty="{ row }">{{ row.faculty || '—' }}</template>
       <template #classCount="{ row }">{{ classCount(row.id) }}</template>
       <template #isActive="{ row }"><StatusPill kind="major" :value="row.isActive ? 'ACTIVE' : 'INACTIVE'" /></template>
-      <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = { kind: 'major', row }">{{ t('Sửa') }}</BaseButton></template>
+      <template #actions="{ row }">
+        <RowActions :actions="[
+          { label: t('Sửa'), icon: 'edit', run: () => (editing = { kind: 'major', row }) },
+        ]" />
+      </template>
     </DataTable>
   </BasePanel>
   <BasePanel :title="t('Lớp sinh viên')">
@@ -54,7 +63,11 @@ const editing = ref<CatalogEntry>();
     <DataTable :columns="classColumns" :data="classes" :error="classesError" :row-key="(row) => row.id" :min-width="560">
       <template #name="{ row }"><b>{{ row.name }}</b></template>
       <template #isActive="{ row }"><StatusPill kind="class" :value="row.isActive ? 'ACTIVE' : 'INACTIVE'" /></template>
-      <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = { kind: 'class', row }">{{ t('Sửa') }}</BaseButton></template>
+      <template #actions="{ row }">
+        <RowActions :actions="[
+          { label: t('Sửa'), icon: 'edit', run: () => (editing = { kind: 'class', row }) },
+        ]" />
+      </template>
     </DataTable>
   </BasePanel>
   <CatalogForm v-if="editing" :entry="editing" :majors="majors?.data ?? []" @close="editing = undefined" />

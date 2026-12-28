@@ -44,6 +44,8 @@ const numberOf = (index: number) => (meta.value ? (meta.value.page - 1) * meta.v
 const alignment = (column: Column) => [
   column.align === 'right' ? 'text-right' : column.align === 'center' ? 'text-center' : 'text-left',
   { 'whitespace-nowrap': column.nowrap },
+  // As narrow as its buttons. The spare width goes to the columns with text.
+  column.key === 'actions' && 'w-px',
 ];
 const sizes = [10, 20, 50, 100];
 </script>

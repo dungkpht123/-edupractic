@@ -9,6 +9,7 @@ import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import LoadState from '@/components/LoadState.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useApiQuery } from '@/composables/useApiQuery';
@@ -46,7 +47,7 @@ const stats = computed(() => {
 const columns = computed<Column[]>(() => [
   { key: 'studentCode', label: 'Mã SV', nowrap: true }, { key: 'fullName', label: 'Họ và tên' }, { key: 'content', label: 'Nội dung hướng dẫn/nhận xét' },
   { key: 'authorName', label: 'Người thực hiện' }, { key: 'updatedAt', label: 'Ngày cập nhật', nowrap: true }, { key: 'status', label: 'Trạng thái' },
-  ...(isSupervisor.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  ...(isSupervisor.value ? [{ key: 'actions', label: 'Thao tác', align: 'center' } as const] : []),
 ]);
 const writing = ref(false);
 const editing = ref<FeedbackRow>();
@@ -85,10 +86,10 @@ function closeForm() {
       <template #updatedAt="{ row }">{{ formatDate(row.updatedAt) }}</template>
       <template #status="{ row }"><StatusPill kind="feedback" :value="row.status" /></template>
       <template #actions="{ row }">
-        <div v-if="isOwnDraft(row)" class="flex justify-end gap-1.5">
-          <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa, gửi') }}</BaseButton>
-          <BaseButton icon="delete" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
-        </div>
+        <RowActions :actions="[
+          isOwnDraft(row) && { label: t('Sửa, gửi'), icon: 'edit', run: () => (editing = row) },
+          isOwnDraft(row) && { label: t('Xóa'), icon: 'delete', run: () => remove(row), isDanger: true },
+        ]" />
       </template>
     </DataTable>
   </template>

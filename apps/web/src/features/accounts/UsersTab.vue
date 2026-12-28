@@ -6,6 +6,7 @@ import BaseButton from '@/components/BaseButton.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useAction } from '@/composables/useAction';
@@ -29,7 +30,7 @@ const { data, error } = useApiQuery<Paged<UserRow>>('/users', list.params);
 const columns = computed<Column[]>(() => [
   { key: 'code', label: 'Mã tài khoản', nowrap: true, sort: true }, { key: 'username', label: 'Tên đăng nhập', sort: true }, { key: 'roles', label: 'Vai trò' },
   { key: 'lastLoginAt', label: 'Đăng nhập gần nhất', nowrap: true }, { key: 'status', label: 'Trạng thái' },
-  ...(canManage.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  ...(canManage.value ? [{ key: 'actions', label: 'Thao tác', align: 'center' } as const] : []),
 ]);
 
 /** undefined: closed. null: a new account. */
@@ -70,15 +71,13 @@ const unlock = useAction((row: UserRow) => api.post(`/users/${row.id}/unlock`), 
     <template #lastLoginAt="{ row }">{{ row.lastLoginAt ? formatDateTime(row.lastLoginAt) : t('Chưa đăng nhập') }}</template>
     <template #status="{ row }"><StatusPill kind="user" :value="row.status" /></template>
     <template #actions="{ row }">
-      <div v-if="canTouch(row)" class="flex justify-end gap-1.5">
-        <BaseButton icon="activate" v-if="row.status === 'PENDING'" size="sm" :disabled="activate.pending" @click="activate.execute(row)">{{ t('Kích hoạt') }}</BaseButton>
-        <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
-        <template v-if="row.status === 'ACTIVE'">
-          <BaseButton icon="password" size="sm" variant="gray" @click="reset(row)">{{ t('Đặt lại mật khẩu') }}</BaseButton>
-          <BaseButton icon="lock" v-if="row.id !== session.user?.id" size="sm" variant="dangerLight" @click="lock(row)">{{ t('Khóa') }}</BaseButton>
-        </template>
-        <BaseButton icon="unlock" v-if="row.status === 'LOCKED'" size="sm" variant="gray" :disabled="unlock.pending" @click="unlock.execute(row)">{{ t('Mở khóa') }}</BaseButton>
-      </div>
+      <RowActions :actions="[
+        canTouch(row) && row.status === 'PENDING' && { label: t('Kích hoạt'), icon: 'activate', run: () => activate.execute(row), isNext: true, isDisabled: activate.pending },
+        canTouch(row) && row.status === 'LOCKED' && { label: t('Mở khóa'), icon: 'unlock', run: () => unlock.execute(row), isNext: true, isDisabled: unlock.pending },
+        canTouch(row) && { label: t('Sửa'), icon: 'edit', run: () => (editing = row) },
+        canTouch(row) && row.status === 'ACTIVE' && { label: t('Đặt lại mật khẩu'), icon: 'password', run: () => reset(row) },
+        canTouch(row) && row.status === 'ACTIVE' && row.id !== session.user?.id && { label: t('Khóa'), icon: 'lock', run: () => lock(row), isDanger: true },
+      ]" />
     </template>
   </DataTable>
   <UserForm v-if="editing !== undefined" :user="editing" @close="editing = undefined" />

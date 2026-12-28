@@ -9,6 +9,7 @@ import BaseTabs from '@/components/BaseTabs.vue';
 import DetailList from '@/components/DetailList.vue';
 import LoadState from '@/components/LoadState.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useDetailTitle } from '@/composables/pageTitle';
@@ -104,17 +105,17 @@ function open() {
         <StatusPill kind="plan" :value="plan.status" />
         <BaseButton icon="switch" v-if="plan.id !== planId" variant="light" @click="open">{{ t('Chuyển sang đợt này') }}</BaseButton>
         <template v-if="isManager && plan.status === 'DRAFT'">
-          <BaseButton icon="delete" variant="dangerLight" @click="remove">{{ t('Xóa') }}</BaseButton>
           <BaseButton icon="edit" variant="light" @click="editing = true">{{ t('Sửa') }}</BaseButton>
           <BaseButton icon="send" :disabled="!readiness || readiness.blocking.length > 0" @click="submit">{{ t('Trình duyệt') }}</BaseButton>
+          <RowActions size="md" :actions="[{ label: t('Xóa'), icon: 'delete', run: remove, isDanger: true }]" />
         </template>
         <template v-if="isLeader && plan.status === 'SUBMITTED'">
           <BaseButton icon="sendBack" variant="gray" @click="giveBack">{{ t('Trả lại') }}</BaseButton>
           <BaseButton icon="confirm" @click="approve">{{ t('Phê duyệt') }}</BaseButton>
         </template>
-        <BaseButton icon="refuse" v-if="isLeader && (plan.status === 'APPROVED' || plan.status === 'PUBLISHED')" variant="dangerLight" @click="cancel">{{ t('Hủy kế hoạch') }}</BaseButton>
         <BaseButton icon="publish" v-if="isManager && plan.status === 'APPROVED'" @click="publish">{{ t('Công bố') }}</BaseButton>
         <BaseButton icon="finish" v-if="isManager && plan.status === 'PUBLISHED'" variant="light" :disabled="!readiness || readiness.blocking.length > 0" @click="close">{{ t('Kết thúc đợt') }}</BaseButton>
+        <RowActions size="md" v-if="isLeader && (plan.status === 'APPROVED' || plan.status === 'PUBLISHED')" :actions="[{ label: t('Hủy kế hoạch'), icon: 'refuse', run: cancel, isDanger: true }]" />
       </template>
       <NoticeBox v-if="readiness && (readiness.blocking.length || readiness.warnings.length)">
         <template v-if="readiness.blocking.length">

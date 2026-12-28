@@ -160,6 +160,7 @@ Tài khoản mẫu và mật khẩu được lưu trong `apps/api/demo-accounts.
 | `pnpm db:check` | Kiểm tra kết nối cơ sở dữ liệu, chỉ đọc |
 | `pnpm db:import-vinh` | Nhập danh mục ngành và trường tiếp nhận |
 | `pnpm db:demo` | Nạp dữ liệu mẫu, chỉ dùng trên máy phát triển |
+| `pnpm --filter @edupractic/api db:demo-more` 
 
 > [!WARNING]
 > `pnpm test` tạo và xóa các database `edupractic_test_*` trên máy chủ ghi trong `apps/api/.env`. Trước khi chạy, kiểm tra cả `DATABASE_URL` và `MIGRATE_DATABASE_URL` đều trỏ về `127.0.0.1`.

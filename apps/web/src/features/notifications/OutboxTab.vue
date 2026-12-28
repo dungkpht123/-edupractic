@@ -6,6 +6,7 @@ import BaseButton from '@/components/BaseButton.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useApiQuery } from '@/composables/useApiQuery';
@@ -22,7 +23,7 @@ const picked = useSelection(() => `${list.search.value}|${list.sort.value}|${lis
 const { data, error } = useApiQuery<Paged<NotificationRow>>('/notifications', list.params);
 const columns: Column[] = [
   { key: 'code', label: 'Mã', nowrap: true }, { key: 'title', label: 'Nội dung' }, { key: 'audience', label: 'Đối tượng nhận' }, { key: 'createdAt', label: 'Ngày tạo', nowrap: true },
-  { key: 'status', label: 'Trạng thái' }, { key: 'actions', label: 'Thao tác', align: 'right' },
+  { key: 'status', label: 'Trạng thái' }, { key: 'actions', label: 'Thao tác', align: 'center' },
 ];
 /** undefined: closed. null: a new notification. */
 const editing = ref<NotificationRow | null>();
@@ -54,11 +55,11 @@ const remove = (row: NotificationRow) =>
       <button v-if="row.status === 'SENT'" type="button" class="link mt-1.5 block text-xs" @click="viewing = row">{{ t('{read}/{count} đã đọc', { read: row.readCount, count: row.recipientCount }) }}</button>
     </template>
     <template #actions="{ row }">
-      <div v-if="row.status === 'DRAFT'" class="flex justify-end gap-1.5">
-        <BaseButton icon="send" size="sm" @click="send(row)">{{ t('Gửi') }}</BaseButton>
-        <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
-        <BaseButton icon="delete" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
-      </div>
+      <RowActions :actions="[
+        row.status === 'DRAFT' && { label: t('Gửi'), icon: 'send', run: () => send(row), isNext: true },
+        row.status === 'DRAFT' && { label: t('Sửa'), icon: 'edit', run: () => (editing = row) },
+        row.status === 'DRAFT' && { label: t('Xóa'), icon: 'delete', run: () => remove(row), isDanger: true },
+      ]" />
     </template>
   </DataTable>
   <NotificationForm v-if="editing !== undefined" :notification="editing" @close="editing = undefined" />

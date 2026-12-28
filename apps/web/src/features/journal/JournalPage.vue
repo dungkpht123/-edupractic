@@ -8,6 +8,7 @@ import DataTable, { type Column } from '@/components/DataTable.vue';
 import FilterSelect from '@/components/FilterSelect.vue';
 import ListToolbar from '@/components/ListToolbar.vue';
 import PlanSummary from '@/components/PlanSummary.vue';
+import RowActions from '@/components/RowActions.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useApiQuery } from '@/composables/useApiQuery';
@@ -43,7 +44,7 @@ const stats = computed(() => {
 const columns = computed<Column[]>(() => [
   { key: 'day', label: 'Ngày', nowrap: true, sort: true },
   ...(isStudent.value ? [] : [{ key: 'studentCode', label: 'Mã SV', nowrap: true } as const, { key: 'fullName', label: 'Họ và tên' } as const]),
-  { key: 'content', label: 'Nội dung công việc' }, { key: 'status', label: 'Trạng thái' }, { key: 'actions', label: 'Thao tác', align: 'right' },
+  { key: 'content', label: 'Nội dung công việc' }, { key: 'status', label: 'Trạng thái' }, { key: 'actions', label: 'Thao tác', align: 'center' },
 ]);
 // A draft is seen by the student alone.
 const statuses = computed(() => optionsOf('journal').filter((option) => isStudent.value || option.value !== 'DRAFT'));
@@ -79,13 +80,11 @@ const remove = (row: JournalRow) =>
       <span v-if="row.status === 'NEEDS_REVISION' && row.reviewComment" class="mt-1 block max-w-[32ch] text-xs">{{ t('Góp ý: {comment}', { comment: row.reviewComment }) }}</span>
     </template>
     <template #actions="{ row }">
-      <div class="flex justify-end gap-1.5">
-        <template v-if="row.canEdit">
-          <BaseButton icon="edit" size="sm" variant="light" @click="writing = row">{{ t('Sửa, nộp') }}</BaseButton>
-          <BaseButton icon="delete" v-if="row.status === 'DRAFT'" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
-        </template>
-        <BaseButton :icon="row.canConfirm || row.canCheck ? 'confirm' : 'view'" v-else size="sm" :variant="row.canConfirm || row.canCheck ? 'primary' : 'light'" @click="opened = row">{{ row.canConfirm ? t('Xác nhận') : row.canCheck ? t('Kiểm tra') : t('Xem') }}</BaseButton>
-      </div>
+      <RowActions :actions="[
+        row.canEdit && { label: t('Sửa, nộp'), icon: 'edit', run: () => (writing = row) },
+        !row.canEdit && { label: row.canConfirm ? t('Xác nhận') : row.canCheck ? t('Kiểm tra') : t('Xem'), icon: row.canConfirm || row.canCheck ? 'confirm' : 'view', run: () => (opened = row), isNext: row.canConfirm || row.canCheck },
+        row.canEdit && row.status === 'DRAFT' && { label: t('Xóa'), icon: 'delete', run: () => remove(row), isDanger: true },
+      ]" />
     </template>
   </DataTable>
   <JournalForm v-if="writing !== undefined && plan && enrollmentId" :plan="plan" :enrollment-id="enrollmentId" :entry="writing" @close="writing = undefined" />

@@ -12,6 +12,7 @@
     "db:migrate": "prisma generate && prisma migrate deploy && node prisma/seed.ts",
     "db:import-vinh": "node prisma/import-vinh.ts",
     "db:demo": "node prisma/demo.ts",
+    "db:demo-more": "node prisma/demo-more.ts",
     "test": "pnpm build && node --test test/*.test.ts"
   },
   "dependencies": {
