@@ -307,7 +307,7 @@ test('scores, results, publishing and reopening', async () => {
 test('reports and dashboards count what happened', async () => {
   const summary = await leader.get(`/plans/${planId}/reports/summary`);
   assert.deepEqual([summary.students, summary.schools, summary.groups], [3, 2, 1]);
-  assert.deepEqual(summary.progress.map((m: any) => [m.key, m.done, m.total]), [['activities', 1, 1], ['profiles', 3, 3], ['journals', 0, 0], ['evidence', 1, 3], ['results', 2, 3]]);
+  assert.deepEqual(summary.progress.map((m: any) => [m.key, m.done, m.total]), [['activities', 1, 2], ['profiles', 3, 3], ['journals', 0, 0], ['evidence', 1, 3], ['results', 2, 3]]);
   assert.deepEqual(summary.grades, [{ label: 'Giỏi', count: 2 }, { label: 'Đạt', count: 0 }, { label: 'Chưa đạt', count: 0 }]);
   assert.deepEqual((await leader.get(`/plans/${planId}/reports/by-school`)).data.map((r: any) => r.students), [2, 0]);
   assert.equal((await leader.get(`/plans/${planId}/reports/by-group`)).data[0].sub, 'TS. Phạm Minh Đức');

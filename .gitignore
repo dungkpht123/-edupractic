@@ -11,3 +11,5 @@ apps/api/src/generated/
 build_guide.py
 *.md
 *.spl
+test-results/
+playwright-report/
