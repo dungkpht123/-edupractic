@@ -45,6 +45,7 @@ export type Tone = 'green' | 'orange' | 'gray';
 type StatusMap<T extends string> = Record<T, { label: Label; tone: Tone }>;
 const s = (label: Label, tone: Tone) => ({ label, tone });
 
+type CatalogStatus = 'ACTIVE' | 'INACTIVE';
 const statusMaps = {
   user: { PENDING: s('Chưa kích hoạt', 'orange'), ACTIVE: s('Đang hoạt động', 'green'), LOCKED: s('Đã khóa', 'gray') } satisfies StatusMap<UserStatus>,
   plan: {
@@ -75,6 +76,8 @@ const statusMaps = {
   feedback: { DRAFT: s('Bản nháp', 'orange'), SENT: s('Đã gửi', 'green') } satisfies StatusMap<FeedbackStatus>,
   evaluation: { NOT_STARTED: s('Chưa đánh giá', 'gray'), DRAFT: s('Đang chấm', 'orange'), SUBMITTED: s('Đã nộp phiếu', 'green') } satisfies StatusMap<EvaluationDisplay>,
   result: { NONE: s('Chưa tổng hợp', 'gray'), AGGREGATED: s('Đã tổng hợp', 'orange'), PUBLISHED: s('Đã công bố', 'green') } satisfies StatusMap<ResultStatus | 'NONE'>,
+  major: { ACTIVE: s('Đang đào tạo', 'green'), INACTIVE: s('Ngừng đào tạo', 'gray') } satisfies StatusMap<CatalogStatus>,
+  class: { ACTIVE: s('Đang hoạt động', 'green'), INACTIVE: s('Ngừng hoạt động', 'gray') } satisfies StatusMap<CatalogStatus>,
   notification: { DRAFT: s('Bản nháp', 'orange'), SENT: s('Đã gửi', 'green') } satisfies StatusMap<NotificationStatus>,
 };
 export type StatusKind = keyof typeof statusMaps;

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { AcademicYear, Items, Major, StudentClass } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import ExportButton from '@/components/ExportButton.vue';
 import BasePanel from '@/components/BasePanel.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
+import StatusPill from '@/components/StatusPill.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { formatDateRange } from '@/lib/format';
 import { t } from '@/lib/i18n';
@@ -16,8 +17,15 @@ const { data: classes, error: classesError } = useApiQuery<Items<StudentClass>>(
 
 const actions: Column = { key: 'actions', label: 'Thao tác', align: 'right' };
 const yearColumns: Column[] = [{ key: 'name', label: 'Năm học' }, { key: 'time', label: 'Thời gian' }, actions];
-const majorColumns: Column[] = [{ key: 'code', label: 'Mã ngành' }, { key: 'name', label: 'Tên ngành' }, { key: 'faculty', label: 'Khoa' }, { key: 'isActive', label: 'Trạng thái' }, actions];
-const classColumns: Column[] = [{ key: 'code', label: 'Mã lớp' }, { key: 'name', label: 'Tên lớp' }, { key: 'majorName', label: 'Ngành' }, { key: 'cohort', label: 'Khóa học' }, { key: 'isActive', label: 'Trạng thái' }, actions];
+const status: Column = { key: 'isActive', label: 'Trạng thái', align: 'center', nowrap: true };
+// The faculty is optional, so its column appears once a major has one.
+const majorColumns = computed<Column[]>(() => [
+  { key: 'code', label: 'Mã ngành', nowrap: true }, { key: 'name', label: 'Tên ngành' },
+  ...(majors.value?.data.some((major) => major.faculty) ? [{ key: 'faculty', label: 'Khoa' } as const] : []),
+  { key: 'classCount', label: 'Số lớp', align: 'center', nowrap: true }, status, actions,
+]);
+const classCount = (majorId: string) => classes.value?.data.filter((item) => item.majorId === majorId).length ?? '—';
+const classColumns: Column[] = [{ key: 'code', label: 'Mã lớp' }, { key: 'name', label: 'Tên lớp' }, { key: 'majorName', label: 'Ngành' }, { key: 'cohort', label: 'Khóa học' }, status, actions];
 
 const editing = ref<CatalogEntry>();
 </script>
@@ -35,7 +43,9 @@ const editing = ref<CatalogEntry>();
     <template #actions><ExportButton path="/majors/export" /><BaseButton variant="light" @click="editing = { kind: 'major' }">{{ t('Thêm ngành') }}</BaseButton></template>
     <DataTable :columns="majorColumns" :data="majors" :error="majorsError" :row-key="(row) => row.id" :min-width="520">
       <template #name="{ row }"><b>{{ row.name }}</b></template>
-      <template #isActive="{ row }">{{ row.isActive ? t('Đang dùng') : t('Ngừng dùng') }}</template>
+      <template #faculty="{ row }">{{ row.faculty || '—' }}</template>
+      <template #classCount="{ row }">{{ classCount(row.id) }}</template>
+      <template #isActive="{ row }"><StatusPill kind="major" :value="row.isActive ? 'ACTIVE' : 'INACTIVE'" /></template>
       <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="editing = { kind: 'major', row }">{{ t('Sửa') }}</BaseButton></template>
     </DataTable>
   </BasePanel>
@@ -43,7 +53,7 @@ const editing = ref<CatalogEntry>();
     <template #actions><ExportButton path="/classes/export" /><BaseButton variant="light" @click="editing = { kind: 'class' }">{{ t('Thêm lớp') }}</BaseButton></template>
     <DataTable :columns="classColumns" :data="classes" :error="classesError" :row-key="(row) => row.id" :min-width="560">
       <template #name="{ row }"><b>{{ row.name }}</b></template>
-      <template #isActive="{ row }">{{ row.isActive ? t('Đang dùng') : t('Ngừng dùng') }}</template>
+      <template #isActive="{ row }"><StatusPill kind="class" :value="row.isActive ? 'ACTIVE' : 'INACTIVE'" /></template>
       <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="editing = { kind: 'class', row }">{{ t('Sửa') }}</BaseButton></template>
     </DataTable>
   </BasePanel>

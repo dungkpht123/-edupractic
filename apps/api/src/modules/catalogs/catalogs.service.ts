@@ -63,8 +63,8 @@ export class CatalogsService {
   }
 
   exportYears(query: ExportQuery) { return this.exportCatalog(query, () => this.years(), 'Năm học', 'Nam-hoc', (row) => [row.name, dayCell(row.startDate), dayCell(row.endDate)], ['Năm học', 'Bắt đầu', 'Kết thúc']); }
-  exportMajors(query: ExportQuery) { return this.exportCatalog(query, () => this.majors(), 'Ngành', 'Nganh', (row) => [row.code, row.name, row.faculty, row.isActive ? 'Đang dùng' : 'Ngừng dùng'], ['Mã ngành', 'Tên ngành', 'Khoa', 'Trạng thái']); }
-  exportClasses(query: ExportQuery) { return this.exportCatalog(query, () => this.classes(), 'Lớp', 'Lop', (row) => [row.code, row.name, row.cohort, row.majorName, row.isActive ? 'Đang dùng' : 'Ngừng dùng'], ['Mã lớp', 'Tên lớp', 'Khóa học', 'Ngành', 'Trạng thái']); }
+  exportMajors(query: ExportQuery) { return this.exportCatalog(query, () => this.majors(), 'Ngành', 'Nganh', (row) => [row.code, row.name, row.faculty, row.isActive ? 'Đang đào tạo' : 'Ngừng đào tạo'], ['Mã ngành', 'Tên ngành', 'Khoa', 'Trạng thái']); }
+  exportClasses(query: ExportQuery) { return this.exportCatalog(query, () => this.classes(), 'Lớp', 'Lop', (row) => [row.code, row.name, row.cohort, row.majorName, row.isActive ? 'Đang hoạt động' : 'Ngừng hoạt động'], ['Mã lớp', 'Tên lớp', 'Khóa học', 'Ngành', 'Trạng thái']); }
 
   private async exportCatalog<T extends { id: string; name: string }>(
     query: ExportQuery, load: () => Promise<Items<T>>, kind: string, fileName: string, values: (row: T) => (string | number | null)[], headers: string[],

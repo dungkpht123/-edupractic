@@ -46,7 +46,7 @@ const save = useAction(
           <option v-for="major in majors.filter((m) => m.isActive || m.id === form.majorId)" :key="major.id" :value="major.id">{{ major.name }}</option>
         </select>
       </FormField>
-      <label class="flex cursor-pointer items-center gap-2 text-base tablet:col-span-2"><input v-model="form.isActive" type="checkbox" class="check" /><span>{{ t('Đang dùng') }}</span></label>
+      <label class="flex cursor-pointer items-center gap-2 text-base tablet:col-span-2"><input v-model="form.isActive" type="checkbox" class="check" /><span>{{ entry.kind === 'major' ? t('Đang đào tạo') : t('Đang hoạt động') }}</span></label>
     </template>
   </FormModal>
 </template>
