@@ -245,6 +245,7 @@ export const en = {
   'Chưa có nhóm': 'No group',
   'Kết quả cả đợt': 'Results of the placement',
   'Chấm điểm': 'Scoring',
+  'Quy về thang 10': 'Out of 10',
   'Chưa chấm': 'Not scored',
   'Đã nộp điểm': 'Scores submitted',
   'Chờ cơ sở chấm': 'Waiting for the school',

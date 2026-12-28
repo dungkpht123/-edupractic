@@ -151,7 +151,7 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
   <section class="mb-[17px] overflow-hidden rounded-panel border border-line bg-surface shadow-panel">
     <LoadState v-if="!data" :error="error" />
     <EmptyState v-else-if="!rows.length">{{ t('Không có sinh viên nào phù hợp.') }}</EmptyState>
-    <div v-else class="relative overflow-x-auto">
+    <div v-else class="frame relative overflow-x-auto">
       <table class="gradebook table-lines text-sm">
         <thead>
           <tr>
@@ -206,20 +206,31 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
               </div>
             </td>
           </tr>
-          <tr v-if="row.canEdit && opened.has(keyOf(row)) && drafts[keyOf(row)]" class="scoring bg-head">
+          <tr v-if="row.canEdit && opened.has(keyOf(row)) && drafts[keyOf(row)]" class="scoring">
             <td :colspan="isLecturer ? 9 : 4">
-              <div class="flex flex-wrap items-end justify-end gap-x-5 gap-y-3">
-                <label v-for="criterion in criteria" :key="criterion.id" class="criterion">
-                  <span class="text-muted">{{ criterion.name }} <b class="whitespace-nowrap">/ {{ formatNumber(criterion.maxScore) }}</b></span>
-                  <input
-                    v-model.number="drafts[keyOf(row)]!.scores[criterion.id]"
-                    class="input score tabular-nums"
-                    type="number" inputmode="decimal" min="0" :max="criterion.maxScore" step="0.01"
-                    :aria-label="`${row.fullName}: ${criterion.name}`"
-                    @input="drafts[keyOf(row)]!.isDirty = true"
-                  />
-                </label>
-                <BaseButton icon="send" :disabled="ownScore(row) === null" @click="submit(row)">{{ t('Nộp điểm') }}</BaseButton>
+              <div class="sheet">
+                <div class="criteria">
+                  <label v-for="criterion in criteria" :key="criterion.id" class="criterion">
+                    <span class="leading-snug font-semibold">{{ criterion.name }}</span>
+                    <span class="field">
+                      <input
+                        v-model.number="drafts[keyOf(row)]!.scores[criterion.id]"
+                        class="input score tabular-nums"
+                        type="number" inputmode="decimal" min="0" :max="criterion.maxScore" step="0.01" placeholder="0"
+                        :aria-label="`${row.fullName}: ${criterion.name}`"
+                        @input="drafts[keyOf(row)]!.isDirty = true"
+                      />
+                      <span class="max" aria-hidden="true">/ {{ formatNumber(criterion.maxScore) }}</span>
+                    </span>
+                  </label>
+                </div>
+                <div class="outcome">
+                  <div>
+                    <span class="block text-muted">{{ t('Quy về thang 10') }}</span>
+                    <strong class="block text-3xl leading-tight font-extrabold tabular-nums" :class="ownScore(row) === null ? 'text-muted' : 'text-brand-ink'">{{ formatScore(ownScore(row)) }}</strong>
+                  </div>
+                  <BaseButton icon="send" :disabled="ownScore(row) === null" @click="submit(row)">{{ t('Nộp điểm') }}</BaseButton>
+                </div>
               </div>
             </td>
           </tr>
@@ -239,8 +250,23 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
 .gradebook th:last-child, .gradebook td:last-child { padding-right: 16px; }
 .student { min-width: 208px; }
 .figure { text-align: center; font-variant-numeric: tabular-nums; }
-.criterion { display: flex; max-width: 230px; align-items: center; gap: 8px; }
-.score { width: 72px; flex: none; padding-inline: 6px; text-align: center; }
+/* The score sheet of one student: equal fields side by side, then what they add up to. */
+.gradebook .scoring td { padding: 12px 16px 16px; }
+/* The sheet keeps to the visible width while the table behind it scrolls sideways. */
+.frame { container-type: inline-size; }
+.sheet { position: sticky; left: 16px; display: flex; width: calc(100cqw - 32px); align-items: stretch; gap: 20px; padding: 16px 18px; border: 1px solid var(--color-hover-line); border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-panel); }
+.criteria { display: grid; flex: 1; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 16px; }
+.criterion { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.field { position: relative; display: block; }
+.score { height: 46px; padding-right: 48px; font-size: 18px; font-weight: 700; appearance: textfield; }
+.score::placeholder { font-weight: 400; opacity: 0.45; }
+.score::-webkit-inner-spin-button, .score::-webkit-outer-spin-button { margin: 0; appearance: none; }
+.max { position: absolute; top: 50%; right: 14px; transform: translateY(-50%); color: var(--color-muted); font-size: 14px; pointer-events: none; }
+.outcome { display: flex; flex: none; align-items: center; gap: 20px; padding-left: 20px; border-left: 1px solid var(--color-line); }
+@container (max-width: 860px) {
+  .sheet { flex-direction: column; gap: 16px; }
+  .outcome { justify-content: space-between; padding: 14px 0 0; border-top: 1px solid var(--color-line); border-left: 0; }
+}
 /* On a phone every student becomes a card, so nobody scrolls sideways to reach a field. */
 @media (max-width: 700px) {
   .gradebook, .gradebook tbody { display: block; }
@@ -252,9 +278,12 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
   .gradebook .figure { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .gradebook .figure::before { content: attr(data-label); font-size: 14px; font-weight: 400; color: var(--color-muted); text-align: left; }
   .gradebook td + td { border-left: 0; }
-  .gradebook .scoring { padding-top: 6px; }
-  .criterion { width: 100%; max-width: none; justify-content: space-between; }
-  .score { width: 88px; }
+  .gradebook .scoring { padding-top: 0; }
+  .gradebook .scoring td { padding: 0; }
+  .sheet { position: static; width: auto; padding: 14px; }
+  .criteria { grid-template-columns: 1fr; gap: 12px; }
+  .criterion { flex-direction: row; align-items: center; gap: 12px; }
+  .field { width: 124px; flex: none; }
   .gradebook .actions:has(button) { padding-top: 10px; }
 }
 </style>
