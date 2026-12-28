@@ -136,7 +136,7 @@ Cột "Nơi bảo đảm" cho biết quy tắc được chặn ở đâu. **CSDL
 | BR-18 | Chỉ tổng hợp khi đã nộp đủ phiếu của các phía có trọng số lớn hơn 0 | Service |
 | BR-19 | Điểm tổng hợp do server tính theo công thức dưới đây, không nhập tay | Service |
 | BR-20 | "Hoàn thành" đòi hỏi xếp loại đạt **và** mọi hạng mục bắt buộc đã được xác nhận | Service |
-| BR-21 | Chỉ cán bộ quản lý được mở lại kết quả hoặc phiếu, phải có lý do. Muốn mở phiếu thì mở kết quả trước | Service |
+| BR-21 | Chỉ cán bộ quản lý được mở lại kết quả hoặc phiếu, phải có lý do. Muốn mở phiếu thì mở kết quả trước. Mở lại kết quả đã công bố thì lưu bản cũ (không sửa, không xóa được) và báo cho sinh viên. Chỉ QL, LĐ xem các bản cũ | Service, CSDL |
 | BR-22 | Chỉ kết thúc kế hoạch khi mọi sinh viên chưa rút đều có kết quả đã công bố. Sau đó toàn bộ dữ liệu đợt chỉ còn đọc | Service |
 | BR-23 | Sinh viên rút phải có lý do, được trả lại chỉ tiêu và không tính vào các tỷ lệ | CSDL (lý do), Service |
 | BR-24 | Thay người phụ trách giữa đợt: dữ liệu đã tạo giữ nguyên tác giả, phiếu nháp và việc chưa xử lý chuyển cho người mới | Service |

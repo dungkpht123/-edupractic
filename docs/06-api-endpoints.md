@@ -224,8 +224,8 @@ QL không thao tác được với tài khoản quản trị viên và không c�
 | GET | `/plans/:id/results/export` | QL, LĐ | Điểm 0 khác ô trống chưa chấm |
 | POST | `/plans/:id/results/aggregate` | QL | Trả về danh sách còn thiếu phiếu |
 | POST | `/plans/:id/results/publish` | QL | Cập nhật ghi danh, gửi thông báo |
-| GET | `/enrollments/:id/result` | QL, LĐ, GV, CS, SV | GV, CS, SV chỉ thấy khi đã công bố |
-| POST | `/enrollments/:id/result/reopen` | QL | Bắt buộc lý do |
+| GET | `/enrollments/:id/result` | QL, LĐ, GV, CS, SV | GV, CS, SV chỉ thấy khi đã công bố. `history` chỉ có dữ liệu với QL, LĐ |
+| POST | `/enrollments/:id/result/reopen` | QL | Bắt buộc lý do. Nếu đã công bố thì lưu bản cũ và báo sinh viên |
 | GET | `/enrollments/:id/proposal` | QL, LĐ, GV | Hai phiếu và đề xuất xếp loại |
 | PUT | `/enrollments/:id/proposal` | GV | Gửi hoặc sửa đề xuất, BR-33 |
 

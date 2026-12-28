@@ -201,6 +201,7 @@ model User {
   authoredFeedbacks     Feedback[]
   evaluations           Evaluation[]
   aggregatedResults     EnrollmentResult[]
+  reopenedResults       ResultVersion[]
   sentNotifications     Notification[]
   receivedNotifications NotificationRecipient[]
   auditLogs             AuditLog[]
@@ -503,19 +504,20 @@ model Enrollment {
   createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  plan        InternshipPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
-  student     StudentProfile    @relation(fields: [studentId], references: [userId], onDelete: Restrict)
-  group       InternshipGroup?  @relation(fields: [groupId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict)
-  attendances Attendance[]
-  submissions Submission[]
-  feedbacks   Feedback[]
-  evaluations Evaluation[]
-  result      EnrollmentResult?
-  memberships GroupMembership[]
-  checkIns    CheckIn[]
-  journal     JournalEntry[]
-  messages    Message[]
-  proposal    GradeProposal?
+  plan           InternshipPlan    @relation(fields: [planId], references: [id], onDelete: Restrict)
+  student        StudentProfile    @relation(fields: [studentId], references: [userId], onDelete: Restrict)
+  group          InternshipGroup?  @relation(fields: [groupId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict)
+  attendances    Attendance[]
+  submissions    Submission[]
+  feedbacks      Feedback[]
+  evaluations    Evaluation[]
+  result         EnrollmentResult?
+  memberships    GroupMembership[]
+  checkIns       CheckIn[]
+  journal        JournalEntry[]
+  messages       Message[]
+  proposal       GradeProposal?
+  resultVersions ResultVersion[]
 
   @@unique([planId, studentId])
   @@unique([id, planId])
@@ -848,9 +850,10 @@ model GradeLevel {
   minScore  Decimal @map("min_score") @db.Decimal(4, 2)
   isPassing Boolean @map("is_passing")
 
-  plan      InternshipPlan     @relation(fields: [planId], references: [id], onDelete: Restrict)
-  results   EnrollmentResult[]
-  proposals GradeProposal[]
+  plan           InternshipPlan     @relation(fields: [planId], references: [id], onDelete: Restrict)
+  results        EnrollmentResult[]
+  proposals      GradeProposal[]
+  resultVersions ResultVersion[]
 
   @@unique([planId, label])
   @@unique([planId, minScore])
@@ -937,6 +940,29 @@ model EnrollmentResult {
   @@index([planId, status])
   @@index([gradeLevelId])
   @@map("enrollment_results")
+}
+
+// A published result that was reopened, kept as the student saw it. The database refuses changes to these rows.
+model ResultVersion {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  enrollmentId  String           @map("enrollment_id") @db.Uuid
+  planId        String           @map("plan_id") @db.Uuid
+  lecturerScore Decimal?         @map("lecturer_score") @db.Decimal(4, 2)
+  mentorScore   Decimal?         @map("mentor_score") @db.Decimal(4, 2)
+  finalScore    Decimal          @map("final_score") @db.Decimal(4, 2)
+  gradeLevelId  String           @map("grade_level_id") @db.Uuid
+  outcome       EnrollmentStatus
+  publishedAt   DateTime         @map("published_at") @db.Timestamptz(3)
+  reopenedById  String           @map("reopened_by_id") @db.Uuid
+  reopenedAt    DateTime         @default(now()) @map("reopened_at") @db.Timestamptz(3)
+  reason        String
+
+  enrollment Enrollment @relation(fields: [enrollmentId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict)
+  gradeLevel GradeLevel @relation(fields: [gradeLevelId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict)
+  reopenedBy User       @relation(fields: [reopenedById], references: [id], onDelete: Restrict)
+
+  @@index([enrollmentId, reopenedAt])
+  @@map("result_versions")
 }
 
 // ---------------------------------------------------------------------------

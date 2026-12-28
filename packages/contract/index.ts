@@ -481,6 +481,22 @@ export interface Result {
   status: ResultStatus;
   publishedAt: string | null;
 }
+/** A published result that was reopened later. */
+export interface ResultVersion {
+  id: string;
+  lecturerScore: number | null;
+  mentorScore: number | null;
+  finalScore: number;
+  letter: string;
+  gradeLabel: string;
+  outcome: EnrollmentStatus;
+  publishedAt: string;
+  reopenedAt: string;
+  reopenedBy: string;
+  reason: string;
+}
+/** `history` has the newest version first and is filled for the office only. */
+export interface StudentResult { result: Result | null; history: ResultVersion[] }
 
 export interface InboxRow { id: string; code: string; title: string; content: string; sender: string; sentAt: string; readAt: string | null; page: string | null; query: Record<string, string> }
 export interface NotificationRow {

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Paged, Result, ResultRow } from '@edupractic/contract';
+import type { Paged, ResultRow, ResultVersion, StudentResult } from '@edupractic/contract';
 import { statusCell } from '../../common/cells.ts';
 import { currentUser } from '../../common/context.ts';
 import { rule, stateChanged } from '../../common/errors.ts';
@@ -10,7 +10,7 @@ import { finalScore, gradeFor, letterFor } from '../../common/score.ts';
 import { missingEvidence } from '../../db/figures.ts';
 import { audit, notify } from '../../db/log.ts';
 import { PrismaService } from '../../db/prisma.service.ts';
-import { active, identityRow, studentIdentity } from '../../db/rows.ts';
+import { active, identityRow, person, studentIdentity } from '../../db/rows.ts';
 import { getEnrollment, getPlan, isOffice, lockEnrollments, lockPlan } from '../../db/scope.ts';
 import type { Evaluation } from '../../generated/prisma/client.ts';
 import type { SupervisorKind } from '../../generated/prisma/enums.ts';
@@ -126,30 +126,51 @@ export class ResultsService {
     });
   }
 
-  /** Lecturers, mentors and students see a result only after it is published. */
-  async ofStudent(enrollmentId: string): Promise<{ result: Result | null }> {
+  /** Lecturers, mentors and students see a result only after it is published, and never an earlier version. */
+  async ofStudent(enrollmentId: string): Promise<StudentResult> {
     const { plan, status: outcome } = await getEnrollment(this.db, enrollmentId);
     const result = await this.db.enrollmentResult.findUnique({ where: { enrollmentId }, include: { gradeLevel: true } });
-    if (!result || (!isOffice() && result.status !== 'PUBLISHED')) return { result: null };
+    const history = isOffice() ? await this.history(enrollmentId) : [];
+    if (!result || (!isOffice() && result.status !== 'PUBLISHED')) return { result: null, history };
     return {
       result: {
         lecturerScore: numberOrNull(result.lecturerScore), mentorScore: numberOrNull(result.mentorScore), lecturerWeight: plan.lecturerWeight!, mentorWeight: plan.mentorWeight!,
         finalScore: Number(result.finalScore), ...letterFor(Number(result.finalScore)), gradeLabel: result.gradeLevel.label, isPassing: result.gradeLevel.isPassing, outcome,
         missingEvidence: await missingEvidence(this.db, plan.id, enrollmentId), status: result.status, publishedAt: result.publishedAt?.toISOString() ?? null,
       },
+      history,
     };
   }
 
-  /** BR-21. */
+  private async history(enrollmentId: string): Promise<ResultVersion[]> {
+    const rows = await this.db.resultVersion.findMany({ where: { enrollmentId }, include: { gradeLevel: true, reopenedBy: person }, orderBy: { reopenedAt: 'desc' } });
+    return rows.map((row) => ({
+      id: row.id, lecturerScore: numberOrNull(row.lecturerScore), mentorScore: numberOrNull(row.mentorScore), finalScore: Number(row.finalScore),
+      letter: letterFor(Number(row.finalScore)).letter, gradeLabel: row.gradeLevel.label, outcome: row.outcome,
+      publishedAt: row.publishedAt.toISOString(), reopenedAt: row.reopenedAt.toISOString(), reopenedBy: row.reopenedBy.fullName, reason: row.reason,
+    }));
+  }
+
+  /** BR-21. A result the student has already seen is kept as a version, and the student is told. */
   reopen(enrollmentId: string, why: string) {
     return this.db.write(async (tx) => {
-      const { planId, student } = await getEnrollment(tx, enrollmentId);
+      const { planId, plan, studentId, student } = await getEnrollment(tx, enrollmentId);
       await lockPlan(tx, planId, ['PUBLISHED']);
       await lockEnrollments(tx, [enrollmentId]);
       const result = (await tx.enrollmentResult.findUnique({ where: { enrollmentId } })) ?? stateChanged();
       await tx.enrollmentResult.delete({ where: { enrollmentId } });
-      if (result.status === 'PUBLISHED') await tx.enrollment.update({ where: { id: enrollmentId }, data: { status: 'CONFIRMED' } });
-      const { lecturerScore, mentorScore, finalScore: total, status } = result;
+      const { lecturerScore, mentorScore, finalScore: total, gradeLevelId, status, publishedAt } = result;
+      if (status === 'PUBLISHED') {
+        // Read under the lock, because the outcome belongs to the version that is being replaced.
+        const { status: outcome } = await tx.enrollment.findUniqueOrThrow({ where: { id: enrollmentId }, select: { status: true } });
+        await tx.resultVersion.create({
+          data: { enrollmentId, planId, lecturerScore, mentorScore, finalScore: total, gradeLevelId, outcome, publishedAt: publishedAt!, reopenedById: currentUser().id, reason: why },
+        });
+        await tx.enrollment.update({ where: { id: enrollmentId }, data: { status: 'CONFIRMED' } });
+        // The reason is written for the office, so the student is not shown it.
+        await notify(tx, [studentId], stored('Kết quả kiến tập đang được xem xét lại'),
+          stored('Kết quả {name} đã được mở lại để rà soát. Bạn sẽ nhận thông báo khi có kết quả mới.', { name: plan.name }));
+      }
       await audit(tx, 'result.reopen', stored('Mở lại kết quả của {name}', { name: student.user.fullName }), {
         planId, entityId: enrollmentId, reason: why, before: { lecturerScore, mentorScore, finalScore: total, status },
       });

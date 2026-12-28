@@ -177,6 +177,8 @@ export const en = {
   'Kết quả kiến tập đã được công bố': 'Placement results have been published',
   'Bạn có thể xem kết quả {name} trong mục Đánh giá & kết quả.': 'You can see your result for {name} under Evaluation & results.',
   'Mở lại kết quả của {name}': 'Reopened the result of {name}',
+  'Kết quả kiến tập đang được xem xét lại': 'Your placement result is under review',
+  'Kết quả {name} đã được mở lại để rà soát. Bạn sẽ nhận thông báo khi có kết quả mới.': 'Your result for {name} has been reopened for review. You will be notified when a new result is published.',
   'Vui lòng chọn ít nhất một tệp.': 'Please choose at least one file.',
   'Mỗi lần nộp tối đa 5 tệp.': 'A submission can have at most 5 files.',
   'Tệp {name} không phải PDF, DOCX, JPG hoặc PNG.': 'The file {name} is not a PDF, DOCX, JPG or PNG.',

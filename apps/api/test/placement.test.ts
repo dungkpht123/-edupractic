@@ -296,12 +296,32 @@ test('scores, results, publishing and reopening', async () => {
 
   const row = (await manager.get(`/plans/${planId}/results`)).data.find((r: any) => r.enrollmentId === first.id);
   await manager.refused(422, 'POST', `/evaluations/${row.lecturerForm.id}/reopen`, { reason: 'Nhập nhầm' });
+  assert.deepEqual((await manager.get(`/enrollments/${first.id}/result`)).history, []);
   await manager.post(`/enrollments/${first.id}/result/reopen`, { reason: 'Nhập nhầm' });
+  // The student is told, without the reason, and only the office reads the version that was replaced.
+  const notices = async (client: typeof admin) => (await client.get('/notifications/inbox')).data.filter((n: any) => n.title === 'Kết quả kiến tập đang được xem xét lại');
+  const [notice, ...others] = await notices(students[0]!.client);
+  assert.deepEqual([others.length, notice.content.includes('Nhập nhầm')], [0, false]);
+  assert.equal((await notices(students[1]!.client)).length, 0);
+  for (const reader of [students[0]!.client, lecturer, mentor]) assert.deepEqual(await reader.get(`/enrollments/${first.id}/result`), { result: null, history: [] });
+  for (const reader of [manager, leader]) {
+    const { result: current, history: [version, ...older] } = await reader.get(`/enrollments/${first.id}/result`);
+    assert.deepEqual([current, older.length], [null, 0]);
+    assert.deepEqual([version.lecturerScore, version.mentorScore, version.finalScore, version.gradeLabel, version.outcome, version.reason], [8.33, 9, 8.73, 'Giỏi', 'COMPLETED', 'Nhập nhầm']);
+  }
+  await assert.rejects(db.resultVersion.updateMany({ data: { finalScore: 10 } }));
+  await assert.rejects(db.resultVersion.deleteMany());
   await manager.post(`/evaluations/${row.lecturerForm.id}/reopen`, { reason: 'Nhập nhầm' });
   await lecturer.post(`/enrollments/${first.id}/evaluation/submit`, await score(lecturer, first.id, [10, 20]));
   await manager.post(`/plans/${planId}/results/aggregate`);
+  // Nobody has seen this one yet, so reopening it leaves no version and sends nothing.
+  await manager.post(`/enrollments/${first.id}/result/reopen`, { reason: 'Tính lại' });
+  assert.equal((await notices(students[0]!.client)).length, 1);
+  await manager.post(`/plans/${planId}/results/aggregate`);
   await manager.post(`/plans/${planId}/results/publish`);
-  assert.equal((await manager.get(`/enrollments/${first.id}/result`)).result.finalScore, 9.4);
+  const latest = await manager.get(`/enrollments/${first.id}/result`);
+  assert.deepEqual([latest.result.finalScore, latest.history.map((v: any) => v.finalScore)], [9.4, [8.73]]);
+  assert.deepEqual((await students[0]!.client.get(`/enrollments/${first.id}/result`)).history, []);
 });
 
 test('reports and dashboards count what happened', async () => {

@@ -64,7 +64,7 @@ const reopenResult = (row: ResultRow) =>
   ask({
     title: t('Mở lại kết quả'),
     message: row.status === 'PUBLISHED'
-      ? t('Hủy kết quả tổng hợp của {name} để sửa phiếu đánh giá. Sinh viên sẽ không còn thấy kết quả này.', { name: row.fullName })
+      ? t('Hủy kết quả tổng hợp của {name} để sửa phiếu đánh giá. Sinh viên sẽ không còn thấy kết quả này và sẽ nhận được thông báo.', { name: row.fullName })
       : t('Hủy kết quả tổng hợp của {name} để sửa phiếu đánh giá.', { name: row.fullName }),
     confirmLabel: t('Mở lại'), needsReason: true, success: 'Đã mở lại kết quả.', run: (reason) => api.post(`/enrollments/${row.enrollmentId}/result/reopen`, { reason }),
   });

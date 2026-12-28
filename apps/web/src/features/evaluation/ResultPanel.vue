@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { Result } from '@/api/types';
+import type { StudentResult } from '@/api/types';
 import BasePanel from '@/components/BasePanel.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import LetterGrade from '@/components/LetterGrade.vue';
@@ -8,12 +8,12 @@ import LoadState from '@/components/LoadState.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
-import { formatDate, formatScore } from '@/lib/format';
+import { formatDate, formatDateTime, formatScore } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { roleLabel, supervisorLabel } from '@/lib/labels';
 
 const props = defineProps<{ enrollmentId: string }>();
-const { data, error } = useApiQuery<{ result: Result | null }>(() => `/enrollments/${props.enrollmentId}/result`);
+const { data, error } = useApiQuery<StudentResult>(() => `/enrollments/${props.enrollmentId}/result`);
 const result = computed(() => data.value?.result);
 const sides = computed(() =>
   result.value
@@ -50,5 +50,18 @@ const sides = computed(() =>
         <template v-if="result.status === 'AGGREGATED'">{{ t('Nếu công bố lúc này, sinh viên sẽ bị ghi nhận Không hoàn thành.') }}</template>
       </NoticeBox>
     </template>
+    <section v-if="data?.history.length" class="mt-5 border-t border-line pt-4">
+      <h3 class="text-base font-bold">{{ t('Các lần công bố trước') }}</h3>
+      <ul>
+        <li v-for="version in data.history" :key="version.id" class="border-b border-row py-3 text-base last:border-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <b class="tabular-nums">{{ formatScore(version.finalScore) }}</b><LetterGrade :letter="version.letter" />
+            <span>{{ t('Xếp loại: {grade}', { grade: version.gradeLabel }) }}</span><StatusPill kind="enrollment" :value="version.outcome" />
+          </div>
+          <p class="mt-1 text-sm text-muted">{{ t('Công bố {published} · Mở lại {reopened} · {name}', { published: formatDateTime(version.publishedAt), reopened: formatDateTime(version.reopenedAt), name: version.reopenedBy }) }}</p>
+          <p class="mt-1 text-sm">{{ t('Lý do mở lại: {reason}', { reason: version.reason }) }}</p>
+        </li>
+      </ul>
+    </section>
   </BasePanel>
 </template>
