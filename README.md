@@ -6,13 +6,15 @@
 
 Từ lập kế hoạch, phân nhóm, theo dõi tại trường đến chấm điểm và công bố kết quả.
 
+[![CI](https://github.com/dungkpht123/-edupractic/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dungkpht123/-edupractic/actions/workflows/ci.yml)
+
 ![Vue](https://img.shields.io/badge/Vue-3.5-42b883?logo=vuedotjs&logoColor=white)
 ![NestJS](https://img.shields.io/badge/NestJS-12-e0234e?logo=nestjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178c6?logo=typescript&logoColor=white)
 ![Prisma](https://img.shields.io/badge/Prisma-7-2d3748?logo=prisma&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169e1?logo=postgresql&logoColor=white)
 
-[**Mở ứng dụng**](https://edupractic.onrender.com) · [Chạy trên máy](#-chạy-trên-máy) · [Tài liệu](#-tài-liệu) · [Triển khai](#-triển-khai)
+[**Mở ứng dụng**](https://edupractic.onrender.com) · [Công nghệ](#-công-nghệ) · [Chạy trên máy](#-chạy-trên-máy) · [Tài liệu](#-tài-liệu) · [Triển khai](#-triển-khai)
 
 </div>
 
@@ -55,6 +57,41 @@ flowchart LR
 | **Sinh viên** | Xem lịch, viết nhật ký, nộp minh chứng, xem kết quả |
 | **Quản trị viên** | Quản lý tài khoản, danh mục dùng chung và nhật ký thao tác |
 | **Quản trị cấp cao** | Dùng mọi chức năng và chỉnh quyền của từng vai trò |
+
+## 🛠 Công nghệ
+
+| Phần | Đang dùng | Vai trò |
+|---|---|---|
+| 🖥 **Giao diện** | Vue 3.5, Vite 8, Tailwind CSS 4 | Xây dựng và đóng gói giao diện |
+| | Vue Router, Pinia, TanStack Query | Điều hướng, trạng thái và dữ liệu từ API |
+| ⚙️ **API** | NestJS 12, Node.js 24, TypeScript 5.9 | Xử lý nghiệp vụ và phân quyền |
+| | Swagger | Tài liệu API khi phát triển |
+| 🗄 **Dữ liệu** | PostgreSQL 18, Prisma 7 | Lưu trữ, truy vấn và migration |
+| 🔐 **Bảo mật** | JWT, Argon2, Helmet, Throttler | Đăng nhập, băm mật khẩu, bảo vệ HTTP và giới hạn truy cập |
+| 📄 **Xuất file** | ExcelJS, PDFKit | Báo cáo Excel và PDF |
+| 🧪 **Kiểm thử** | Node test runner, Playwright | Test API trên PostgreSQL thật và test giao diện trên trình duyệt |
+| 📦 **Công cụ** | pnpm 11, Docker, GitHub Actions | Quản lý monorepo, PostgreSQL cục bộ và CI |
+
+### Dịch vụ đang chạy
+
+| Dịch vụ | Dùng để |
+|---|---|
+| [Render](https://render.com) | Chạy giao diện và API trong một Web Service |
+| [Neon](https://neon.com) | Cơ sở dữ liệu PostgreSQL |
+| [GitHub Actions](https://github.com/dungkpht123/-edupractic/actions) | Tự động build và chạy test mỗi khi đẩy mã lên `main` |
+| [cron-job.org](https://cron-job.org) | Gọi `/login` mỗi 10 phút để Web Service không ngủ |
+
+```mermaid
+flowchart LR
+    U[Trình duyệt] -->|HTTPS| R
+    C[cron-job.org] -->|10 phút một lần| R
+    subgraph R[Render Web Service]
+        V[Giao diện Vue]
+        N[API NestJS]
+    end
+    N -->|Prisma, TLS| D[(PostgreSQL trên Neon)]
+    N --> F[File minh chứng]
+```
 
 ## 🚀 Chạy trên máy
 
@@ -117,6 +154,7 @@ Tài khoản mẫu và mật khẩu được lưu trong `apps/api/demo-accounts.
 | `pnpm dev` | Chạy toàn bộ hệ thống để phát triển |
 | `pnpm build` | Build API và giao diện |
 | `pnpm test` | Build API và chạy test trên PostgreSQL thật |
+| `pnpm --filter @edupractic/web test:e2e` | Chạy test giao diện bằng Playwright, cần bật PostgreSQL và build API trước |
 | `pnpm db:up` | Bật PostgreSQL bằng Docker |
 | `pnpm db:migrate` | Cập nhật cấu trúc dữ liệu và tạo quản trị viên đầu tiên |
 | `pnpm db:check` | Kiểm tra kết nối cơ sở dữ liệu, chỉ đọc |
@@ -130,6 +168,7 @@ Tài khoản mẫu và mật khẩu được lưu trong `apps/api/demo-accounts.
 
 ```text
 edupractic/
+├── .github/          # CI trên GitHub Actions
 ├── apps/
 │   ├── api/          # NestJS, Prisma, test
 │   └── web/          # Vue, Vite, Tailwind CSS
@@ -152,6 +191,19 @@ Xem toàn bộ tại [docs/README.md](docs/README.md).
 
 ## ☁️ Triển khai
 
-Bản chính thức chạy trên Render: một Web Service phục vụ cả giao diện lẫn API, dùng chung một PostgreSQL. Các bước và biến môi trường có trong [hướng dẫn triển khai Render](docs/Render-EduPractic.md).
+Render phục vụ cả giao diện lẫn API, dữ liệu nằm trên Neon. Cấu hình chính của Web Service:
+
+| Mục | Giá trị |
+|---|---|
+| **Build Command** | `pnpm install --frozen-lockfile --prod=false && pnpm build` |
+| **Start Command** | `pnpm db:migrate && cd apps/api && node dist/main.js` |
+| **Health Check Path** | `/login` |
+| `DATABASE_URL` | Chuỗi kết nối Neon qua pooler, dùng cho ứng dụng |
+| `MIGRATE_DATABASE_URL` | Chuỗi kết nối Neon trực tiếp, dùng cho migration |
+
+Các biến môi trường còn lại có trong [hướng dẫn triển khai Render](docs/Render-EduPractic.md).
+
+> [!NOTE]
+> Trên gói Render Free, file minh chứng đã tải lên sẽ mất khi dịch vụ khởi động lại hoặc triển khai lại. Muốn giữ lâu dài cần gắn ổ đĩa riêng.
 
 Không đưa `.env`, mật khẩu hoặc chuỗi kết nối vào Git.
