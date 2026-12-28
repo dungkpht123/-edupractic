@@ -109,6 +109,7 @@ entity enrollment_results {
   * (grade_level_id, plan_id) <<FK>>
   * final_score : numeric(4,2)
   * status : result_status
+  hold_reason : text
 }
 entity notifications {
   * id : uuid <<PK>>

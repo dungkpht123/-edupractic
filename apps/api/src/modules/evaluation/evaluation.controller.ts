@@ -1,16 +1,14 @@
 import { Body, Controller, Get, HttpCode, Post, Put, Query } from '@nestjs/common';
 import { Id, needReason, ReasonDto } from '../../common/dto.ts';
 import { Access, EVERYONE, OFFICE, SUPERVISORS } from '../auth/access.ts';
-import { EvaluationKindQuery, EvaluationsExportQuery, EvaluationsQuery, ProposalDto, ResultsExportQuery, ResultsQuery, ScoresDto } from './evaluation.dto.ts';
+import { EvaluationKindQuery, EvaluationsExportQuery, EvaluationsQuery, HoldDto, PublishDto, ResultsExportQuery, ResultsQuery, ScoresDto } from './evaluation.dto.ts';
 import { EvaluationService } from './evaluation.service.ts';
-import { ProposalsService } from './proposals.service.ts';
 import { ResultsService } from './results.service.ts';
 
 @Controller()
 export class EvaluationController {
   constructor(
     private readonly evaluation: EvaluationService,
-    private readonly proposals: ProposalsService,
     private readonly results: ResultsService,
   ) {}
 
@@ -22,14 +20,13 @@ export class EvaluationController {
   @Access('MANAGER') @Post('evaluations/:id/reopen')
   reopenForm(@Id() id: string, @Body() dto: ReasonDto) { return this.evaluation.reopen(id, needReason(dto)); }
 
-  @Access(...OFFICE, 'LECTURER') @Get('enrollments/:id/proposal') proposal(@Id() id: string) { return this.proposals.form(id); }
-  @Access('LECTURER') @Put('enrollments/:id/proposal') propose(@Id() id: string, @Body() dto: ProposalDto) { return this.proposals.save(id, dto); }
-
   @Access(...OFFICE) @Get('plans/:id/results') list(@Id() id: string, @Query() query: ResultsQuery) { return this.results.list(id, query); }
   @Access(...OFFICE) @Get('plans/:id/results/export') exportList(@Id() id: string, @Query() query: ResultsExportQuery) { return this.results.exportList(id, query); }
-  @Access('MANAGER') @Post('plans/:id/results/aggregate') @HttpCode(200) aggregate(@Id() id: string) { return this.results.aggregate(id); }
-  @Access('MANAGER') @Post('plans/:id/results/publish') @HttpCode(200) publish(@Id() id: string) { return this.results.publish(id); }
+  @Access('MANAGER', 'LECTURER') @Post('plans/:id/results/publish') @HttpCode(200)
+  publish(@Id() id: string, @Body() dto: PublishDto) { return this.results.publish(id, dto.enrollmentIds); }
+  @Access('MANAGER', 'LECTURER') @Post('plans/:id/results/hold') @HttpCode(200)
+  hold(@Id() id: string, @Body() dto: HoldDto) { return this.results.hold(id, dto.enrollmentIds, needReason(dto)); }
   @Access(...EVERYONE) @Get('enrollments/:id/result') ofStudent(@Id() id: string) { return this.results.ofStudent(id); }
-  @Access('MANAGER') @Post('enrollments/:id/result/reopen')
-  reopenResult(@Id() id: string, @Body() dto: ReasonDto) { return this.results.reopen(id, needReason(dto)); }
+  @Access('MANAGER', 'LECTURER') @Post('enrollments/:id/result/recall')
+  recall(@Id() id: string, @Body() dto: ReasonDto) { return this.results.recall(id, needReason(dto)); }
 }

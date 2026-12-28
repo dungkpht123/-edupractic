@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { api } from '@/api/client';
 import type { Paged, UserRow } from '@/api/types';
@@ -63,7 +62,7 @@ const unlock = useAction((row: UserRow) => api.post(`/users/${row.id}/unlock`), 
   <ListToolbar placeholder="Tìm theo tên, tài khoản hoặc email" :search="list.search.value" :filtering="list.filtering.value" export-path="/users/export" :export-query="list.params.value" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
     <FilterSelect label="Tất cả vai trò" :options="allRoles.map((role) => ({ value: role, label: roleLabel(role) }))" :model-value="list.filters.value.role" @update:model-value="list.set({ role: $event })" />
     <FilterSelect label="Tất cả trạng thái" :options="optionsOf('user')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
-    <template v-if="canManage" #actions><BaseButton @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm tài khoản') }}</span></BaseButton></template>
+    <template v-if="canManage" #actions><BaseButton icon="add" @click="editing = null">{{ t('Thêm tài khoản') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="960" empty="Không có tài khoản nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #username="{ row }"><b>{{ row.username }}</b><br /><span class="text-muted">{{ row.fullName }}</span></template>
@@ -72,13 +71,13 @@ const unlock = useAction((row: UserRow) => api.post(`/users/${row.id}/unlock`), 
     <template #status="{ row }"><StatusPill kind="user" :value="row.status" /></template>
     <template #actions="{ row }">
       <div v-if="canTouch(row)" class="flex justify-end gap-1.5">
-        <BaseButton v-if="row.status === 'PENDING'" size="sm" :disabled="activate.pending" @click="activate.execute(row)">{{ t('Kích hoạt') }}</BaseButton>
-        <BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
+        <BaseButton icon="activate" v-if="row.status === 'PENDING'" size="sm" :disabled="activate.pending" @click="activate.execute(row)">{{ t('Kích hoạt') }}</BaseButton>
+        <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
         <template v-if="row.status === 'ACTIVE'">
-          <BaseButton size="sm" variant="gray" @click="reset(row)">{{ t('Đặt lại mật khẩu') }}</BaseButton>
-          <BaseButton v-if="row.id !== session.user?.id" size="sm" variant="gray" @click="lock(row)">{{ t('Khóa') }}</BaseButton>
+          <BaseButton icon="password" size="sm" variant="gray" @click="reset(row)">{{ t('Đặt lại mật khẩu') }}</BaseButton>
+          <BaseButton icon="lock" v-if="row.id !== session.user?.id" size="sm" variant="dangerLight" @click="lock(row)">{{ t('Khóa') }}</BaseButton>
         </template>
-        <BaseButton v-if="row.status === 'LOCKED'" size="sm" variant="gray" :disabled="unlock.pending" @click="unlock.execute(row)">{{ t('Mở khóa') }}</BaseButton>
+        <BaseButton icon="unlock" v-if="row.status === 'LOCKED'" size="sm" variant="gray" :disabled="unlock.pending" @click="unlock.execute(row)">{{ t('Mở khóa') }}</BaseButton>
       </div>
     </template>
   </DataTable>

@@ -11,7 +11,9 @@ import { useApiQuery } from '@/composables/useApiQuery';
 import { formatDate, formatDateTime, formatScore } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { roleLabel, supervisorLabel } from '@/lib/labels';
+import { useSessionStore } from '@/stores/session';
 
+const session = useSessionStore();
 const props = defineProps<{ enrollmentId: string }>();
 const { data, error } = useApiQuery<StudentResult>(() => `/enrollments/${props.enrollmentId}/result`);
 const result = computed(() => data.value?.result);
@@ -28,11 +30,11 @@ const sides = computed(() =>
 <template>
   <BasePanel :title="t('Kết quả kiến tập')">
     <template v-if="result" #actions>
-      <StatusPill v-if="result.status === 'AGGREGATED'" kind="result" value="AGGREGATED" />
+      <StatusPill v-if="result.status !== 'PUBLISHED'" kind="result" :value="result.status" />
       <StatusPill v-else kind="enrollment" :value="result.outcome" />
     </template>
     <LoadState v-if="!data" :error="error" />
-    <EmptyState v-else-if="!result">{{ t('Kết quả chưa được công bố.') }}</EmptyState>
+    <EmptyState v-else-if="!result">{{ session.role === 'STUDENT' ? t('Giảng viên chưa công bố điểm của bạn. Bạn sẽ nhận thông báo khi có kết quả.') : t('Chưa đủ phiếu đánh giá để tính kết quả.') }}</EmptyState>
     <template v-else>
       <div class="flex flex-wrap items-center gap-x-10 gap-y-4">
         <div>
@@ -47,7 +49,7 @@ const sides = computed(() =>
       </div>
       <NoticeBox v-if="result.missingEvidence.length">
         {{ t('Còn thiếu minh chứng bắt buộc: {list}.', { list: result.missingEvidence.join(', ') }) }}
-        <template v-if="result.status === 'AGGREGATED'">{{ t('Nếu công bố lúc này, sinh viên sẽ bị ghi nhận Không hoàn thành.') }}</template>
+        <template v-if="result.status !== 'PUBLISHED'">{{ t('Nếu công bố lúc này, sinh viên sẽ bị ghi nhận Không hoàn thành.') }}</template>
       </NoticeBox>
     </template>
     <section v-if="data?.history.length" class="mt-5 border-t border-line pt-4">
@@ -58,8 +60,8 @@ const sides = computed(() =>
             <b class="tabular-nums">{{ formatScore(version.finalScore) }}</b><LetterGrade :letter="version.letter" />
             <span>{{ t('Xếp loại: {grade}', { grade: version.gradeLabel }) }}</span><StatusPill kind="enrollment" :value="version.outcome" />
           </div>
-          <p class="mt-1 text-sm text-muted">{{ t('Công bố {published} · Mở lại {reopened} · {name}', { published: formatDateTime(version.publishedAt), reopened: formatDateTime(version.reopenedAt), name: version.reopenedBy }) }}</p>
-          <p class="mt-1 text-sm">{{ t('Lý do mở lại: {reason}', { reason: version.reason }) }}</p>
+          <p class="mt-1 text-sm text-muted">{{ t('Công bố {published} · Thu hồi {reopened} · {name}', { published: formatDateTime(version.publishedAt), reopened: formatDateTime(version.reopenedAt), name: version.reopenedBy }) }}</p>
+          <p class="mt-1 text-sm">{{ t('Lý do thu hồi: {reason}', { reason: version.reason }) }}</p>
         </li>
       </ul>
     </section>

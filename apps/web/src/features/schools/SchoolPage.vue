@@ -21,7 +21,7 @@ useDetailTitle(() => school.value?.name);
 const editing = ref(false);
 
 const history: Column[] = [
-  { key: 'planCode', label: 'Mã kế hoạch', nowrap: true }, { key: 'planName', label: 'Đợt kiến tập' }, { key: 'placed', label: 'Đã xếp / chỉ tiêu', align: 'right' },
+  { key: 'planCode', label: 'Mã kế hoạch', nowrap: true }, { key: 'planName', label: 'Đợt kiến tập' }, { key: 'placed', label: 'Đã xếp / chỉ tiêu', align: 'center' },
   { key: 'status', label: 'Trạng thái' },
 ];
 const mentors: Column[] = [
@@ -33,7 +33,7 @@ const mentors: Column[] = [
   <LoadState v-if="!school" :error="error" />
   <template v-else>
     <BasePanel :title="t('Thông tin cơ sở')">
-      <template v-if="session.acts('MANAGER')" #actions><BaseButton variant="light" @click="editing = true">{{ t('Sửa thông tin') }}</BaseButton></template>
+      <template v-if="session.acts('MANAGER')" #actions><BaseButton icon="edit" variant="light" @click="editing = true">{{ t('Sửa thông tin') }}</BaseButton></template>
       <DetailList
         :items="[
           { label: 'Mã cơ sở', value: school.code }, { label: 'Địa chỉ', value: school.address },

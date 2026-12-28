@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import type { PlanRow, Requirement } from '@/api/types';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { fromDateTimeInput, toDateTimeInput } from '@/lib/format';
 import { t } from '@/lib/i18n';
@@ -43,7 +44,7 @@ const save = useAction(
     <FormField v-if="isExtension" label="Lý do" full><textarea v-model="form.reason" class="input" required maxlength="500" /></FormField>
     <template v-else>
       <FormField label="Người duyệt">
-        <select v-model="form.reviewerKind" class="input"><option v-for="item in supervisorOptions()" :key="item.value" :value="item.value">{{ item.label }}</option></select>
+        <SearchSelect v-model="form.reviewerKind" :options="supervisorOptions()" required />
       </FormField>
       <label class="flex cursor-pointer items-center gap-2 text-base tablet:col-span-2"><input v-model="form.isMandatory" type="checkbox" class="check" /><span>{{ t('Bắt buộc nộp để hoàn thành đợt kiến tập') }}</span></label>
     </template>

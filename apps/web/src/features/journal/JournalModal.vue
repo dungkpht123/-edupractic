@@ -50,10 +50,10 @@ const reviews = computed(() => [
     <FormField v-if="canAct" label="Nhận xét" hint="Bắt buộc khi yêu cầu sửa." class="mt-4"><textarea v-model="comment" class="input" maxlength="1000" /></FormField>
     <FormError :message="confirm.error || check.error || giveBack.error" />
     <template #actions>
-      <BaseButton variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton>
-      <BaseButton v-if="entry.canReturn" variant="light" :disabled="!comment.trim() || busy" :pending="giveBack.pending" @click="giveBack.execute()">{{ t('Yêu cầu sửa') }}</BaseButton>
-      <BaseButton v-if="entry.canConfirm" :disabled="busy" :pending="confirm.pending" @click="confirm.execute()">{{ t('Xác nhận') }}</BaseButton>
-      <BaseButton v-if="entry.canCheck" :disabled="busy" :pending="check.pending" @click="check.execute()">{{ t('Đã kiểm tra') }}</BaseButton>
+      <BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton>
+      <BaseButton icon="sendBack" v-if="entry.canReturn" variant="light" :disabled="!comment.trim() || busy" :pending="giveBack.pending" @click="giveBack.execute()">{{ t('Yêu cầu sửa') }}</BaseButton>
+      <BaseButton icon="confirm" v-if="entry.canConfirm" :disabled="busy" :pending="confirm.pending" @click="confirm.execute()">{{ t('Xác nhận') }}</BaseButton>
+      <BaseButton icon="confirm" v-if="entry.canCheck" :disabled="busy" :pending="check.pending" @click="check.execute()">{{ t('Đã kiểm tra') }}</BaseButton>
     </template>
   </BaseModal>
 </template>

@@ -32,29 +32,29 @@ const editing = ref<CatalogEntry>();
 
 <template>
   <BasePanel :title="t('Năm học')">
-    <template #actions><ExportButton path="/academic-years/export" /><BaseButton variant="light" @click="editing = { kind: 'year' }">{{ t('Thêm năm học') }}</BaseButton></template>
+    <template #actions><ExportButton path="/academic-years/export" /><BaseButton icon="add" @click="editing = { kind: 'year' }">{{ t('Thêm năm học') }}</BaseButton></template>
     <DataTable :columns="yearColumns" :data="years" :error="yearsError" :row-key="(row) => row.id" :min-width="420">
       <template #name="{ row }"><b>{{ row.name }}</b></template>
       <template #time="{ row }">{{ formatDateRange(row.startDate, row.endDate) }}</template>
-      <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="editing = { kind: 'year', row }">{{ t('Sửa') }}</BaseButton></template>
+      <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = { kind: 'year', row }">{{ t('Sửa') }}</BaseButton></template>
     </DataTable>
   </BasePanel>
   <BasePanel :title="t('Ngành đào tạo')">
-    <template #actions><ExportButton path="/majors/export" /><BaseButton variant="light" @click="editing = { kind: 'major' }">{{ t('Thêm ngành') }}</BaseButton></template>
+    <template #actions><ExportButton path="/majors/export" /><BaseButton icon="add" @click="editing = { kind: 'major' }">{{ t('Thêm ngành') }}</BaseButton></template>
     <DataTable :columns="majorColumns" :data="majors" :error="majorsError" :row-key="(row) => row.id" :min-width="520">
       <template #name="{ row }"><b>{{ row.name }}</b></template>
       <template #faculty="{ row }">{{ row.faculty || '—' }}</template>
       <template #classCount="{ row }">{{ classCount(row.id) }}</template>
       <template #isActive="{ row }"><StatusPill kind="major" :value="row.isActive ? 'ACTIVE' : 'INACTIVE'" /></template>
-      <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="editing = { kind: 'major', row }">{{ t('Sửa') }}</BaseButton></template>
+      <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = { kind: 'major', row }">{{ t('Sửa') }}</BaseButton></template>
     </DataTable>
   </BasePanel>
   <BasePanel :title="t('Lớp sinh viên')">
-    <template #actions><ExportButton path="/classes/export" /><BaseButton variant="light" @click="editing = { kind: 'class' }">{{ t('Thêm lớp') }}</BaseButton></template>
+    <template #actions><ExportButton path="/classes/export" /><BaseButton icon="add" @click="editing = { kind: 'class' }">{{ t('Thêm lớp') }}</BaseButton></template>
     <DataTable :columns="classColumns" :data="classes" :error="classesError" :row-key="(row) => row.id" :min-width="560">
       <template #name="{ row }"><b>{{ row.name }}</b></template>
       <template #isActive="{ row }"><StatusPill kind="class" :value="row.isActive ? 'ACTIVE' : 'INACTIVE'" /></template>
-      <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="editing = { kind: 'class', row }">{{ t('Sửa') }}</BaseButton></template>
+      <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = { kind: 'class', row }">{{ t('Sửa') }}</BaseButton></template>
     </DataTable>
   </BasePanel>
   <CatalogForm v-if="editing" :entry="editing" :majors="majors?.data ?? []" @close="editing = undefined" />

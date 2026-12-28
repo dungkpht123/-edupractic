@@ -8,6 +8,7 @@ import EmptyState from '@/components/EmptyState.vue';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
 import LoadState from '@/components/LoadState.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { formatDateTime } from '@/lib/format';
@@ -45,7 +46,7 @@ function openAnswer(row: DirectiveRow) {
 
 <template>
   <BasePanel :title="t('Ý kiến chỉ đạo')" :description="t('Lãnh đạo chỉ đạo hoặc yêu cầu điều chỉnh trong quá trình tổ chức. Cán bộ quản lý phản hồi việc đã làm.')">
-    <template v-if="canWrite" #actions><BaseButton @click="writing = true">{{ t('Gửi ý kiến') }}</BaseButton></template>
+    <template v-if="canWrite" #actions><BaseButton icon="send" @click="writing = true">{{ t('Gửi ý kiến') }}</BaseButton></template>
     <LoadState v-if="!data" :error="error" />
     <EmptyState v-else-if="data.data.length === 0">{{ t('Chưa có ý kiến chỉ đạo nào.') }}</EmptyState>
     <ul v-else>
@@ -58,14 +59,14 @@ function openAnswer(row: DirectiveRow) {
           <b>{{ row.answeredBy }}</b><span class="text-muted"> · {{ formatDateTime(row.answeredAt) }}</span>
           <p class="mt-1 text-base whitespace-pre-line">{{ row.answer }}</p>
         </div>
-        <BaseButton v-else-if="canAnswer" size="sm" variant="light" class="mt-2.5" @click="openAnswer(row)">{{ t('Phản hồi') }}</BaseButton>
+        <BaseButton icon="reply" v-else-if="canAnswer" size="sm" variant="light" class="mt-2.5" @click="openAnswer(row)">{{ t('Phản hồi') }}</BaseButton>
         <p v-else class="mt-2 text-sm font-semibold text-accent-ink">{{ t('Chưa có phản hồi.') }}</p>
       </li>
     </ul>
   </BasePanel>
   <FormModal v-if="writing" :title="t('Gửi ý kiến chỉ đạo')" submit-label="Gửi" :pending="write.pending" :error="write.error" @submit="write.execute()" @close="writing = false">
     <FormField label="Loại ý kiến" full>
-      <select v-model="form.kind" class="input"><option v-for="item in directiveOptions()" :key="item.value" :value="item.value">{{ item.label }}</option></select>
+      <SearchSelect v-model="form.kind" :options="directiveOptions()" required />
     </FormField>
     <FormField label="Nội dung" hint="Mọi cán bộ quản lý sẽ nhận thông báo." full><textarea v-model="form.content" class="input min-h-32" required maxlength="5000" /></FormField>
   </FormModal>

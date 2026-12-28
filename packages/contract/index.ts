@@ -17,7 +17,9 @@ export type EvidenceStatus = 'NOT_SUBMITTED' | 'SUBMITTED' | 'NEEDS_REVISION' | 
 export type FeedbackStatus = 'DRAFT' | 'SENT';
 export type EvaluationStatus = 'DRAFT' | 'SUBMITTED';
 export type EvaluationDisplay = 'NOT_STARTED' | EvaluationStatus;
-export type ResultStatus = 'AGGREGATED' | 'PUBLISHED';
+export type ResultStatus = 'AGGREGATED' | 'HELD' | 'PUBLISHED';
+/** How far the score of one student has come, as the reader's side sees it. WAITING: the school has not handed in its form. */
+export type ScoreState = 'NOT_STARTED' | 'DRAFT' | 'SUBMITTED' | 'WAITING' | 'READY' | 'HELD' | 'PUBLISHED';
 export type NotificationStatus = 'DRAFT' | 'SENT';
 export type JournalStatus = 'DRAFT' | 'SUBMITTED' | 'NEEDS_REVISION' | 'CONFIRMED';
 export type DocumentCategory = 'EVALUATION_FORM' | 'JOURNAL_FORM' | 'REPORT_FORM' | 'OTHER_FORM' | 'GUIDE';
@@ -417,7 +419,27 @@ export interface EvaluationRow {
   groupName: string | null;
   status: EvaluationDisplay;
   totalScore: number | null;
+  /** Criterion id to score. */
+  scores: Record<string, number | null>;
+  comment: string | null;
+  canEdit: boolean;
+  state: ScoreState;
+  /** For the lecturer only. A mentor never receives the other score or the result. */
+  overall: ScoreOverall | null;
 }
+export interface ScoreOverall {
+  mentor: ScoreSide;
+  finalScore: number | null;
+  letter: string | null;
+  gradeLabel: string | null;
+  holdReason: string | null;
+  /** WAITING holds publishing back. MISSING makes the outcome "not completed". */
+  evidence: 'COMPLETE' | 'WAITING' | 'MISSING';
+}
+/** The score and comment stay hidden from the lecturer until their own form is in. */
+export interface ScoreSide { status: EvaluationDisplay; score: number | null; comment: string | null }
+/** The whole gradebook of one side, with the criteria that head its columns. */
+export interface EvaluationBoard extends Paged<EvaluationRow> { criteria: Criterion[]; lecturerWeight: number; mentorWeight: number }
 export interface EvaluationForm {
   enrollmentId: string;
   studentCode: string;
@@ -431,6 +453,8 @@ export interface EvaluationForm {
   submittedAt: string | null;
   canEdit: boolean;
   missingEvidence: string[];
+  /** The school's side, for the lecturer only. */
+  mentor: ScoreSide | null;
 }
 export interface ResultRow {
   enrollmentId: string;
@@ -445,24 +469,8 @@ export interface ResultRow {
   /** On the 4-point scale, taken from the letter. */
   point: number | null;
   gradeLabel: string | null;
-  /** The grade the lecturer proposed. */
-  proposedGrade: string | null;
   status: ResultStatus | 'NONE';
-}
-export interface ProposalSide { status: EvaluationDisplay; score: number | null; comment: string | null }
-/** Both forms of one student side by side, and the grade the lecturer proposes from them. */
-export interface ProposalForm {
-  lecturer: ProposalSide;
-  /** The score and comment stay hidden from the lecturer until their own form is in. */
-  mentor: ProposalSide;
-  lecturerWeight: number;
-  mentorWeight: number;
-  finalScore: number | null;
-  /** The grade that the final score reaches. */
-  suggestedGradeId: string | null;
-  gradeLevels: { id: string; label: string }[];
-  proposal: { gradeLevelId: string; gradeLabel: string; note: string; by: string; at: string } | null;
-  canPropose: boolean;
+  holdReason: string | null;
 }
 export interface Result {
   lecturerScore: number | null;
@@ -481,7 +489,7 @@ export interface Result {
   status: ResultStatus;
   publishedAt: string | null;
 }
-/** A published result that was reopened later. */
+/** A published result that was taken back later. */
 export interface ResultVersion {
   id: string;
   lecturerScore: number | null;

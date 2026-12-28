@@ -4,6 +4,7 @@ import { api, EVERYTHING } from '@/api/client';
 import type { GroupRow, LecturerRow, MentorRow, Paged } from '@/api/types';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { t } from '@/lib/i18n';
@@ -23,16 +24,10 @@ const save = useAction(() => (props.group ? api.patch(`/groups/${props.group.id}
   <FormModal :title="group ? t('Phân công {name}', { name: group.name }) : t('Thêm nhóm vào đoàn {code}', { code: delegation.code })" :pending="save.pending" :error="save.error" @submit="save.execute()" @close="emit('close')">
     <FormField label="Tên nhóm" full><input v-model="form.name" class="input" required maxlength="50" :placeholder="t('Nhóm 04')" /></FormField>
     <FormField label="Giảng viên hướng dẫn" full>
-      <select v-model="form.lecturerId" class="input">
-        <option value="">{{ t('Chưa phân công') }}</option>
-        <option v-for="item in lecturers?.data ?? []" :key="item.id" :value="item.id">{{ item.displayName }}</option>
-      </select>
+      <SearchSelect v-model="form.lecturerId" :options="(lecturers?.data ?? []).map((item) => ({ value: item.id, label: item.displayName }))" placeholder="Chưa phân công" />
     </FormField>
     <FormField label="Giáo viên cơ sở" full>
-      <select v-model="form.mentorId" class="input">
-        <option value="">{{ t('Chưa phân công') }}</option>
-        <option v-for="item in mentors?.data ?? []" :key="item.id" :value="item.id">{{ item.fullName }}<template v-if="item.position"> – {{ item.position }}</template></option>
-      </select>
+      <SearchSelect v-model="form.mentorId" :options="(mentors?.data ?? []).map((item) => ({ value: item.id, label: item.position ? `${item.fullName} – ${item.position}` : item.fullName }))" placeholder="Chưa phân công" />
     </FormField>
   </FormModal>
 </template>

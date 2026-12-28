@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '@/api/client';
@@ -68,7 +67,7 @@ const withdraw = (row: EnrollmentRow) =>
     <ListToolbar :search="list.search.value" :filtering="list.filtering.value" placeholder="Tìm kiếm trong danh sách (mã SV, họ tên, lớp, nhóm...)" :export-path="plan && `/plans/${plan.id}/enrollments/export`" :export-query="list.params.value" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
       <FilterSelect label="Tất cả trạng thái" :options="optionsOf('enrollment')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
       <FilterSelect label="Tất cả nhóm" :options="groupOptions" :model-value="list.filters.value.groupId" @update:model-value="list.set({ groupId: $event })" />
-      <template v-if="canEdit" #actions><BaseButton @click="adding = true"><Plus :size="15" /> {{ t('Thêm vào đợt') }}</BaseButton></template>
+      <template v-if="canEdit" #actions><BaseButton icon="addPerson" @click="adding = true">{{ t('Thêm vào đợt') }}</BaseButton></template>
     </ListToolbar>
     <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" empty="Không có sinh viên nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
       <template #studentCode="{ row }"><RouterLink :to="{ name: 'students-detail', params: { id: row.id } }" class="link">{{ row.studentCode }}</RouterLink></template>
@@ -77,10 +76,10 @@ const withdraw = (row: EnrollmentRow) =>
       <template #actions="{ row }">
         <div class="flex justify-end gap-1.5">
           <template v-if="row.status === 'PENDING'">
-            <BaseButton size="sm" variant="light" :disabled="confirm.pending" @click="confirm.execute(row)">{{ t('Xác nhận') }}</BaseButton>
-            <BaseButton size="sm" variant="gray" @click="remove(row)">{{ t('Bỏ') }}</BaseButton>
+            <BaseButton icon="confirm" size="sm" variant="light" :disabled="confirm.pending" @click="confirm.execute(row)">{{ t('Xác nhận') }}</BaseButton>
+            <BaseButton icon="removePerson" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Bỏ ghi danh') }}</BaseButton>
           </template>
-          <BaseButton v-else-if="row.status === 'CONFIRMED'" size="sm" variant="gray" @click="withdraw(row)">{{ t('Rút khỏi đợt') }}</BaseButton>
+          <BaseButton icon="withdraw" v-else-if="row.status === 'CONFIRMED'" size="sm" variant="dangerLight" @click="withdraw(row)">{{ t('Rút khỏi đợt') }}</BaseButton>
         </div>
       </template>
     </DataTable>

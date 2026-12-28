@@ -49,8 +49,8 @@ const save = useAction(
     <template v-else>
       <div class="mb-2 flex flex-wrap items-center gap-2">
         <ExportButton :path="`/activities/${activity.id}/attendances/export`" />
-        <BaseButton v-if="!readOnly && checkedIn.length" size="sm" variant="light" @click="markCheckedIn">{{ t('Đánh dấu có mặt cho {count} người đã tự báo', { count: checkedIn.length }) }}</BaseButton>
-        <BaseButton v-if="!readOnly" size="sm" variant="light" @click="markAll">{{ t('Đánh dấu có mặt cho người chưa chọn') }}</BaseButton>
+        <BaseButton icon="confirm" v-if="!readOnly && checkedIn.length" size="sm" variant="light" @click="markCheckedIn">{{ t('Đánh dấu có mặt cho {count} người đã tự báo', { count: checkedIn.length }) }}</BaseButton>
+        <BaseButton icon="confirm" v-if="!readOnly" size="sm" variant="light" @click="markAll">{{ t('Đánh dấu có mặt cho người chưa chọn') }}</BaseButton>
       </div>
       <ul>
         <li v-for="row in data.data" :key="row.enrollmentId" class="flex flex-wrap items-center gap-2.5 border-t border-row py-2.5">
@@ -71,8 +71,8 @@ const save = useAction(
     </template>
     <FormError :message="save.error" />
     <template #actions>
-      <BaseButton variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton>
-      <BaseButton v-if="!readOnly" :pending="save.pending" :disabled="!marks" @click="save.execute()">{{ t('Lưu điểm danh') }}</BaseButton>
+      <BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton>
+      <BaseButton icon="save" v-if="!readOnly" :pending="save.pending" :disabled="!marks" @click="save.execute()">{{ t('Lưu điểm danh') }}</BaseButton>
     </template>
   </BaseModal>
 </template>

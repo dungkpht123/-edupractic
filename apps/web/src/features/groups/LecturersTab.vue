@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import type { LecturerRow, Paged } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
@@ -22,7 +21,7 @@ const picked = useSelection(() => `${planId.value ?? ''}|${session.role}|${list.
 const { data, error } = useApiQuery<Paged<LecturerRow>>('/lecturers', () => ({ ...list.params.value, planId: planId.value }));
 const columns = computed<Column[]>(() => [
   { key: 'lecturerCode', label: 'Mã GV', nowrap: true, sort: true }, { key: 'displayName', label: 'Họ và tên', sort: true }, { key: 'email', label: 'Liên hệ' },
-  { key: 'groupCount', label: 'Số nhóm trong đợt', align: 'right' }, { key: 'accountStatus', label: 'Tài khoản' },
+  { key: 'groupCount', label: 'Số nhóm trong đợt', align: 'center' }, { key: 'accountStatus', label: 'Tài khoản' },
   ...(isManager.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
 ]);
 /** undefined: closed. null: a new lecturer. */
@@ -32,13 +31,13 @@ const editing = ref<LecturerRow | null>();
 <template>
   <p class="mb-3 px-1 text-base leading-relaxed text-muted">{{ t('Hồ sơ giảng viên dùng để phân công. Khi thêm hồ sơ, mã được cấp ngay; mật khẩu tạm hiện dưới mẫu sau khi lưu.') }}</p>
   <ListToolbar :search="list.search.value" export-path="/lecturers/export" :export-query="{ ...list.params.value, planId }" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
-    <template v-if="isManager" #actions><BaseButton @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm hồ sơ') }}</span></BaseButton></template>
+    <template v-if="isManager" #actions><BaseButton icon="add" @click="editing = null">{{ t('Thêm hồ sơ') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" empty="Không có giảng viên nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #displayName="{ row }"><b>{{ row.displayName }}</b></template>
     <template #email="{ row }">{{ row.email ?? '—' }}<br /><span class="text-muted">{{ row.phone }}</span></template>
     <template #accountStatus="{ row }"><StatusPill kind="user" :value="row.accountStatus" /></template>
-    <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
+    <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
   </DataTable>
   <LecturerForm v-if="editing !== undefined" :lecturer="editing" @close="editing = undefined" />
 </template>

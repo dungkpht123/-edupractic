@@ -18,7 +18,6 @@ import { t } from '@/lib/i18n';
 import { supervisorLabel } from '@/lib/labels';
 import { sideScore } from '@/lib/score';
 import { useSessionStore } from '@/stores/session';
-import ProposalPanel from './ProposalPanel.vue';
 
 const session = useSessionStore();
 const route = useRoute();
@@ -74,22 +73,22 @@ const submit = () =>
     <p v-if="form.criteria.length === 0" class="py-8 text-center text-base text-muted">{{ t('Kế hoạch này không dùng điểm của phía bạn.') }}</p>
     <form v-else @submit.prevent="submit">
       <div class="overflow-x-auto">
-        <table class="w-full border-collapse">
+        <table class="table-lines">
           <thead>
-            <tr class="bg-head text-left text-xs font-[750] tracking-[0.4px] text-muted uppercase">
-              <th scope="col" class="px-[11px] py-[13px]">{{ t('Tiêu chí') }}</th>
-              <th scope="col" class="px-[11px] py-[13px] text-right whitespace-nowrap">{{ t('Tối đa') }}</th>
-              <th scope="col" class="w-36 px-[11px] py-[13px] pr-6 text-right">{{ t('Điểm') }}</th>
+            <tr class="text-left">
+              <th scope="col" class="px-[11px] py-3">{{ t('Tiêu chí') }}</th>
+              <th scope="col" class="px-[11px] py-3 text-center whitespace-nowrap">{{ t('Tối đa') }}</th>
+              <th scope="col" class="w-36 px-[11px] py-3 text-center">{{ t('Điểm') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="criterion in form.criteria" :key="criterion.id" class="border-b border-row">
               <td class="px-[11px] py-3 text-base leading-normal">{{ criterion.name }}</td>
-              <td class="px-[11px] py-3 text-right text-base tabular-nums">{{ formatNumber(criterion.maxScore) }}</td>
-              <td class="px-[11px] py-3">
+              <td class="px-[11px] py-3 text-center text-base tabular-nums">{{ formatNumber(criterion.maxScore) }}</td>
+              <td class="px-[11px] py-3 text-center">
                 <input
                   v-model.number="draft.scores[criterion.id]"
-                  class="input text-right tabular-nums"
+                  class="input text-center tabular-nums"
                   type="number"
                   min="0"
                   :max="criterion.maxScore"
@@ -104,21 +103,26 @@ const submit = () =>
           <tfoot>
             <tr>
               <th scope="row" colspan="2" class="px-[11px] py-4 text-left text-base">{{ t('Điểm của phía bạn (quy về thang 10)') }}</th>
-              <td class="px-[11px] py-4 pr-6 text-right text-2xl font-bold tabular-nums">{{ formatScore(form.totalScore ?? total) }}</td>
+              <td class="px-[11px] py-4 text-center text-2xl font-bold tabular-nums">{{ formatScore(form.totalScore ?? total) }}</td>
             </tr>
           </tfoot>
         </table>
       </div>
       <FormField label="Nhận xét chung" optional class="mt-3"><textarea v-model="draft.comment" class="input" maxlength="2000" :disabled="!form.canEdit" /></FormField>
       <div v-if="form.canEdit" class="mt-4 flex flex-wrap justify-end gap-2">
-        <BaseButton variant="light" :pending="save.pending" @click="save.execute()">{{ t('Lưu nháp') }}</BaseButton>
-        <BaseButton type="submit">{{ t('Nộp phiếu') }}</BaseButton>
+        <BaseButton icon="save" variant="light" :pending="save.pending" @click="save.execute()">{{ t('Lưu nháp') }}</BaseButton>
+        <BaseButton icon="send" type="submit">{{ t('Nộp phiếu') }}</BaseButton>
       </div>
       <p v-else-if="form.submittedAt" class="mt-3 text-sm text-muted">
         {{ t('Đã nộp lúc {time}. Cần sửa, hãy đề nghị cán bộ quản lý mở lại phiếu.', { time: formatDateTime(form.submittedAt) }) }}
       </p>
     </form>
   </BasePanel>
-  <ProposalPanel v-if="session.acts('LECTURER')" :enrollment-id="id" />
+  <BasePanel v-if="form.mentor" :title="t('Đánh giá của giáo viên cơ sở')">
+    <template #actions><StatusPill kind="evaluation" :value="form.mentor.status" /></template>
+    <p v-if="form.mentor.score !== null" class="text-2xl font-bold tabular-nums">{{ formatScore(form.mentor.score) }}</p>
+    <p v-else class="text-base text-muted">{{ form.mentor.status === 'SUBMITTED' ? t('Điểm của giáo viên cơ sở hiện ra sau khi bạn nộp phiếu của mình.') : t('Giáo viên cơ sở chưa nộp phiếu.') }}</p>
+    <p v-if="form.mentor.comment" class="mt-1.5 text-base leading-relaxed whitespace-pre-line">{{ form.mentor.comment }}</p>
+  </BasePanel>
   </template>
 </template>

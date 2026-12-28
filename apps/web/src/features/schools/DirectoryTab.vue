@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import type { HostSchoolRow, Paged } from '@/api/types';
@@ -20,7 +19,7 @@ const picked = useSelection(() => `${session.role}|${list.search.value}|${list.s
 const { data, error } = useApiQuery<Paged<HostSchoolRow>>('/host-schools', list.params);
 const columns = computed<Column[]>(() => [
   { key: 'code', label: 'Mã cơ sở', nowrap: true, sort: true }, { key: 'name', label: 'Tên cơ sở', sort: true }, { key: 'contactName', label: 'Đầu mối liên hệ' },
-  { key: 'planCount', label: 'Số đợt hợp tác', align: 'right' }, ...(isManager.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
+  { key: 'planCount', label: 'Số đợt hợp tác', align: 'center' }, ...(isManager.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
 ]);
 /** undefined: closed. null: a new school. */
 const editing = ref<HostSchoolRow | null>();
@@ -28,7 +27,7 @@ const editing = ref<HostSchoolRow | null>();
 
 <template>
   <ListToolbar :search="list.search.value" export-path="/host-schools/export" :export-query="list.params.value" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
-    <template v-if="isManager" #actions><BaseButton @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm cơ sở') }}</span></BaseButton></template>
+    <template v-if="isManager" #actions><BaseButton icon="add" @click="editing = null">{{ t('Thêm cơ sở') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" empty="Không có cơ sở nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #code="{ row }"><RouterLink :to="{ name: 'schools-detail', params: { id: row.id } }" class="link">{{ row.code }}</RouterLink></template>
@@ -36,7 +35,7 @@ const editing = ref<HostSchoolRow | null>();
       <b>{{ row.name }}</b><span v-if="!row.isActive" class="text-muted"> ({{ t('ngừng hợp tác') }})</span><br /><span class="text-muted">{{ row.address }}</span>
     </template>
     <template #contactName="{ row }">{{ row.contactName ?? '—' }}<br /><span class="text-muted">{{ row.contactPhone }}</span></template>
-    <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
+    <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
   </DataTable>
   <SchoolForm v-if="editing !== undefined" :school="editing" @close="editing = undefined" />
 </template>

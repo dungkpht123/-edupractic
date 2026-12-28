@@ -10,6 +10,7 @@ import { computed, reactive } from 'vue';
 import { api } from '@/api/client';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { t } from '@/lib/i18n';
 
@@ -47,17 +48,11 @@ const save = useAction(
       <FormField :label="entry.kind === 'major' ? 'Mã ngành' : 'Mã lớp'"><input v-model="form.code" class="input" required maxlength="20" /></FormField>
       <FormField :label="entry.kind === 'major' ? 'Tên ngành' : 'Tên lớp'"><input v-model="form.name" class="input" required maxlength="150" /></FormField>
       <FormField v-if="entry.kind === 'major'" label="Khoa" hint="Dùng để theo dõi và so sánh giữa các khoa." optional full>
-        <select v-model="form.faculty" class="input">
-          <option :value="null">{{ t('Chưa chọn khoa') }}</option>
-          <option v-for="faculty in faculties" :key="faculty" :value="faculty">{{ faculty }}</option>
-        </select>
+        <SearchSelect :model-value="form.faculty ?? ''" :options="faculties.map((name) => ({ value: name, label: name }))" placeholder="Chưa chọn khoa" @update:model-value="form.faculty = $event" />
       </FormField>
       <FormField v-if="entry.kind === 'class'" label="Khóa học" optional full><input v-model="form.cohort" class="input" maxlength="20" placeholder="K65" /></FormField>
       <FormField v-if="entry.kind === 'class'" label="Ngành" full>
-        <select v-model="form.majorId" class="input" required>
-          <option value="" disabled>{{ t('Chọn ngành') }}</option>
-          <option v-for="major in majors.filter((m) => m.isActive || m.id === form.majorId)" :key="major.id" :value="major.id">{{ major.name }}</option>
-        </select>
+        <SearchSelect v-model="form.majorId" :options="(majors.filter((m) => m.isActive || m.id === form.majorId)).map((item) => ({ value: item.id, label: item.name }))" placeholder="Chọn ngành" required />
       </FormField>
       <label class="flex cursor-pointer items-center gap-2 text-base tablet:col-span-2"><input v-model="form.isActive" type="checkbox" class="check" /><span>{{ entry.kind === 'major' ? t('Đang đào tạo') : t('Đang hoạt động') }}</span></label>
     </template>

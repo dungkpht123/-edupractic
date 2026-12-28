@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { EvaluationForm, EvaluationRow, Paged } from '@edupractic/contract';
+import type { EvaluationBoard, EvaluationForm, EvaluationRow, ScoreSide, ScoreState } from '@edupractic/contract';
 import { statusCell } from '../../common/cells.ts';
 import { currentUser } from '../../common/context.ts';
 import { found, rule, stateChanged } from '../../common/errors.ts';
@@ -7,33 +7,76 @@ import { formatNumber } from '../../common/format.ts';
 import { stored, t } from '../../common/i18n.ts';
 import { countBy, page, pickRows } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
-import { sideScore } from '../../common/score.ts';
+import { letterFor, sideScore } from '../../common/score.ts';
 import { missingEvidence } from '../../db/figures.ts';
 import { audit, notify } from '../../db/log.ts';
 import { type Db, PrismaService } from '../../db/prisma.service.ts';
 import { active, identityRow, studentIdentity } from '../../db/rows.ts';
 import { enrollmentScope, getEnrollment, getPlan, lockEnrollments, lockPlan, supervisorKind } from '../../db/scope.ts';
+import type { Evaluation } from '../../generated/prisma/client.ts';
 import type { SupervisorKind } from '../../generated/prisma/enums.ts';
 import type { EvaluationsExportQuery, EvaluationsQuery, ScoresDto } from './evaluation.dto.ts';
+import { settle } from './results.service.ts';
 
 const weightOf = (plan: { lecturerWeight: number | null; mentorWeight: number | null }, kind: SupervisorKind) =>
   (kind === 'LECTURER' ? plan.lecturerWeight : plan.mentorWeight) ?? 0;
 const scoreOrNull = (value: unknown) => (value === null || value === undefined ? null : Number(value));
 
-/** Score forms. Each side fills in its own form and never sees the other one. */
+/** The school's side as the lecturer may see it: scored independently, so it opens once the lecturer's own form is in. */
+function mentorSide(form: Evaluation | undefined, isOwnFormOpen: boolean): ScoreSide {
+  if (form?.status !== 'SUBMITTED' || isOwnFormOpen) return { status: form?.status ?? 'NOT_STARTED', score: null, comment: null };
+  return { status: 'SUBMITTED', score: Number(form.totalScore), comment: form.comment };
+}
+
+/** Score forms. Each side fills in its own form. The lecturer also sees the result, the mentor only their own score. */
 @Injectable()
 export class EvaluationService {
   constructor(private readonly db: PrismaService) {}
 
-  async list(planId: string, query: EvaluationsQuery): Promise<Paged<EvaluationRow>> {
+  async list(planId: string, query: EvaluationsQuery): Promise<EvaluationBoard> {
     const plan = await getPlan(this.db, planId);
-    const records = await this.db.enrollment.findMany({
-      where: { AND: [{ planId: plan.id, ...active }, enrollmentScope()] },
-      include: { ...studentIdentity, evaluations: { where: { evaluatorKind: supervisorKind(query.kind) } } }, orderBy: { student: { studentCode: 'asc' } },
+    const evaluatorKind = supervisorKind(query.kind);
+    const [criteria, required, records] = await Promise.all([
+      this.db.evaluationCriterion.findMany({ where: { planId: plan.id, evaluatorKind }, orderBy: { sortOrder: 'asc' } }),
+      this.db.evidenceRequirement.count({ where: { planId: plan.id, isMandatory: true } }),
+      this.db.enrollment.findMany({
+        where: { AND: [{ planId: plan.id, ...active, groupId: query.groupId ?? undefined }, enrollmentScope()] },
+        include: {
+          ...studentIdentity, evaluations: { include: { scores: true } }, result: { include: { gradeLevel: true } },
+          submissions: { where: { status: { in: ['SUBMITTED', 'CONFIRMED'] }, requirement: { isMandatory: true } }, select: { status: true } },
+        },
+        orderBy: { student: { studentCode: 'asc' } },
+      }),
+    ]);
+    const usesOwnForm = weightOf(plan, evaluatorKind) > 0;
+    const rows = records.map<EvaluationRow>((e) => {
+      const own = e.evaluations.find((form) => form.evaluatorKind === evaluatorKind);
+      const status = own?.status ?? 'NOT_STARTED';
+      const isLecturer = evaluatorKind === 'LECTURER';
+      const { result } = e;
+      const isOwnFormOpen = usesOwnForm && status !== 'SUBMITTED';
+      const state: ScoreState = !isLecturer || isOwnFormOpen ? status : !result ? 'WAITING' : result.status === 'AGGREGATED' ? 'READY' : result.status;
+      const confirmed = e.submissions.filter((row) => row.status === 'CONFIRMED').length;
+      return {
+        ...identityRow(e), status, state, totalScore: scoreOrNull(own?.totalScore), comment: own?.comment ?? null,
+        scores: Object.fromEntries(criteria.map(({ id }) => [id, scoreOrNull(own?.scores.find((s) => s.criterionId === id)?.score)])),
+        canEdit: isOwnFormOpen && e.status === 'CONFIRMED' && plan.status === 'PUBLISHED',
+        overall: isLecturer
+          ? {
+              mentor: mentorSide(e.evaluations.find((form) => form.evaluatorKind === 'MENTOR'), isOwnFormOpen),
+              finalScore: scoreOrNull(result?.finalScore), letter: result ? letterFor(Number(result.finalScore)).letter : null, gradeLabel: result?.gradeLevel.label ?? null,
+              holdReason: result?.holdReason ?? null,
+              evidence: confirmed < e.submissions.length ? 'WAITING' : confirmed < required ? 'MISSING' : 'COMPLETE',
+            }
+          : null,
+      };
     });
-    const rows = records.map<EvaluationRow>((e) => ({ ...identityRow(e), status: e.evaluations[0]?.status ?? 'NOT_STARTED', totalScore: scoreOrNull(e.evaluations[0]?.totalScore) }));
-    const data = rows.filter((row) => !query.status || row.status === query.status);
-    return { ...page(query, data, (row) => [row.studentCode, row.fullName, row.groupName]), counts: countBy(rows, (row) => row.status) };
+    const data = rows.filter((row) => !query.status || row.state === query.status);
+    return {
+      ...page(query, data, (row) => [row.studentCode, row.fullName, row.groupName]), counts: countBy(rows, (row) => row.state),
+      criteria: criteria.map(({ id, name, maxScore }) => ({ id, evaluatorKind, name, maxScore: Number(maxScore) })),
+      lecturerWeight: weightOf(plan, 'LECTURER'), mentorWeight: weightOf(plan, 'MENTOR'),
+    };
   }
 
   async exportList(planId: string, query: EvaluationsExportQuery) {
@@ -42,13 +85,18 @@ export class EvaluationService {
     const rows = [...listed.data];
     for (let pageNo = 2; rows.length < listed.meta.total; pageNo++) rows.push(...(await this.list(plan.id, { ...query, page: pageNo, pageSize: 5000 })).data);
     const picked = pickRows(query, rows, (row) => row.enrollmentId);
+    const isLecturer = supervisorKind(query.kind) === 'LECTURER';
     return deliver(this.db, {
       title: `Tiến độ chấm ${plan.code}`, kind: 'Phiếu đánh giá', fileName: 'Phieu-danh-gia', planId: plan.id, planCode: plan.code, format: query.format, filter: query.search ?? '',
       columns: [
         { header: 'Mã SV', kind: 'text' }, { header: 'Họ và tên', kind: 'text' }, { header: 'Nhóm', kind: 'text' },
         { header: 'Trạng thái phiếu', kind: 'text' }, { header: 'Điểm quy đổi', kind: 'score' },
+        ...(isLecturer
+          ? [{ header: 'Điểm cơ sở', kind: 'score' } as const, { header: 'Tổng kết', kind: 'score' } as const, { header: 'Xếp loại', kind: 'text' } as const, { header: 'Công bố', kind: 'text' } as const]
+          : []),
       ],
-      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, statusCell('evaluation', row.status), row.totalScore]),
+      rows: picked.map((row) => [row.studentCode, row.fullName, row.groupName, statusCell('evaluation', row.status), row.totalScore,
+        ...(row.overall ? [row.overall.mentor.score, row.overall.finalScore, row.overall.gradeLabel, statusCell('score', row.state)] : [])]),
     });
   }
 
@@ -56,10 +104,11 @@ export class EvaluationService {
     const evaluatorKind = supervisorKind(kind);
     await getEnrollment(this.db, enrollmentId);
     const enrollment = await this.db.enrollment.findUniqueOrThrow({
-      where: { id: enrollmentId }, include: { ...studentIdentity, plan: true, evaluations: { where: { evaluatorKind }, include: { scores: true } } },
+      where: { id: enrollmentId }, include: { ...studentIdentity, plan: true, evaluations: { include: { scores: true } } },
     });
     const { plan, planId, status } = enrollment;
-    const form = enrollment.evaluations[0];
+    const form = enrollment.evaluations.find((row) => row.evaluatorKind === evaluatorKind);
+    const mentor = enrollment.evaluations.find((row) => row.evaluatorKind === 'MENTOR');
     const criteria = await this.db.evaluationCriterion.findMany({ where: { planId, evaluatorKind }, orderBy: { sortOrder: 'asc' } });
     return {
       ...identityRow(enrollment), evaluatorKind, status: form?.status ?? 'NOT_STARTED',
@@ -69,6 +118,7 @@ export class EvaluationService {
       totalScore: scoreOrNull(form?.totalScore), comment: form?.comment ?? null, submittedAt: form?.submittedAt?.toISOString() ?? null,
       canEdit: form?.status !== 'SUBMITTED' && status === 'CONFIRMED' && plan.status === 'PUBLISHED' && weightOf(plan, evaluatorKind) > 0,
       missingEvidence: await missingEvidence(this.db, planId, enrollmentId),
+      mentor: evaluatorKind === 'LECTURER' && weightOf(plan, 'MENTOR') > 0 ? mentorSide(mentor, weightOf(plan, 'LECTURER') > 0 && form?.status !== 'SUBMITTED') : null,
     };
   }
 
@@ -78,11 +128,12 @@ export class EvaluationService {
 
   submit(enrollmentId: string, dto: ScoresDto) {
     return this.db.write(async (tx) => {
-      const { formId, planId, name, criteria, scores } = await this.saveDraft(tx, enrollmentId, dto);
+      const { formId, plan, planId, name, criteria, scores } = await this.saveDraft(tx, enrollmentId, dto);
       const given = criteria.map((k) => scores.get(k.id) ?? rule(t('Vui lòng chấm đủ các tiêu chí trước khi nộp phiếu.')));
       const totalScore = sideScore(given, criteria.map((k) => Number(k.maxScore)));
       await tx.evaluation.update({ where: { id: formId }, data: { status: 'SUBMITTED', totalScore, submittedAt: new Date() } });
       await audit(tx, 'evaluation.submit', stored('Nộp phiếu đánh giá của {name}', { name }), { planId, entityId: formId, after: { totalScore, scores: Object.fromEntries(scores) } });
+      await settle(tx, plan, enrollmentId);
     });
   }
 
@@ -113,10 +164,10 @@ export class EvaluationService {
     });
     await tx.evaluationScore.deleteMany({ where: { evaluationId: formId } });
     await tx.evaluationScore.createMany({ data: [...scores].map(([criterionId, score]) => ({ evaluationId: formId, criterionId, planId, evaluatorKind, score })) });
-    return { formId, planId, name: student.user.fullName, criteria, scores };
+    return { formId, plan, planId, name: student.user.fullName, criteria, scores };
   }
 
-  /** BR-21. The scores stay, so the evaluator only changes what was wrong. */
+  /** BR-21. The office only, so whoever publishes cannot quietly change a score. The scores stay, so the evaluator only changes what was wrong. */
   reopen(formId: string, why: string) {
     return this.db.write(async (tx) => {
       const { planId, enrollmentId } = found(await tx.evaluation.findUnique({ where: { id: formId } }));
@@ -124,10 +175,10 @@ export class EvaluationService {
       await lockEnrollments(tx, [enrollmentId]);
       const form = await tx.evaluation.findUniqueOrThrow({ where: { id: formId }, include: { scores: true, enrollment: { include: { result: true, student: { include: { user: true } } } } } });
       if (form.status !== 'SUBMITTED') stateChanged();
-      if (form.enrollment.result) rule(t('Sinh viên đã có kết quả tổng hợp. Hãy mở lại kết quả trước.'));
+      if (form.enrollment.result?.status === 'PUBLISHED') rule(t('Kết quả của sinh viên đã được công bố. Hãy thu hồi kết quả trước.'));
+      // The result rested on the old scores. A new one is worked out when the form comes back.
+      await tx.enrollmentResult.deleteMany({ where: { enrollmentId } });
       await tx.evaluation.update({ where: { id: formId }, data: { status: 'DRAFT', totalScore: null, submittedAt: null } });
-      // The proposed grade rested on the old scores.
-      await tx.gradeProposal.deleteMany({ where: { enrollmentId } });
       const name = form.enrollment.student.user.fullName;
       await audit(tx, 'evaluation.reopen', stored('Mở lại phiếu đánh giá của {name}', { name }), {
         planId, entityId: formId, reason: why, before: { totalScore: form.totalScore, scores: Object.fromEntries(form.scores.map((s) => [s.criterionId, Number(s.score)])) },

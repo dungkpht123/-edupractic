@@ -44,7 +44,7 @@ const remove = (row: GroupDetail['members'][number]) =>
   <LoadState v-if="!group" :error="error" />
   <template v-else>
     <BasePanel :title="t('Phân công')">
-      <template v-if="canEdit" #actions><BaseButton variant="light" @click="editing = true">{{ t('Sửa phân công') }}</BaseButton></template>
+      <template v-if="canEdit" #actions><BaseButton icon="edit" variant="light" @click="editing = true">{{ t('Sửa phân công') }}</BaseButton></template>
       <DetailList
         :items="[
           { label: 'Đợt kiến tập', value: plan?.name }, { label: 'Mã đoàn', value: group.delegationCode }, { label: 'Cơ sở tiếp nhận', value: group.hostSchoolName },
@@ -53,7 +53,7 @@ const remove = (row: GroupDetail['members'][number]) =>
       />
     </BasePanel>
     <BasePanel :title="t('Thành viên nhóm')">
-      <template v-if="canEdit" #actions><BaseButton @click="adding = true">{{ t('Xếp sinh viên vào nhóm') }}</BaseButton></template>
+      <template v-if="canEdit" #actions><BaseButton icon="addPerson" @click="adding = true">{{ t('Xếp sinh viên vào nhóm') }}</BaseButton></template>
       <DataTable :columns="columns" :data="{ data: group.members }" :row-key="(row) => row.enrollmentId" empty="Nhóm chưa có sinh viên nào.">
         <template #studentCode="{ row }">
           <template v-if="isStudent">{{ row.studentCode }}</template>
@@ -61,7 +61,7 @@ const remove = (row: GroupDetail['members'][number]) =>
         </template>
         <template #fullName="{ row }"><b>{{ row.fullName }}</b></template>
         <template #display="{ row }"><StatusPill kind="enrollment" :value="row.display" /></template>
-        <template #actions="{ row }"><BaseButton v-if="row.display === 'CONFIRMED' || row.display === 'ONGOING'" size="sm" variant="gray" @click="remove(row)">{{ t('Đưa ra') }}</BaseButton></template>
+        <template #actions="{ row }"><BaseButton icon="removePerson" v-if="row.display === 'CONFIRMED' || row.display === 'ONGOING'" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Đưa ra khỏi nhóm') }}</BaseButton></template>
       </DataTable>
     </BasePanel>
     <AddMembers v-if="adding && plan" :group="group" :plan="plan" @close="adding = false" />

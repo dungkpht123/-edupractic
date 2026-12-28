@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { GraduationCap } from '@lucide/vue';
+import { CalendarDays, GraduationCap, School, UsersRound } from '@lucide/vue';
+import { computed } from 'vue';
 import { useCurrentPlan } from '@/composables/useCurrentPlan';
 import { formatDateRange } from '@/lib/format';
 import { t } from '@/lib/i18n';
@@ -9,28 +10,33 @@ import type { Stat } from '@/lib/stats';
 defineProps<{ stats?: Stat[] }>();
 const { plan } = useCurrentPlan();
 const tones = { green: 'bg-brand-soft text-brand-ink', orange: 'bg-accent-soft text-accent-ink', red: 'bg-danger-soft text-danger-ink' };
+// Nothing waiting or missing is not a warning, so a zero stays gray.
+const toneOf = ({ tone, value }: Stat) => (tone !== 'green' && Number(value) === 0 ? 'bg-neutral text-neutral-ink' : tones[tone]);
 const twoDigits = (value: number) => String(value).padStart(2, '0');
+const facts = computed(() => plan.value ? [
+  { icon: CalendarDays, text: formatDateRange(plan.value.startDate, plan.value.endDate) },
+  { icon: School, text: t('Cơ sở: {count}', { count: twoDigits(plan.value.schoolCount) }) },
+  { icon: UsersRound, text: t('Nhóm: {count}', { count: twoDigits(plan.value.groupCount) }) },
+] : []);
 </script>
 
 <template>
-  <section v-if="plan" class="mb-4 flex flex-wrap items-center gap-x-5 gap-y-5 rounded-panel border border-line bg-linear-105 from-summary-from to-summary-to px-4 py-4 shadow-panel tablet:px-5 tablet:py-[18px] wide:gap-x-7">
-    <div class="flex min-w-0 flex-[1_1_330px] items-center gap-4">
-      <span class="grid size-[52px] shrink-0 place-items-center rounded-2xl bg-brand text-white"><GraduationCap :size="27" aria-hidden="true" /></span>
-      <div class="min-w-0">
-        <h2 class="text-xl leading-snug font-bold">{{ plan.name }}</h2>
-        <p class="mt-1.5 flex flex-wrap gap-x-2.5 gap-y-1 text-base text-muted">
-          <span>{{ t('Thời gian: {range}', { range: formatDateRange(plan.startDate, plan.endDate) }) }}</span>
-          <span aria-hidden="true">|</span><span>{{ t('Cơ sở: {count}', { count: twoDigits(plan.schoolCount) }) }}</span>
-          <span aria-hidden="true">|</span><span>{{ t('Nhóm: {count}', { count: twoDigits(plan.groupCount) }) }}</span>
-        </p>
+  <section v-if="plan" class="mb-4 rounded-panel border border-line bg-surface p-4 shadow-panel tablet:px-5">
+    <div class="flex items-center gap-3">
+      <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand text-white"><GraduationCap :size="21" aria-hidden="true" /></span>
+      <div class="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-1.5">
+        <h2 class="text-lg leading-snug font-bold">{{ plan.name }}</h2>
+        <ul class="flex flex-wrap gap-x-5 gap-y-1 text-base text-muted">
+          <li v-for="fact in facts" :key="fact.text" class="flex items-center gap-1.5 whitespace-nowrap"><component :is="fact.icon" :size="15" aria-hidden="true" />{{ fact.text }}</li>
+        </ul>
       </div>
     </div>
-    <ul v-if="stats?.length" class="grid flex-[2_1_560px] grid-cols-2 gap-x-4 gap-y-4 desktop:flex desktop:justify-between desktop:border-l desktop:border-line desktop:pl-5 wide:pl-7">
-      <li v-for="stat in stats" :key="stat.label" class="flex min-w-0 items-center gap-2.5 wide:gap-3">
-        <span class="grid size-10 shrink-0 place-items-center rounded-xl wide:size-11" :class="tones[stat.tone]"><component :is="stat.icon" :size="21" aria-hidden="true" /></span>
-        <div>
+    <ul v-if="stats?.length" class="mt-4 flex flex-wrap gap-2.5">
+      <li v-for="stat in stats" :key="stat.label" class="flex min-w-0 flex-[1_1_140px] items-center gap-3 rounded-xl border border-line bg-head px-3 py-2.5 tablet:flex-[1_1_165px]">
+        <span class="grid size-9 shrink-0 place-items-center rounded-lg" :class="toneOf(stat)"><component :is="stat.icon" :size="18" aria-hidden="true" /></span>
+        <div class="min-w-0">
           <span class="block text-sm leading-snug text-muted">{{ stat.label }}</span>
-          <strong class="mt-0.5 block text-2xl leading-tight font-extrabold tabular-nums">{{ stat.value }}<span v-if="stat.note" class="ml-1.5 text-xs font-normal text-muted">{{ stat.note }}</span></strong>
+          <span class="mt-0.5 flex flex-wrap items-baseline gap-x-2"><strong class="text-2xl leading-tight font-extrabold tabular-nums">{{ stat.value }}</strong><span v-if="stat.note" class="text-sm text-muted">{{ stat.note }}</span></span>
         </div>
       </li>
     </ul>

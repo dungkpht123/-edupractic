@@ -12,7 +12,10 @@ const statuses = {
   journal: { DRAFT: 'Bản nháp', SUBMITTED: 'Chờ xác nhận', NEEDS_REVISION: 'Cần sửa', CONFIRMED: 'Đã xác nhận' },
   feedback: { DRAFT: 'Bản nháp', SENT: 'Đã gửi' },
   evaluation: { NOT_STARTED: 'Chưa đánh giá', DRAFT: 'Đang chấm', SUBMITTED: 'Đã nộp phiếu' },
-  result: { NONE: 'Chưa tổng hợp', AGGREGATED: 'Đã tổng hợp', PUBLISHED: 'Đã công bố' },
+  score: {
+    NOT_STARTED: 'Chưa chấm', DRAFT: 'Đang chấm', SUBMITTED: 'Đã nộp điểm', WAITING: 'Chờ cơ sở chấm', READY: 'Chờ công bố', HELD: 'Tạm giữ', PUBLISHED: 'Đã công bố',
+  },
+  result: { NONE: 'Chưa đủ phiếu', AGGREGATED: 'Chờ công bố', HELD: 'Tạm giữ', PUBLISHED: 'Đã công bố' },
   notification: { DRAFT: 'Bản nháp', SENT: 'Đã gửi' },
   reception: { PENDING: 'Chờ xác nhận', CONFIRMED: 'Đang tiếp nhận', DECLINED: 'Từ chối' },
   user: { PENDING: 'Chưa kích hoạt', ACTIVE: 'Đang hoạt động', LOCKED: 'Đã khóa' },

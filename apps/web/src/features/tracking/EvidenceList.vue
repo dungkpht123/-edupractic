@@ -60,7 +60,7 @@ const actionLabel = (item: EvidenceItem) =>
           <p v-else-if="commentOf(item)" class="mt-1 text-sm leading-normal text-ink">{{ t('Góp ý: {comment}', { comment: commentOf(item)! }) }}</p>
         </div>
         <StatusPill kind="evidence" :value="item.current" />
-        <BaseButton size="sm" :variant="item.canReview || item.canSubmit ? 'primary' : 'light'" :aria-label="`${actionLabel(item)}: ${item.title}`" @click="opened = item.id">
+        <BaseButton :icon="item.canReview ? 'confirm' : item.canSubmit ? 'send' : 'view'" size="sm" :variant="item.canReview || item.canSubmit ? 'primary' : 'light'" :aria-label="`${actionLabel(item)}: ${item.title}`" @click="opened = item.id">
           {{ actionLabel(item) }}
         </BaseButton>
       </li>

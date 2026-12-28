@@ -34,6 +34,6 @@ const save = useAction(
     <FormField label="Mật khẩu mới" hint="Ít nhất 10 ký tự."><input v-model="form.newPassword" class="input" type="password" autocomplete="new-password" minlength="10" required /></FormField>
     <FormField label="Nhập lại mật khẩu mới"><input v-model="repeated" class="input" type="password" autocomplete="new-password" required /></FormField>
     <FormError :message="save.error" class="mt-0!" />
-    <div><BaseButton type="submit" :pending="save.pending">{{ t('Đổi mật khẩu') }}</BaseButton></div>
+    <div><BaseButton icon="password" type="submit" :pending="save.pending">{{ t('Đổi mật khẩu') }}</BaseButton></div>
   </form>
 </template>

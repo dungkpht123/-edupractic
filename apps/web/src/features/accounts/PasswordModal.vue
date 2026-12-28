@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Check, Copy } from '@lucide/vue';
 import { ref } from 'vue';
 import BaseButton from '@/components/BaseButton.vue';
 import BaseModal from '@/components/BaseModal.vue';
@@ -19,8 +18,8 @@ async function copy() {
     <p class="text-base leading-relaxed">{{ t('Hãy chuyển mật khẩu này cho người dùng. Mật khẩu chỉ hiện một lần và phải đổi ngay ở lần đăng nhập đầu tiên.') }}</p>
     <div class="mt-3.5 flex items-center gap-2.5 rounded-xl bg-canvas p-3.5">
       <code class="flex-1 text-lg font-bold break-all select-all">{{ password }}</code>
-      <BaseButton variant="light" size="sm" @click="copy"><component :is="copied ? Check : Copy" :size="14" /><span>{{ copied ? t('Đã chép') : t('Sao chép') }}</span></BaseButton>
+      <BaseButton :icon="copied ? 'confirm' : 'copy'" variant="light" size="sm" @click="copy">{{ copied ? t('Đã chép') : t('Sao chép') }}</BaseButton>
     </div>
-    <template #actions><BaseButton @click="emit('close')">{{ t('Đã lưu mật khẩu') }}</BaseButton></template>
+    <template #actions><BaseButton icon="confirm" @click="emit('close')">{{ t('Đã lưu mật khẩu') }}</BaseButton></template>
   </BaseModal>
 </template>

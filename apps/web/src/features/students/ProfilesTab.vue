@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import type { Items, Paged, StudentClass, StudentRow } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
@@ -41,7 +40,7 @@ const editing = ref<StudentRow | null>();
       :model-value="list.filters.value.classId"
       @update:model-value="list.set({ classId: $event })"
     />
-    <template v-if="isManager" #actions><BaseButton @click="editing = null"><Plus :size="15" /> {{ t('Thêm hồ sơ') }}</BaseButton></template>
+    <template v-if="isManager" #actions><BaseButton icon="add" @click="editing = null">{{ t('Thêm hồ sơ') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="820" empty="Không có hồ sơ nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #fullName="{ row }"><b>{{ row.fullName }}</b></template>
@@ -49,7 +48,7 @@ const editing = ref<StudentRow | null>();
     <template #gender="{ row }">{{ genderLabel(row.gender) }}</template>
     <template #email="{ row }">{{ row.email ?? '—' }}<br />{{ row.phone ?? '—' }}</template>
     <template #accountStatus="{ row }"><StatusPill kind="user" :value="row.accountStatus" /></template>
-    <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
+    <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
   </DataTable>
   <StudentForm v-if="editing !== undefined" :student="editing" :classes="classes?.data ?? []" @close="editing = undefined" />
 </template>

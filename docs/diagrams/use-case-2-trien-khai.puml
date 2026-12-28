@@ -18,8 +18,8 @@ rectangle "EduPractic" {
   usecase "Yêu cầu bổ sung" as REVISE
   usecase "UC17 Gửi hướng dẫn,\nnhận xét" as UC17
   usecase "UC18 Chấm\nphiếu đánh giá" as UC18
-  usecase "UC19 Tổng hợp và\ncông bố kết quả" as UC19
-  usecase "Mở lại phiếu hoặc\nkết quả kèm lý do" as REOPEN
+  usecase "UC19 Công bố, tạm giữ,\nthu hồi kết quả" as UC19
+  usecase "Mở lại phiếu\nkèm lý do" as REOPEN
   usecase "UC20 Xem nhận xét\nvà kết quả của mình" as UC20
   usecase "UC22 Soạn và gửi\nthông báo" as UC22
 }
@@ -38,11 +38,13 @@ supervisor --> UC18
 supervisor --> VIEW
 lecturer --> UC13
 lecturer --> UC22
+lecturer --> UC19
 
 UC13 <-- manager
 UC19 <-- manager
 UC22 <-- manager
+REOPEN <-- manager
 
 REVISE ..> UC16 : <<extend>>
-REOPEN ..> UC19 : <<extend>>
+REOPEN ..> UC18 : <<extend>>
 @enduml

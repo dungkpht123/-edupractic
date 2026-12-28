@@ -137,8 +137,8 @@ const send = useAction(
       <div class="survey-actions">
         <p>{{ t('Thời gian thực hiện: 2–3 phút') }}</p>
         <div>
-          <BaseButton variant="gray" type="button" @click="reset">{{ t('Làm lại') }}</BaseButton>
-          <BaseButton type="submit" :disabled="!complete" :pending="send.pending">{{ t(mine.rating ? 'Cập nhật đánh giá' : 'Gửi đánh giá') }}</BaseButton>
+          <BaseButton icon="reset" variant="gray" type="button" @click="reset">{{ t('Làm lại') }}</BaseButton>
+          <BaseButton icon="send" type="submit" :disabled="!complete" :pending="send.pending">{{ t(mine.rating ? 'Cập nhật đánh giá' : 'Gửi đánh giá') }}</BaseButton>
         </div>
       </div>
     </form>

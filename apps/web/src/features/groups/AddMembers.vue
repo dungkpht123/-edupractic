@@ -43,8 +43,8 @@ const save = useAction(() => api.post(`/groups/${props.group.id}/members`, { enr
     <FormField v-if="needsReason" label="Lý do chuyển nhóm" class="mt-3.5"><textarea v-model="reason" class="input" maxlength="500" /></FormField>
     <FormError :message="save.error" />
     <template #actions>
-      <BaseButton variant="gray" @click="emit('close')">{{ t('Hủy') }}</BaseButton>
-      <BaseButton :disabled="selected.length === 0 || (needsReason && !reason.trim())" :pending="save.pending" @click="save.execute()">{{ t('Xếp vào nhóm') }}</BaseButton>
+      <BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Hủy') }}</BaseButton>
+      <BaseButton icon="addPerson" :disabled="selected.length === 0 || (needsReason && !reason.trim())" :pending="save.pending" @click="save.execute()">{{ t('Xếp vào nhóm') }}</BaseButton>
     </template>
   </BaseModal>
 </template>

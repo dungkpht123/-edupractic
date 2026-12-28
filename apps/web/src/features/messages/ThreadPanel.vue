@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ChevronLeft, Send } from '@lucide/vue';
+import { ChevronLeft } from '@lucide/vue';
 import { nextTick, ref, useTemplateRef, watch } from 'vue';
 import { api } from '@/api/client';
 import type { Thread } from '@/api/types';
@@ -58,7 +58,7 @@ watch(() => thread.value?.data.at(-1), async (last, before) => {
       <form v-if="thread.canWrite" class="mt-4 grid gap-2.5" @submit.prevent="send.execute()">
         <textarea v-model="text" class="input min-h-24" maxlength="4000" :placeholder="t('Viết tin nhắn...')" :aria-label="t('Viết tin nhắn...')" @keydown.ctrl.enter="text.trim() && send.execute()" />
         <FormError :message="send.error" />
-        <div class="flex justify-end"><BaseButton type="submit" :disabled="!text.trim()" :pending="send.pending"><Send :size="15" /><span>{{ t('Gửi') }}</span></BaseButton></div>
+        <div class="flex justify-end"><BaseButton icon="send" type="submit" :disabled="!text.trim()" :pending="send.pending">{{ t('Gửi') }}</BaseButton></div>
       </form>
       <p v-else class="mt-4 text-sm text-muted">{{ t('Cuộc trao đổi này đã đóng nên chỉ còn để xem.') }}</p>
     </template>

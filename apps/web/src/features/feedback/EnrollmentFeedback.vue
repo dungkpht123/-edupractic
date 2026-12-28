@@ -22,7 +22,7 @@ const writing = ref(false);
 
 <template>
   <BasePanel :title="t('Nhận xét của người hướng dẫn')">
-    <template v-if="isSupervisor" #actions><BaseButton variant="light" @click="writing = true">{{ t('Viết nhận xét') }}</BaseButton></template>
+    <template v-if="isSupervisor" #actions><BaseButton icon="add" variant="light" @click="writing = true">{{ t('Viết nhận xét') }}</BaseButton></template>
     <LoadState v-if="!data" :error="error" />
     <EmptyState v-else-if="data.data.length === 0">{{ t('Chưa có nhận xét nào.') }}</EmptyState>
     <ul v-else>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '@/api/client';
@@ -73,7 +72,7 @@ function closeForm() {
     <ListToolbar :search="list.search.value" :filtering="list.filtering.value" placeholder="Tìm kiếm trong danh sách (mã SV, họ tên, nội dung...)" :export-path="plan && `/plans/${plan.id}/feedbacks/export`" :export-query="list.params.value" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
       <FilterSelect label="Tất cả người viết" :options="supervisorOptions()" :model-value="list.filters.value.authorKind" @update:model-value="list.set({ authorKind: $event })" />
       <FilterSelect v-if="isSupervisor" label="Tất cả trạng thái" :options="optionsOf('feedback')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
-      <template v-if="isSupervisor && isOpen" #actions><BaseButton @click="writing = true"><Plus :size="15" /><span>{{ t('Viết nhận xét') }}</span></BaseButton></template>
+      <template v-if="isSupervisor && isOpen" #actions><BaseButton icon="add" @click="writing = true">{{ t('Viết nhận xét') }}</BaseButton></template>
     </ListToolbar>
     <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="860" empty="Chưa có nhận xét nào." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
       <template #studentCode="{ row }"><RouterLink :to="{ name: 'students-detail', params: { id: row.enrollmentId } }" class="link">{{ row.studentCode }}</RouterLink></template>
@@ -87,8 +86,8 @@ function closeForm() {
       <template #status="{ row }"><StatusPill kind="feedback" :value="row.status" /></template>
       <template #actions="{ row }">
         <div v-if="isOwnDraft(row)" class="flex justify-end gap-1.5">
-          <BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa, gửi') }}</BaseButton>
-          <BaseButton size="sm" variant="gray" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
+          <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa, gửi') }}</BaseButton>
+          <BaseButton icon="delete" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
         </div>
       </template>
     </DataTable>

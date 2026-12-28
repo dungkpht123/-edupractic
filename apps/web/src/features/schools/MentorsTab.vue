@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { EVERYTHING } from '@/api/client';
 import type { HostSchoolRow, MentorRow, Paged } from '@/api/types';
@@ -38,13 +37,13 @@ const editing = ref<MentorRow | null>();
       :model-value="list.filters.value.hostSchoolId"
       @update:model-value="list.set({ hostSchoolId: $event })"
     />
-    <template v-if="isManager" #actions><BaseButton @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm hồ sơ') }}</span></BaseButton></template>
+    <template v-if="isManager" #actions><BaseButton icon="add" @click="editing = null">{{ t('Thêm hồ sơ') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" empty="Chưa có giáo viên cơ sở nào." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #fullName="{ row }"><b>{{ row.fullName }}</b><br /><span class="text-muted">{{ row.position }}</span></template>
     <template #phone="{ row }">{{ row.phone ?? '—' }}<br /><span class="text-muted">{{ row.email }}</span></template>
     <template #accountStatus="{ row }"><StatusPill kind="user" :value="row.accountStatus" /></template>
-    <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
+    <template #actions="{ row }"><BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton></template>
   </DataTable>
   <MentorForm v-if="editing !== undefined" :mentor="editing" :schools="schools?.data ?? []" @close="editing = undefined" />
 </template>

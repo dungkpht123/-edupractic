@@ -10,7 +10,7 @@ import { t } from '@/lib/i18n';
 const { planPath } = useCurrentPlan();
 const { data, error } = useApiQuery<Items<GroupRow>>(planPath('/groups'));
 const columns: Column[] = [
-  { key: 'name', label: 'Tên nhóm', nowrap: true }, { key: 'studentCount', label: 'Số sinh viên', align: 'right' }, { key: 'hostSchoolName', label: 'Cơ sở tiếp nhận' },
+  { key: 'name', label: 'Tên nhóm', nowrap: true }, { key: 'studentCount', label: 'Số sinh viên', align: 'center' }, { key: 'hostSchoolName', label: 'Cơ sở tiếp nhận' },
   { key: 'lecturerName', label: 'Giảng viên phụ trách' }, { key: 'mentorName', label: 'Giáo viên cơ sở' },
 ];
 </script>

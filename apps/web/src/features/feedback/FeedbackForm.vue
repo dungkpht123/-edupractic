@@ -6,6 +6,7 @@ import BaseButton from '@/components/BaseButton.vue';
 import BaseModal from '@/components/BaseModal.vue';
 import FormError from '@/components/FormError.vue';
 import FormField from '@/components/FormField.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { formatDate } from '@/lib/format';
@@ -45,21 +46,13 @@ const isReady = computed(() => !!form.enrollmentId && !!form.content.trim());
   <BaseModal :title="draft ? t('Sửa bản nháp nhận xét') : t('Viết nhận xét')" keep-open @close="emit('close')">
     <div class="grid gap-[11px]">
       <FormField v-if="session.role === 'SUPER_ADMIN' && !draftId" label="Phía nhận xét">
-        <select v-model="form.authorKind" class="input">
-          <option v-for="item in supervisorOptions()" :key="item.value" :value="item.value">{{ item.label }}</option>
-        </select>
+        <SearchSelect v-model="form.authorKind" :options="supervisorOptions()" required />
       </FormField>
       <FormField label="Sinh viên">
-        <select v-model="form.enrollmentId" class="input" :disabled="!!draftId || !!enrollmentId" @change="form.activityId = ''">
-          <option value="" disabled>{{ t('Chọn sinh viên') }}</option>
-          <option v-for="item in students?.data ?? []" :key="item.id" :value="item.id">{{ item.studentCode }} – {{ item.fullName }}</option>
-        </select>
+        <SearchSelect v-model="form.enrollmentId" :options="(students?.data ?? []).map((item) => ({ value: item.id, label: `${item.studentCode} – ${item.fullName}` }))" placeholder="Chọn sinh viên" required :disabled="!!draftId || !!enrollmentId" @change="form.activityId = ''" />
       </FormField>
       <FormField label="Gắn với hoạt động" optional>
-        <select v-model="form.activityId" class="input" :disabled="!student">
-          <option value="">{{ t('Nhận xét chung') }}</option>
-          <option v-for="item in activities?.data ?? []" :key="item.id" :value="item.id">{{ item.title }} ({{ formatDate(item.startAt) }})</option>
-        </select>
+        <SearchSelect v-model="form.activityId" :options="(activities?.data ?? []).map((item) => ({ value: item.id, label: `${item.title} (${formatDate(item.startAt)})` }))" placeholder="Nhận xét chung" :disabled="!student" />
       </FormField>
       <FormField label="Nội dung nhận xét" hint="Sau khi gửi, nhận xét không sửa hoặc xóa được.">
         <textarea v-model="form.content" class="input min-h-36" maxlength="2000" />
@@ -67,9 +60,9 @@ const isReady = computed(() => !!form.enrollmentId && !!form.content.trim());
     </div>
     <FormError :message="props.open === false ? t('Đợt đã khóa nên bản nháp chỉ còn để xem.') : save.error" />
     <template #actions>
-      <BaseButton variant="gray" @click="emit('close')">{{ t('Hủy') }}</BaseButton>
-      <BaseButton variant="light" :disabled="props.open === false || !isReady || save.pending" @click="save.execute(false)">{{ t('Lưu nháp') }}</BaseButton>
-      <BaseButton :disabled="props.open === false || !isReady" :pending="save.pending" @click="save.execute(true)">{{ t('Gửi cho sinh viên') }}</BaseButton>
+      <BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Hủy') }}</BaseButton>
+      <BaseButton icon="save" variant="light" :disabled="props.open === false || !isReady || save.pending" @click="save.execute(false)">{{ t('Lưu nháp') }}</BaseButton>
+      <BaseButton icon="send" :disabled="props.open === false || !isReady" :pending="save.pending" @click="save.execute(true)">{{ t('Gửi cho sinh viên') }}</BaseButton>
     </template>
   </BaseModal>
 </template>

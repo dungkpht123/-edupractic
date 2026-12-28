@@ -7,7 +7,7 @@ import type { Label } from '@/lib/i18n';
 
 const props = defineProps<{ nameLabel: Label; data: Items<ReportBreakdownRow> | undefined; error?: unknown }>();
 const columns = computed<Column[]>(() => [
-  { key: 'name', label: props.nameLabel }, { key: 'students', label: 'Sinh viên', align: 'right' }, { key: 'activities', label: 'Hoạt động hoàn thành' },
+  { key: 'name', label: props.nameLabel }, { key: 'students', label: 'Sinh viên', align: 'center' }, { key: 'activities', label: 'Hoạt động hoàn thành' },
   { key: 'journals', label: 'Nhật ký đã xác nhận' }, { key: 'evidence', label: 'Minh chứng đã xác nhận' }, { key: 'results', label: 'Kết quả đã tổng hợp' },
 ]);
 const metrics = ['activities', 'journals', 'evidence', 'results'] as const;

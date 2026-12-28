@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import type { GroupRow, Items, Requirement } from '@/api/types';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { t } from '@/lib/i18n';
@@ -49,19 +50,13 @@ function choose(event: Event) {
     </FormField>
     <FormField label="Tên tài liệu" full><input v-model="form.title" class="input" required maxlength="200" /></FormField>
     <FormField label="Loại">
-      <select v-model="form.category" class="input"><option v-for="item in documentCategoryOptions()" :key="item.value" :value="item.value">{{ item.label }}</option></select>
+      <SearchSelect v-model="form.category" :options="documentCategoryOptions()" required />
     </FormField>
     <FormField label="Dành cho">
-      <select v-model="form.groupId" class="input" :required="!isOffice">
-        <option value="" :disabled="!isOffice">{{ isOffice ? t('Cả đợt') : t('Chọn nhóm') }}</option>
-        <option v-for="group in groups?.data ?? []" :key="group.id" :value="group.id">{{ group.name }}</option>
-      </select>
+      <SearchSelect v-model="form.groupId" :options="(groups?.data ?? []).map((item) => ({ value: item.id, label: item.name }))" :placeholder="isOffice ? 'Cả đợt' : 'Chọn nhóm'" :required="!isOffice" />
     </FormField>
     <FormField v-if="isOffice" label="Là mẫu của hạng mục" hint="Sinh viên thấy mẫu này ngay tại hạng mục cần nộp." optional full>
-      <select v-model="form.requirementId" class="input">
-        <option value="">{{ t('Không gắn với hạng mục nào') }}</option>
-        <option v-for="item in requirements?.data ?? []" :key="item.id" :value="item.id">{{ item.title }}</option>
-      </select>
+      <SearchSelect v-model="form.requirementId" :options="(requirements?.data ?? []).map((item) => ({ value: item.id, label: item.title }))" placeholder="Không gắn với hạng mục nào" />
     </FormField>
     <FormField label="Hướng dẫn sử dụng" optional full><textarea v-model="form.description" class="input" maxlength="2000" /></FormField>
   </FormModal>

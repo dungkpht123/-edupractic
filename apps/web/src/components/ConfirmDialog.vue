@@ -33,8 +33,8 @@ async function submit() {
       </FormField>
       <FormError :message="action.error" />
       <div class="mt-[17px] flex justify-end gap-2">
-        <BaseButton variant="gray" @click="close">{{ t('Không') }}</BaseButton>
-        <BaseButton type="submit" :variant="currentConfirm.danger ? 'danger' : 'primary'" :pending="action.pending">{{ currentConfirm.confirmLabel }}</BaseButton>
+        <BaseButton icon="close" variant="gray" @click="close">{{ t('Không') }}</BaseButton>
+        <BaseButton :icon="currentConfirm.danger ? 'warning' : 'confirm'" type="submit" :variant="currentConfirm.danger ? 'danger' : 'primary'" :pending="action.pending">{{ currentConfirm.confirmLabel }}</BaseButton>
       </div>
     </form>
   </BaseModal>

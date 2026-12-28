@@ -119,7 +119,8 @@ export class EnrollmentsService {
   withdraw(id: string, why: string) {
     return this.change(id, async (tx, { status }, name) => {
       if (status !== 'PENDING' && status !== 'CONFIRMED') stateChanged();
-      if (await tx.enrollmentResult.findUnique({ where: { enrollmentId: id } })) rule(t('Sinh viên đã có kết quả tổng hợp. Hãy mở lại kết quả trước.'));
+      // Not published: a published result has already moved the enrollment past CONFIRMED.
+      await tx.enrollmentResult.deleteMany({ where: { enrollmentId: id } });
       await tx.enrollment.update({ where: { id }, data: { status: 'WITHDRAWN', withdrawalReason: why } });
       return ['enrollment.withdraw', stored('{name} rút khỏi đợt kiến tập', { name })];
     }, why);

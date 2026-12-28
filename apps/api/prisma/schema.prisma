@@ -127,6 +127,7 @@ enum EvaluationStatus {
 
 enum ResultStatus {
   AGGREGATED
+  HELD
   PUBLISHED
 
   @@map("result_status")
@@ -902,7 +903,7 @@ model EvaluationScore {
   @@map("evaluation_scores")
 }
 
-// The grade the lecturer proposes after both forms are in. The office still works out the result.
+// Kept for the grades proposed before lecturers published results themselves. Nothing writes to this table any more.
 model GradeProposal {
   enrollmentId String   @id @map("enrollment_id") @db.Uuid
   planId       String   @map("plan_id") @db.Uuid
@@ -931,6 +932,7 @@ model EnrollmentResult {
   aggregatedById String       @map("aggregated_by_id") @db.Uuid
   aggregatedAt   DateTime     @default(now()) @map("aggregated_at") @db.Timestamptz(3)
   publishedAt    DateTime?    @map("published_at") @db.Timestamptz(3)
+  holdReason     String?      @map("hold_reason") // set exactly while the result is HELD
 
   enrollment   Enrollment @relation(fields: [enrollmentId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict)
   gradeLevel   GradeLevel @relation(fields: [gradeLevelId, planId], references: [id, planId], onDelete: Restrict, onUpdate: Restrict)

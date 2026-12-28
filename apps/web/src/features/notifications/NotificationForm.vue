@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import type { GroupRow, Items, NotificationRow } from '@/api/types';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useCurrentPlan } from '@/composables/useCurrentPlan';
@@ -33,22 +34,13 @@ const save = useAction(() => (props.notification ? api.patch(`/notifications/${p
     <FormField label="Tiêu đề" full><input v-model="form.title" class="input" required maxlength="200" /></FormField>
     <FormField label="Nội dung" full><textarea v-model="form.content" class="input min-h-32" required maxlength="5000" /></FormField>
     <FormField label="Đợt kiến tập">
-      <select v-model="form.targetPlanId" class="input" :required="isLecturer" @change="form.targetGroupId = ''">
-        <option v-if="!isLecturer" value="">{{ t('Toàn hệ thống') }}</option>
-        <option v-for="plan in plans" :key="plan.id" :value="plan.id">{{ plan.code }} – {{ plan.name }}</option>
-      </select>
+      <SearchSelect v-model="form.targetPlanId" :options="(plans).map((item) => ({ value: item.id, label: `${item.code} – ${item.name}` }))" :placeholder="isLecturer ? undefined : 'Toàn hệ thống'" :required="isLecturer" @change="form.targetGroupId = ''" />
     </FormField>
     <FormField label="Nhóm">
-      <select v-model="form.targetGroupId" class="input" :disabled="!form.targetPlanId" :required="isLecturer">
-        <option value="" :disabled="isLecturer">{{ isLecturer ? t('Chọn nhóm') : t('Mọi nhóm') }}</option>
-        <option v-for="group in groups?.data ?? []" :key="group.id" :value="group.id">{{ group.name }}</option>
-      </select>
+      <SearchSelect v-model="form.targetGroupId" :options="(groups?.data ?? []).map((item) => ({ value: item.id, label: item.name }))" :placeholder="isLecturer ? 'Chọn nhóm' : 'Mọi nhóm'" :disabled="!form.targetPlanId" :required="isLecturer" />
     </FormField>
     <FormField label="Vai trò nhận" full>
-      <select v-model="form.targetRole" class="input">
-        <option value="">{{ t('Mọi vai trò') }}</option>
-        <option v-for="role in isLecturer ? (['STUDENT', 'MENTOR'] as const) : allRoles" :key="role" :value="role">{{ roleLabel(role) }}</option>
-      </select>
+      <SearchSelect v-model="form.targetRole" :options="(isLecturer ? (['STUDENT', 'MENTOR'] as const) : allRoles).map((role) => ({ value: role, label: roleLabel(role) }))" placeholder="Mọi vai trò" />
     </FormField>
   </FormModal>
 </template>

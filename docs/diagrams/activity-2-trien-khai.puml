@@ -40,12 +40,17 @@ fork again
   đánh giá giảng viên;
 end fork
 
-|Cán bộ quản lý|
-:Tổng hợp điểm theo trọng số, xếp loại;
+|Giảng viên hướng dẫn|
+:Xem tổng kết, xếp loại của nhóm;
 note right
-  Chặn nếu thiếu phiếu của
-  bên có trọng số > 0
+  Hệ thống tính ngay khi đủ phiếu
+  của bên có trọng số > 0
 end note
+if (Công bố ngay?) then (Chưa)
+  :Tạm giữ kèm lý do,
+  công bố sau;
+else (Có)
+endif
 :Công bố kết quả;
 |Sinh viên|
 :Xem nhận xét và kết quả;

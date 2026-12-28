@@ -22,8 +22,8 @@ const { data: years } = useApiQuery<Items<AcademicYear>>('/academic-years');
 const { data: majors } = useApiQuery<Items<Major>>('/majors');
 
 const columns = computed<Column[]>(() => [
-  { key: 'name', label: names[by.value] }, { key: 'students', label: 'Sinh viên', align: 'right' }, { key: 'evidence', label: 'Minh chứng đã xác nhận' },
-  { key: 'graded', label: 'Đã có kết quả', align: 'right' }, { key: 'completed', label: 'Tỷ lệ hoàn thành', align: 'right' }, { key: 'averageScore', label: 'Điểm trung bình', align: 'right' },
+  { key: 'name', label: names[by.value] }, { key: 'students', label: 'Sinh viên', align: 'center' }, { key: 'evidence', label: 'Minh chứng đã xác nhận' },
+  { key: 'graded', label: 'Đã có kết quả', align: 'center' }, { key: 'completed', label: 'Tỷ lệ hoàn thành', align: 'center' }, { key: 'averageScore', label: 'Điểm trung bình', align: 'center' },
   { key: 'grades', label: 'Xếp loại' },
 ]);
 const gradesOf = (row: CompareRow) => row.grades.filter((grade) => grade.count).map((grade) => `${grade.label}: ${grade.count}`).join(' · ') || '—';

@@ -69,7 +69,7 @@ const field = 'input h-11 rounded-xl! px-3.5! text-lg! tablet:text-[15px]!';
 
   <BaseModal v-if="isAskingForPassword" :title="t('Quên mật khẩu')" @close="isAskingForPassword = false">
     <p class="text-md leading-relaxed">{{ t('Hệ thống không gửi mật khẩu qua email. Hãy liên hệ quản trị viên của nhà trường để được cấp mật khẩu tạm, rồi đặt mật khẩu mới trong lần đăng nhập kế tiếp.') }}</p>
-    <template #actions><BaseButton @click="isAskingForPassword = false">{{ t('Đã hiểu') }}</BaseButton></template>
+    <template #actions><BaseButton icon="confirm" @click="isAskingForPassword = false">{{ t('Đã hiểu') }}</BaseButton></template>
   </BaseModal>
 </template>
 

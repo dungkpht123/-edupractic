@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Check, Copy } from '@lucide/vue';
 import { reactive, ref, watch } from 'vue';
 import { api } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/error';
@@ -7,6 +6,7 @@ import type { HostSchoolRow, MentorRow } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { t } from '@/lib/i18n';
 
@@ -86,10 +86,7 @@ function submit() {
       <input v-model="form.username" class="input" required maxlength="50" autocapitalize="none" readonly :disabled="!!issued" :placeholder="t('Chọn cơ sở để cấp mã')" />
     </FormField>
     <FormField label="Cơ sở" full>
-      <select v-model="form.hostSchoolId" class="input" required :disabled="!!issued">
-        <option value="" disabled>{{ t('Chọn cơ sở') }}</option>
-        <option v-for="item in schools" :key="item.id" :value="item.id">{{ item.name }}</option>
-      </select>
+      <SearchSelect v-model="form.hostSchoolId" :options="(schools).map((item) => ({ value: item.id, label: item.name }))" placeholder="Chọn cơ sở" required :disabled="!!issued" />
     </FormField>
     <FormField label="Chức vụ" optional full><input v-model="form.position" class="input" maxlength="100" :disabled="!!issued" /></FormField>
     <FormField label="Email" optional><input v-model="form.email" class="input" type="email" :disabled="!!issued" /></FormField>
@@ -101,7 +98,7 @@ function submit() {
       <p class="mt-3 text-sm text-muted">{{ t('Mật khẩu tạm') }}</p>
       <div class="mt-1 flex items-center gap-2.5">
         <code class="flex-1 text-lg font-bold break-all select-all">{{ issued.temporaryPassword }}</code>
-        <BaseButton variant="light" size="sm" @click="copy"><component :is="copied ? Check : Copy" :size="14" /><span>{{ copied ? t('Đã chép') : t('Sao chép') }}</span></BaseButton>
+        <BaseButton :icon="copied ? 'confirm' : 'copy'" variant="light" size="sm" @click="copy">{{ copied ? t('Đã chép') : t('Sao chép') }}</BaseButton>
       </div>
     </div>
   </FormModal>

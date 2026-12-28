@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ClipboardCheck, MessageSquare, Star, ThumbsUp, Users } from '@lucide/vue';
+import { MessageSquare, Star, ThumbsUp, Users } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { downloadFile } from '@/api/client';
 import { errorMessage } from '@/api/error';
@@ -141,7 +141,7 @@ async function exportExcel() {
         <input class="input h-10 w-[148px]" type="date" :aria-label="t('Từ ngày')" :value="list.filters.value.from" @change="list.set({ from: ($event.target as HTMLInputElement).value })" />
         <input class="input h-10 w-[148px]" type="date" :aria-label="t('Đến ngày')" :value="list.filters.value.to" :min="list.filters.value.from || undefined" @change="list.set({ to: ($event.target as HTMLInputElement).value })" />
         <template #actions>
-          <BaseButton variant="light" :pending="exporting" @click="exportExcel"><ClipboardCheck :size="16" />{{ t('Xuất Excel') }}</BaseButton>
+          <BaseButton icon="excel" variant="light" :pending="exporting" @click="exportExcel">{{ t('Xuất Excel') }}</BaseButton>
         </template>
       </ListToolbar>
       <LoadState v-if="!summary || error" :error="error" />
@@ -201,7 +201,7 @@ async function exportExcel() {
         <details>
           <summary class="link">{{ t('Xem bảng số liệu') }}</summary>
           <div class="overflow-x-auto">
-            <table class="figures">
+            <table class="figures table-lines">
               <thead>
                 <tr>
                   <th>{{ t('Nhóm tiêu chí') }}</th>
@@ -257,7 +257,7 @@ async function exportExcel() {
         <template #comment="{ row }">{{ row.comment || '—' }}</template>
         <template #updatedAt="{ row }">{{ formatDateTime(row.updatedAt) }}</template>
         <template #actions="{ row }">
-          <BaseButton size="sm" variant="light" @click="viewing = row">{{ t('Chi tiết') }}</BaseButton>
+          <BaseButton icon="view" size="sm" variant="light" @click="viewing = row">{{ t('Chi tiết') }}</BaseButton>
         </template>
       </DataTable>
     </BasePanel>
@@ -280,7 +280,7 @@ async function exportExcel() {
         </li>
       </ul>
       <template #actions>
-        <BaseButton variant="gray" @click="viewing = null">{{ t('Đóng') }}</BaseButton>
+        <BaseButton icon="close" variant="gray" @click="viewing = null">{{ t('Đóng') }}</BaseButton>
       </template>
     </BaseModal>
   </div>
@@ -322,10 +322,9 @@ figcaption { margin-top: 10px; text-align: center; font-weight: 700; }
 figcaption span { display: block; margin-top: 3px; color: var(--color-muted); font-size: 13px; font-weight: 400; }
 .note { margin-bottom: 18px; padding: 9px 13px; border-left: 3px solid var(--color-brand); border-radius: 0 10px 10px 0; background: var(--color-head); font-weight: 600; line-height: 1.5; }
 details { margin-top: 18px; font-size: 13px; }
-.figures { width: 100%; min-width: 760px; margin-top: 10px; border-collapse: collapse; }
-.figures :is(th, td) { padding: 9px 10px; border-bottom: 1px solid var(--color-row); text-align: right; font-variant-numeric: tabular-nums; }
+.figures { min-width: 760px; margin-top: 10px; }
+.figures :is(th, td) { padding: 9px 10px; border-bottom: 1px solid var(--color-row); text-align: center; font-variant-numeric: tabular-nums; }
 .figures th:first-child { text-align: left; }
-.figures thead th { background: var(--color-head); color: var(--color-muted); font-weight: 600; }
 .radar-row { display: grid; align-items: center; gap: 20px; }
 .criteria { display: grid; gap: 18px 28px; }
 .criteria h3 { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--color-line); font-size: 14px; font-weight: 700; }

@@ -4,6 +4,7 @@ import { api } from '@/api/client';
 import type { AcademicYear, Items, PlanDetail } from '@/api/types';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { t } from '@/lib/i18n';
@@ -32,16 +33,10 @@ const save = useAction(() => (props.plan ? api.patch<Created>(`/plans/${props.pl
   <FormModal :title="plan ? t('Sửa kế hoạch') : t('Lập kế hoạch kiến tập')" wide :pending="save.pending" :error="save.error" @submit="save.execute()" @close="emit('close')">
     <FormField label="Mã kế hoạch"><input v-model="form.code" class="input" required maxlength="20" placeholder="KH-2027-01" /></FormField>
     <FormField label="Năm học">
-      <select v-model="form.academicYearId" class="input" required>
-        <option value="" disabled>{{ t('Chọn năm học') }}</option>
-        <option v-for="year in years?.data ?? []" :key="year.id" :value="year.id">{{ year.name }}</option>
-      </select>
+      <SearchSelect v-model="form.academicYearId" :options="(years?.data ?? []).map((item) => ({ value: item.id, label: item.name }))" placeholder="Chọn năm học" required />
     </FormField>
     <FormField label="Học kỳ" optional>
-      <select v-model="form.semester" class="input">
-        <option value="">{{ t('Chưa chọn học kỳ') }}</option>
-        <option v-for="item in semesterOptions()" :key="item.value" :value="item.value">{{ item.label }}</option>
-      </select>
+      <SearchSelect v-model="form.semester" :options="semesterOptions()" placeholder="Chưa chọn học kỳ" />
     </FormField>
     <FormField label="Tên kế hoạch" full><input v-model="form.name" class="input" required maxlength="200" /></FormField>
     <FormField label="Ngày bắt đầu"><input v-model="form.startDate" class="input" type="date" required /></FormField>

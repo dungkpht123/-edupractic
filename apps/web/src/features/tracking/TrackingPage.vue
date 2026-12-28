@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { LockKeyhole } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import type { EvidenceRow, Items, Paged, Requirement } from '@/api/types';
@@ -73,7 +72,7 @@ const columns: Column[] = [
         <input type="checkbox" class="check" :checked="list.filters.value.mine === '1'" @change="list.set({ mine: list.filters.value.mine ? '' : '1' })" />
         <span>{{ t('Chỉ hồ sơ chờ tôi duyệt') }}</span>
       </label>
-      <template v-if="canClose" #actions><BaseButton @click="closing = true"><LockKeyhole :size="15" aria-hidden="true" /><span>{{ t('Đóng, mở nhận bài') }}</span></BaseButton></template>
+      <template v-if="canClose" #actions><BaseButton icon="lock" @click="closing = true">{{ t('Đóng, mở nhận bài') }}</BaseButton></template>
     </ListToolbar>
     <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => `${row.enrollmentId}:${row.requirementId}`" :min-width="820" empty="Không có hồ sơ nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
       <template #studentCode="{ row }"><RouterLink :to="{ name: 'students-detail', params: { id: row.enrollmentId } }" class="link">{{ row.studentCode }}</RouterLink></template>
@@ -88,8 +87,8 @@ const columns: Column[] = [
         </span>
       </template>
       <template #actions="{ row }">
-        <BaseButton v-if="row.canReview" size="sm" @click="opened = row">{{ t('Duyệt') }}</BaseButton>
-        <BaseButton v-else-if="row.submissionId" size="sm" variant="light" @click="opened = row">{{ t('Xem') }}</BaseButton>
+        <BaseButton icon="confirm" v-if="row.canReview" size="sm" @click="opened = row">{{ t('Duyệt') }}</BaseButton>
+        <BaseButton icon="view" v-else-if="row.submissionId" size="sm" variant="light" @click="opened = row">{{ t('Xem') }}</BaseButton>
       </template>
     </DataTable>
   </template>

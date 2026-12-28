@@ -1,6 +1,6 @@
 import type {
   ActivityDisplay, AttendanceStatus, DirectiveKind, DocumentCategory, EnrollmentDisplay, EvaluationDisplay, EvidenceStatus, FeedbackStatus, Gender, JournalStatus,
-  NotificationStatus, PlanStatus, ReceptionStatus, ResultStatus, Role, Semester, SubmissionStatus, SupervisorKind, UserStatus,
+  NotificationStatus, PlanStatus, ReceptionStatus, ResultStatus, ScoreState, Role, Semester, SubmissionStatus, SupervisorKind, UserStatus,
 } from '@/api/types';
 import { t, type Label } from './i18n';
 
@@ -75,7 +75,11 @@ const statusMaps = {
   } satisfies StatusMap<JournalStatus>,
   feedback: { DRAFT: s('Bản nháp', 'orange'), SENT: s('Đã gửi', 'green') } satisfies StatusMap<FeedbackStatus>,
   evaluation: { NOT_STARTED: s('Chưa đánh giá', 'gray'), DRAFT: s('Đang chấm', 'orange'), SUBMITTED: s('Đã nộp phiếu', 'green') } satisfies StatusMap<EvaluationDisplay>,
-  result: { NONE: s('Chưa tổng hợp', 'gray'), AGGREGATED: s('Đã tổng hợp', 'orange'), PUBLISHED: s('Đã công bố', 'green') } satisfies StatusMap<ResultStatus | 'NONE'>,
+  score: {
+    NOT_STARTED: s('Chưa chấm', 'gray'), DRAFT: s('Đang chấm', 'orange'), SUBMITTED: s('Đã nộp điểm', 'green'), WAITING: s('Chờ cơ sở chấm', 'gray'),
+    READY: s('Chờ công bố', 'orange'), HELD: s('Tạm giữ', 'gray'), PUBLISHED: s('Đã công bố', 'green'),
+  } satisfies StatusMap<ScoreState>,
+  result: { NONE: s('Chưa đủ phiếu', 'gray'), AGGREGATED: s('Chờ công bố', 'orange'), HELD: s('Tạm giữ', 'gray'), PUBLISHED: s('Đã công bố', 'green') } satisfies StatusMap<ResultStatus | 'NONE'>,
   major: { ACTIVE: s('Đang đào tạo', 'green'), INACTIVE: s('Ngừng đào tạo', 'gray') } satisfies StatusMap<CatalogStatus>,
   class: { ACTIVE: s('Đang hoạt động', 'green'), INACTIVE: s('Ngừng hoạt động', 'gray') } satisfies StatusMap<CatalogStatus>,
   notification: { DRAFT: s('Bản nháp', 'orange'), SENT: s('Đã gửi', 'green') } satisfies StatusMap<NotificationStatus>,

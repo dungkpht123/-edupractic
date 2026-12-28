@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Check, Copy } from '@lucide/vue';
 import { onMounted, reactive, ref } from 'vue';
 import { api } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/error';
@@ -94,7 +93,7 @@ function submit() {
       <p class="mt-3 text-sm text-muted">{{ t('Mật khẩu tạm') }}</p>
       <div class="mt-1 flex items-center gap-2.5">
         <code class="flex-1 text-lg font-bold break-all select-all">{{ issued.temporaryPassword }}</code>
-        <BaseButton variant="light" size="sm" @click="copy"><component :is="copied ? Check : Copy" :size="14" /><span>{{ copied ? t('Đã chép') : t('Sao chép') }}</span></BaseButton>
+        <BaseButton :icon="copied ? 'confirm' : 'copy'" variant="light" size="sm" @click="copy">{{ copied ? t('Đã chép') : t('Sao chép') }}</BaseButton>
       </div>
     </div>
   </FormModal>

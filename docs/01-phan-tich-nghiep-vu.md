@@ -35,7 +35,7 @@ EduPractic quản lý trọn một đợt kiến tập sư phạm: lập kế ho
 
 **Trong phạm vi:** 12 trang nghiệp vụ của prototype, đăng nhập, phân quyền, nhật ký thao tác.
 
-**Bổ sung theo đặc tả chức năng ngày 16/12/2026:** nhật ký kiến tập từng ngày, tài liệu và biểu mẫu, trao đổi hai chiều trong hệ thống, sinh viên tự xác nhận có mặt, ý kiến chỉ đạo của lãnh đạo, đề xuất xếp loại của giảng viên, số liệu toàn trường và so sánh giữa các khóa, ngành, khoa, cơ sở, giảng viên đóng hoặc mở lại việc nhận bài. Các quy tắc tương ứng là BR-27 đến BR-34.
+**Bổ sung theo đặc tả chức năng ngày 16/12/2026:** nhật ký kiến tập từng ngày, tài liệu và biểu mẫu, trao đổi hai chiều trong hệ thống, sinh viên tự xác nhận có mặt, ý kiến chỉ đạo của lãnh đạo, giảng viên quyết định công bố kết quả, số liệu toàn trường và so sánh giữa các khóa, ngành, khoa, cơ sở, giảng viên đóng hoặc mở lại việc nhận bài. Các quy tắc tương ứng là BR-27 đến BR-34.
 
 **Yêu cầu bổ sung ngày 16/12/2026** gồm tìm kiếm và lọc, đánh số thứ tự, phân trang, chọn nhiều bản ghi, thao tác theo quyền, xuất Excel và PDF, in phiếu, chấm điểm và xếp loại. Xem [ma trận chức năng và cách nghiệm thu YC01–YC05](Yeu-cau-Cursor-EduPractic.md).
 
@@ -54,13 +54,13 @@ Các hạng mục chưa được yêu cầu gồm gửi email hoặc SMS, nhập
 | Hạng mục hồ sơ | `EvidenceRequirement` | Giấy tờ, minh chứng sinh viên phải nộp, có hạn nộp |
 | Lần nộp | `Submission` | Một lần nộp cho một hạng mục. Bị trả lại thì nộp lần mới, lần cũ vẫn giữ |
 | Phiếu đánh giá | `Evaluation` | Điểm theo tiêu chí của một phía: giảng viên hoặc cơ sở |
-| Kết quả | `EnrollmentResult` | Điểm tổng hợp và xếp loại cuối cùng |
+| Kết quả | `EnrollmentResult` | Điểm tổng hợp và xếp loại cuối cùng: chờ công bố, tạm giữ hoặc đã công bố |
 | Nhật ký kiến tập | `JournalEntry` | Một ngày kiến tập của một sinh viên |
 | Tự xác nhận có mặt | `CheckIn` | Sinh viên báo mình có mặt. Điểm danh của người hướng dẫn mới là kết quả |
 | Tài liệu, biểu mẫu | `Document` | Tệp gửi cho cả đợt hoặc cho một nhóm |
 | Tin nhắn | `Message` | Một câu hỏi, trả lời trong cuộc trao đổi của sinh viên hoặc của nhóm |
 | Ý kiến chỉ đạo | `PlanDirective` | Chỉ đạo hoặc yêu cầu điều chỉnh của lãnh đạo, kèm phản hồi của cán bộ quản lý |
-| Đề xuất xếp loại | `GradeProposal` | Nhận xét tổng hợp và mức xếp loại giảng viên đề xuất |
+| Đề xuất xếp loại | `GradeProposal` | Dữ liệu cũ, không còn dùng từ khi giảng viên tự công bố kết quả |
 | Đóng nhận bài | `SubmissionClosure` | Một hạng mục không nhận bài nữa từ một nhóm |
 
 ## 1.4. Vai trò người dùng
@@ -71,8 +71,8 @@ Các hạng mục chưa được yêu cầu gồm gửi email hoặc SMS, nhập
 | Quản trị viên | `ADMIN` | Tài khoản, vai trò, danh mục dùng chung, nhật ký | Không xem điểm, minh chứng, nhận xét |
 | Cán bộ quản lý kiến tập | `MANAGER` | Điều phối toàn bộ đợt kiến tập, quản lý tài khoản (trừ tài khoản quản trị), biểu mẫu | Mọi kế hoạch |
 | Lãnh đạo đơn vị phụ trách | `LEADER` | Phê duyệt, hủy kế hoạch, gửi ý kiến chỉ đạo, xem và so sánh số liệu toàn trường | Xem mọi kế hoạch, không sửa dữ liệu điều hành |
-| Giảng viên hướng dẫn | `LECTURER` | Lập lịch, kiểm tra nhật ký, duyệt minh chứng, đóng hoặc mở nhận bài, nhận xét, chấm điểm, đề xuất xếp loại | Nhóm được phân công |
-| Giáo viên, cán bộ tại cơ sở | `MENTOR` | Lập lịch, xác nhận tham gia và nhật ký, nhận xét, chấm điểm tại cơ sở | Nhóm được phân công |
+| Giảng viên hướng dẫn | `LECTURER` | Lập lịch, kiểm tra nhật ký, duyệt minh chứng, đóng hoặc mở nhận bài, nhận xét, chấm điểm, xem điểm cơ sở và tổng kết, công bố, tạm giữ hoặc thu hồi kết quả | Nhóm được phân công |
+| Giáo viên, cán bộ tại cơ sở | `MENTOR` | Lập lịch, xác nhận tham gia và nhật ký, nhận xét, chấm phần điểm của cơ sở. Không xem điểm giảng viên và kết quả tổng kết | Nhóm được phân công |
 | Sinh viên | `STUDENT` | Tự xác nhận có mặt, viết nhật ký, nộp minh chứng, trao đổi với người hướng dẫn, xem lịch, nhận xét, kết quả | Chỉ dữ liệu của mình |
 
 Một người có thể giữ nhiều vai trò, ví dụ giảng viên kiêm cán bộ quản lý. Ô "Vai trò đang xem" trên sidebar dùng để chuyển giữa các vai trò **thật sự được cấp**. Ai chỉ có một vai trò thì không thấy ô chọn này. `STUDENT` và `MENTOR` không kết hợp với vai trò khác.
@@ -133,10 +133,10 @@ Cột "Nơi bảo đảm" cho biết quy tắc được chặn ở đâu. **CSDL
 | BR-15 | Nộp sau hạn vẫn được nhận nhưng bị đánh dấu nộp muộn. Giảng viên phụ trách nhóm nhận thông báo nộp trễ, kể cả khi hạng mục do giáo viên cơ sở duyệt | Service |
 | BR-16 | Nhận xét đã gửi thì không sửa, không xóa | Service |
 | BR-17 | Mỗi sinh viên có tối đa một phiếu của mỗi phía. Điểm từ 0 đến mức tối đa của tiêu chí, tiêu chí phải đúng kế hoạch và đúng phía | CSDL |
-| BR-18 | Chỉ tổng hợp khi đã nộp đủ phiếu của các phía có trọng số lớn hơn 0 | Service |
+| BR-18 | Kết quả được tính tự động ngay khi nộp đủ phiếu của các phía có trọng số lớn hơn 0. Chưa đủ phiếu thì chưa có kết quả | Service |
 | BR-19 | Điểm tổng hợp do server tính theo công thức dưới đây, không nhập tay | Service |
-| BR-20 | "Hoàn thành" đòi hỏi xếp loại đạt **và** mọi hạng mục bắt buộc đã được xác nhận | Service |
-| BR-21 | Chỉ cán bộ quản lý được mở lại kết quả hoặc phiếu, phải có lý do. Muốn mở phiếu thì mở kết quả trước. Mở lại kết quả đã công bố thì lưu bản cũ (không sửa, không xóa được) và báo cho sinh viên. Chỉ QL, LĐ xem các bản cũ | Service, CSDL |
+| BR-20 | "Hoàn thành" đòi hỏi xếp loại đạt **và** mọi hạng mục bắt buộc đã được xác nhận. Còn minh chứng bắt buộc chờ duyệt thì chưa công bố được | Service |
+| BR-21 | Thu hồi kết quả đã công bố phải có lý do. Hệ thống lưu bản cũ (không sửa, không xóa được), báo cho sinh viên và chuyển kết quả sang tạm giữ. Chỉ QL, LĐ xem các bản cũ. Điểm đã nộp chỉ sửa được khi cán bộ quản lý mở lại phiếu, phải có lý do và kết quả không ở trạng thái đã công bố | Service, CSDL |
 | BR-22 | Chỉ kết thúc kế hoạch khi mọi sinh viên chưa rút đều có kết quả đã công bố. Sau đó toàn bộ dữ liệu đợt chỉ còn đọc | Service |
 | BR-23 | Sinh viên rút phải có lý do, được trả lại chỉ tiêu và không tính vào các tỷ lệ | CSDL (lý do), Service |
 | BR-24 | Thay người phụ trách giữa đợt: dữ liệu đã tạo giữ nguyên tác giả, phiếu nháp và việc chưa xử lý chuyển cho người mới | Service |
@@ -148,8 +148,25 @@ Cột "Nơi bảo đảm" cho biết quy tắc được chặn ở đâu. **CSDL
 | BR-30 | Cán bộ quản lý gửi tài liệu cho cả đợt hoặc một nhóm và gắn được biểu mẫu với hạng mục hồ sơ. Người hướng dẫn chỉ gửi cho nhóm mình phụ trách. Chỉ người tải lên hoặc cán bộ quản lý xóa được | Service |
 | BR-31 | Cuộc trao đổi của sinh viên gồm sinh viên đó, giảng viên và giáo viên cơ sở của nhóm, cán bộ quản lý. Cuộc trao đổi của nhóm gồm hai người hướng dẫn và cán bộ quản lý, sinh viên không thấy | Service |
 | BR-32 | Lãnh đạo gửi ý kiến chỉ đạo từ khi kế hoạch được trình. Mỗi ý kiến được phản hồi một lần, không sửa, không xóa | Service |
-| BR-33 | Giảng viên đề xuất xếp loại khi đã nộp đủ phiếu và chưa tổng hợp kết quả. Đề xuất chỉ để tham khảo, điểm và xếp loại vẫn do server tính (BR-19). Sinh viên không thấy đề xuất | Service |
+| BR-33 | Giảng viên phụ trách nhóm quyết định công bố hay tạm giữ kết quả. Tạm giữ phải có lý do, cán bộ quản lý thấy lý do, sinh viên chỉ thấy là chưa công bố. Cán bộ quản lý công bố thay được, nhưng công bố hàng loạt bỏ qua kết quả đang tạm giữ | Service, CSDL (lý do) |
 | BR-34 | Giảng viên đóng hoặc mở lại việc nhận một hạng mục, riêng cho từng nhóm mình phụ trách. Khi đã đóng, sinh viên không nộp hoặc thu hồi được và người duyệt không yêu cầu bổ sung được. Bài đã nộp vẫn được xác nhận. Sinh viên chưa nộp nhận thông báo khi đóng và khi mở lại | Service |
+
+### Quy trình chấm và công bố
+
+| Bước | Ai làm | Kết quả |
+|---|---|---|
+| 1. Chấm và nộp điểm | Giảng viên và giáo viên cơ sở, độc lập với nhau | Mỗi bên chỉ chấm phần của mình. Giảng viên thấy điểm cơ sở sau khi nộp điểm của mình |
+| 2. Tính tổng kết | Hệ thống | Có ngay khi đủ phiếu, trạng thái **Chờ công bố** |
+| 3a. Công bố | Giảng viên, hoặc cán bộ quản lý làm thay | **Đã công bố**. Sinh viên thấy điểm và nhận thông báo |
+| 3b. Tạm giữ | Giảng viên | **Tạm giữ** kèm lý do. Công bố lại lúc nào cũng được |
+| 4. Thu hồi khi cần | Giảng viên hoặc cán bộ quản lý | Về **Tạm giữ**, bản cũ được lưu |
+| 5. Sửa điểm | Cán bộ quản lý mở lại phiếu, người chấm sửa và nộp lại | Kết quả cũ bị bỏ, hệ thống tính lại |
+
+**Ba quyết định cần giải thích:**
+
+- **"Không công bố" là tạm giữ, không phải vĩnh viễn.** Sinh viên có quyền biết kết quả, và đợt chỉ kết thúc được khi mọi kết quả đã công bố (BR-22). Vì vậy tạm giữ luôn kèm lý do để cán bộ quản lý theo dõi.
+- **Người công bố không tự sửa được điểm đã nộp.** Nếu giảng viên vừa thu hồi vừa tự sửa thì điểm có thể thay đổi mà không ai biết. Quyền mở lại phiếu thuộc cán bộ quản lý, mọi lần mở đều có lý do trong nhật ký.
+- **Phạm vi là nhóm kiến tập, không phải lớp hành chính.** Sinh viên một lớp có thể thuộc nhiều nhóm, ở nhiều cơ sở, do nhiều giảng viên phụ trách.
 
 ### Công thức tính điểm
 

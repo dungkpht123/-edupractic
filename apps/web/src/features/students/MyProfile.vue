@@ -32,7 +32,7 @@ const columns: Column[] = [
   <LoadState v-if="!student" :error="error" />
   <template v-else>
     <BasePanel :title="t('Thông tin cá nhân')" :description="t('Nếu mã sinh viên, họ tên, lớp hoặc ngày sinh chưa đúng, hãy báo cán bộ quản lý kiến tập.')">
-      <template #actions><BaseButton variant="light" @click="editing = true">{{ t('Sửa liên hệ') }}</BaseButton></template>
+      <template #actions><BaseButton icon="edit" variant="light" @click="editing = true">{{ t('Sửa liên hệ') }}</BaseButton></template>
       <DetailList
         :items="[
           { label: 'Mã sinh viên', value: student.studentCode }, { label: 'Họ và tên', value: student.fullName }, { label: 'Lớp', value: student.className }, { label: 'Khóa học', value: student.cohort },

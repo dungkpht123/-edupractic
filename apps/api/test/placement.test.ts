@@ -269,27 +269,55 @@ test('scores, results, publishing and reopening', async () => {
   await lecturer.refused(422, 'POST', `/enrollments/${first.id}/evaluation/submit`, await score(lecturer, first.id, [8]));
   await lecturer.post(`/enrollments/${first.id}/evaluation/submit`, await score(lecturer, first.id, [8, 17]));
   await lecturer.refused(409, 'PUT', `/enrollments/${first.id}/evaluation`, await score(lecturer, first.id, [9, 9]), 'STATE_CHANGED');
-  assert.deepEqual(await manager.post(`/plans/${planId}/results/aggregate`), { created: 0, missing: ['Nguyễn Thị Ánh', 'Vũ Đình Bảo', 'Đặng Quốc Cường'] });
+  const board = (client: typeof admin) => client.get(`/plans/${planId}/evaluations`);
+  const rowOf = async (client: typeof admin, id: string) => (await board(client)).data.find((r: any) => r.enrollmentId === id);
+  assert.deepEqual([(await rowOf(lecturer, first.id)).state, (await rowOf(lecturer, second.id)).state], ['WAITING', 'NOT_STARTED']);
+  await lecturer.refused(409, 'POST', `/plans/${planId}/results/publish`, { enrollmentIds: [first.id] }, 'STATE_CHANGED');
 
+  // The result is worked out as soon as the second form comes in, whichever side is last.
   await mentor.post(`/enrollments/${first.id}/evaluation/submit`, await score(mentor, first.id, [9]));
-  await lecturer.post(`/enrollments/${second.id}/evaluation/submit`, await score(lecturer, second.id, [9, 18]));
   await mentor.post(`/enrollments/${second.id}/evaluation/submit`, await score(mentor, second.id, [9.5]));
-  assert.equal((await manager.post(`/plans/${planId}/results/aggregate`)).created, 2);
+  // The lecturer scores without knowing the mentor's score.
+  assert.deepEqual((await rowOf(lecturer, second.id)).overall.mentor, { status: 'SUBMITTED', score: null, comment: null });
+  assert.deepEqual((await lecturer.get(`/enrollments/${second.id}/evaluation`)).mentor, { status: 'SUBMITTED', score: null, comment: null });
+  await lecturer.post(`/enrollments/${second.id}/evaluation/submit`, await score(lecturer, second.id, [9, 18]));
+  const ready = await rowOf(lecturer, first.id);
+  assert.deepEqual([ready.state, ready.canEdit, ready.overall.mentor.score, ready.overall.finalScore, ready.overall.gradeLabel, ready.overall.evidence], ['READY', false, 9, 8.73, 'Giỏi', 'COMPLETE']);
+  // The mentor scores for the school only: no other score, no result, no say in publishing.
+  const seen = await rowOf(mentor, first.id);
+  assert.deepEqual([seen.state, seen.totalScore, seen.overall, (await mentor.get(`/enrollments/${first.id}/evaluation`)).mentor], ['SUBMITTED', 9, null, null]);
   // (8 + 17) / 30 gives 8.33; 8.33 x 40% + 9 x 60% gives 8.73.
   const { result } = await manager.get(`/enrollments/${first.id}/result`);
   assert.deepEqual([result.lecturerScore, result.mentorScore, result.finalScore, result.gradeLabel], [8.33, 9, 8.73, 'Giỏi']);
-  for (const reader of [students[0]!.client, lecturer]) assert.equal((await reader.get(`/enrollments/${first.id}/result`)).result, null);
+  for (const reader of [students[0]!.client, mentor]) assert.equal((await reader.get(`/enrollments/${first.id}/result`)).result, null);
+  assert.equal((await lecturer.get(`/enrollments/${first.id}/result`)).result.finalScore, 8.73);
+
+  const publish = `/plans/${planId}/results/publish`;
+  const hold = `/plans/${planId}/results/hold`;
+  for (const person of [mentor, leader, students[0]!.client]) {
+    await person.refused(403, 'POST', publish, { enrollmentIds: [first.id] });
+    await person.refused(403, 'POST', hold, { enrollmentIds: [first.id], reason: 'x' });
+  }
+  await otherLecturer.refused(404, 'POST', publish, { enrollmentIds: [first.id] });
+  await otherLecturer.refused(404, 'POST', publish);
+  await lecturer.refused(400, 'POST', hold, { enrollmentIds: [first.id] }, 'REASON_REQUIRED');
+  assert.deepEqual(await lecturer.post(hold, { enrollmentIds: [first.id], reason: 'Chờ xác minh giờ dạy' }), { held: 1 });
+  const held = (await manager.get(`/plans/${planId}/results?status=HELD`)).data;
+  assert.deepEqual(held.map((r: any) => [r.enrollmentId, r.holdReason]), [[first.id, 'Chờ xác minh giờ dạy']]);
+  assert.equal((await students[0]!.client.get(`/enrollments/${first.id}/result`)).result, null);
 
   // Evidence that still waits for a decision holds the result back, because the decision could change the outcome.
   const [requirement] = (await manager.get(`/plans/${planId}/requirements`)).data;
   await students[1]!.client.post(`/enrollments/${second.id}/requirements/${requirement.id}/submissions`, upload([pdf('e')]));
-  assert.deepEqual(await manager.post(`/plans/${planId}/results/publish`), { published: 1, undecided: ['Vũ Đình Bảo'] });
-  assert.match(await manager.refused(422, 'POST', `/plans/${planId}/results/publish`), /Vũ Đình Bảo/);
+  // Publishing everything passes over a result on hold. Choosing it by name publishes it.
+  assert.match(await manager.refused(422, 'POST', publish), /Vũ Đình Bảo/);
+  assert.equal((await rowOf(lecturer, second.id)).overall.evidence, 'WAITING');
+  assert.deepEqual(await lecturer.post(publish, { enrollmentIds: [first.id, second.id] }), { published: 1, undecided: ['Vũ Đình Bảo'] });
   const [{ submissionId }] = (await lecturer.get(`/plans/${planId}/submissions?mine=1`)).data;
   await lecturer.post(`/submissions/${submissionId}/request-revision`, { reason: 'Thiếu chữ ký' });
 
   // The second student has a good score but no confirmed evidence, so the placement is not completed (BR-20).
-  assert.deepEqual(await manager.post(`/plans/${planId}/results/publish`), { published: 1, undecided: [] });
+  assert.deepEqual(await manager.post(publish), { published: 1, undecided: [] });
   await leader.refused(422, 'POST', `/plans/${planId}/cancel`, { reason: 'Nhầm' });
   assert.equal((await students[0]!.client.get(`/enrollments/${first.id}/result`)).result.outcome, 'COMPLETED');
   assert.equal((await manager.get(`/enrollments/${second.id}`)).status, 'NOT_COMPLETED');
@@ -297,28 +325,32 @@ test('scores, results, publishing and reopening', async () => {
   const row = (await manager.get(`/plans/${planId}/results`)).data.find((r: any) => r.enrollmentId === first.id);
   await manager.refused(422, 'POST', `/evaluations/${row.lecturerForm.id}/reopen`, { reason: 'Nhập nhầm' });
   assert.deepEqual((await manager.get(`/enrollments/${first.id}/result`)).history, []);
-  await manager.post(`/enrollments/${first.id}/result/reopen`, { reason: 'Nhập nhầm' });
+  await otherLecturer.refused(404, 'POST', `/enrollments/${first.id}/result/recall`, { reason: 'Nhập nhầm' });
+  await mentor.refused(403, 'POST', `/enrollments/${first.id}/result/recall`, { reason: 'Nhập nhầm' });
+  await lecturer.refused(400, 'POST', `/enrollments/${first.id}/result/recall`, {}, 'REASON_REQUIRED');
+  await lecturer.post(`/enrollments/${first.id}/result/recall`, { reason: 'Nhập nhầm' });
+  await lecturer.refused(409, 'POST', `/enrollments/${first.id}/result/recall`, { reason: 'Nhập nhầm' }, 'STATE_CHANGED');
   // The student is told, without the reason, and only the office reads the version that was replaced.
   const notices = async (client: typeof admin) => (await client.get('/notifications/inbox')).data.filter((n: any) => n.title === 'Kết quả kiến tập đang được xem xét lại');
   const [notice, ...others] = await notices(students[0]!.client);
   assert.deepEqual([others.length, notice.content.includes('Nhập nhầm')], [0, false]);
   assert.equal((await notices(students[1]!.client)).length, 0);
-  for (const reader of [students[0]!.client, lecturer, mentor]) assert.deepEqual(await reader.get(`/enrollments/${first.id}/result`), { result: null, history: [] });
+  for (const reader of [students[0]!.client, mentor]) assert.deepEqual(await reader.get(`/enrollments/${first.id}/result`), { result: null, history: [] });
   for (const reader of [manager, leader]) {
     const { result: current, history: [version, ...older] } = await reader.get(`/enrollments/${first.id}/result`);
-    assert.deepEqual([current, older.length], [null, 0]);
+    assert.deepEqual([current.status, current.finalScore, older.length], ['HELD', 8.73, 0]);
     assert.deepEqual([version.lecturerScore, version.mentorScore, version.finalScore, version.gradeLabel, version.outcome, version.reason], [8.33, 9, 8.73, 'Giỏi', 'COMPLETED', 'Nhập nhầm']);
   }
   await assert.rejects(db.resultVersion.updateMany({ data: { finalScore: 10 } }));
   await assert.rejects(db.resultVersion.deleteMany());
+  // Taking a result back does not open the form. Only the office does, so a score is never changed unseen.
+  await lecturer.refused(409, 'PUT', `/enrollments/${first.id}/evaluation`, await score(lecturer, first.id, [10, 20]), 'STATE_CHANGED');
+  await lecturer.refused(403, 'POST', `/evaluations/${row.lecturerForm.id}/reopen`, { reason: 'Nhập nhầm' });
   await manager.post(`/evaluations/${row.lecturerForm.id}/reopen`, { reason: 'Nhập nhầm' });
+  assert.equal((await manager.get(`/enrollments/${first.id}/result`)).result, null);
   await lecturer.post(`/enrollments/${first.id}/evaluation/submit`, await score(lecturer, first.id, [10, 20]));
-  await manager.post(`/plans/${planId}/results/aggregate`);
-  // Nobody has seen this one yet, so reopening it leaves no version and sends nothing.
-  await manager.post(`/enrollments/${first.id}/result/reopen`, { reason: 'Tính lại' });
   assert.equal((await notices(students[0]!.client)).length, 1);
-  await manager.post(`/plans/${planId}/results/aggregate`);
-  await manager.post(`/plans/${planId}/results/publish`);
+  assert.deepEqual(await lecturer.post(publish, { enrollmentIds: [first.id] }), { published: 1, undecided: [] });
   const latest = await manager.get(`/enrollments/${first.id}/result`);
   assert.deepEqual([latest.result.finalScore, latest.history.map((v: any) => v.finalScore)], [9.4, [8.73]]);
   assert.deepEqual((await students[0]!.client.get(`/enrollments/${first.id}/result`)).history, []);
@@ -348,7 +380,7 @@ test('a closed plan can only be read', async () => {
   assert.match(await manager.refused(422, 'POST', `/plans/${planId}/close`), /1 sinh viên/);
   await manager.post(`/enrollments/${enrollments[2]!.id}/withdraw`, { reason: 'Chuyển trường' });
   await manager.post(`/plans/${planId}/close`);
-  await manager.refused(422, 'POST', `/enrollments/${enrollments[0]!.id}/result/reopen`, { reason: 'Muộn' }, 'PLAN_LOCKED');
+  await manager.refused(422, 'POST', `/enrollments/${enrollments[0]!.id}/result/recall`, { reason: 'Muộn' }, 'PLAN_LOCKED');
   await lecturer.refused(422, 'POST', `/enrollments/${enrollments[0]!.id}/feedbacks`, { content: 'Muộn' }, 'PLAN_LOCKED');
   await lecturer.refused(422, 'PATCH', `/feedbacks/${draft.id}`, { content: 'Muộn' }, 'PLAN_LOCKED');
   await lecturer.refused(422, 'DELETE', `/feedbacks/${draft.id}`, undefined, 'PLAN_LOCKED');

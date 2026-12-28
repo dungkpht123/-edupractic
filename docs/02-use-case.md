@@ -34,7 +34,7 @@ Hệ thống có 33 use case. Hai sơ đồ dưới đây vẽ 25 use case ban �
 | UC16 | Duyệt hồ sơ, minh chứng | Giảng viên, giáo viên cơ sở | Theo dõi & minh chứng |
 | UC17 | Gửi hướng dẫn, nhận xét | Giảng viên, giáo viên cơ sở | Hướng dẫn & nhận xét |
 | UC18 | Chấm phiếu đánh giá | Giảng viên, giáo viên cơ sở | Đánh giá & kết quả |
-| UC19 | Tổng hợp và công bố kết quả | Cán bộ quản lý | Đánh giá & kết quả |
+| UC19 | Công bố, tạm giữ, thu hồi kết quả | Giảng viên, cán bộ quản lý | Đánh giá & kết quả |
 | UC20 | Xem nhận xét và kết quả của mình | Sinh viên | Hướng dẫn & nhận xét, Đánh giá & kết quả |
 | UC21 | Xem báo cáo, thống kê | Cán bộ quản lý, lãnh đạo, người hướng dẫn trong nhóm của mình | Báo cáo & thống kê |
 | UC22 | Soạn và gửi thông báo | Cán bộ quản lý, giảng viên | Thông báo |
@@ -46,7 +46,7 @@ Hệ thống có 33 use case. Hai sơ đồ dưới đây vẽ 25 use case ban �
 | UC28 | Quản lý biểu mẫu, gửi tài liệu hướng dẫn | Cán bộ quản lý, giảng viên, giáo viên cơ sở | Tài liệu & biểu mẫu |
 | UC29 | Hỏi đáp, trao đổi | Sinh viên, giảng viên, giáo viên cơ sở, cán bộ quản lý | Trao đổi |
 | UC30 | Gửi và phản hồi ý kiến chỉ đạo | Lãnh đạo, cán bộ quản lý | Kế hoạch kiến tập |
-| UC31 | Tổng hợp hai phiếu và đề xuất xếp loại | Giảng viên | Đánh giá & kết quả |
+| UC31 | Xem bảng điểm của nhóm: điểm hai phía, tổng kết, xếp loại | Giảng viên | Đánh giá & kết quả |
 | UC32 | Xem số liệu toàn trường, so sánh khóa, ngành, khoa, cơ sở | Cán bộ quản lý, lãnh đạo | Toàn trường |
 | UC33 | Đóng, mở lại nhận bài của nhóm | Giảng viên | Theo dõi & minh chứng |
 
@@ -96,11 +96,12 @@ Bốn use case dưới đây quyết định tính đúng đắn của dữ li�
 | Ngoại lệ | Sinh viên đang nộp đúng lúc đóng: hai thao tác xếp hàng, bài đến trước được nhận, bài đến sau bị từ chối |
 | Quy tắc | BR-15, BR-34 |
 
-### UC19 Tổng hợp và công bố kết quả
+### UC19 Công bố, tạm giữ, thu hồi kết quả
 
 | | |
 |---|---|
 | Điều kiện trước | Kế hoạch đã công bố. Đã nộp đủ phiếu của các phía có trọng số lớn hơn 0 |
-| Luồng chính | 1. Chọn tổng hợp. 2. Hệ thống tính điểm, xếp loại cho sinh viên đủ phiếu, liệt kê người còn thiếu. 3. Cán bộ kiểm tra rồi công bố. 4. Ghi danh chuyển thành Hoàn thành hoặc Không hoàn thành, sinh viên nhận thông báo |
-| Luồng thay thế | Mở lại kết quả: bắt buộc có lý do. Kết quả cũ được giữ trong nhật ký, ghi danh trở về Đã xác nhận |
-| Quy tắc | BR-18 đến BR-22 |
+| Luồng chính | 1. Hệ thống tính điểm, xếp loại ngay khi đủ phiếu. 2. Giảng viên xem bảng điểm của nhóm, chọn một hoặc nhiều sinh viên. 3. Giảng viên công bố. 4. Ghi danh chuyển thành Hoàn thành hoặc Không hoàn thành, sinh viên nhận thông báo |
+| Luồng thay thế | 3a. Tạm giữ: bắt buộc có lý do, sinh viên chưa thấy điểm. 3b. Cán bộ quản lý công bố thay. 4a. Thu hồi: bắt buộc có lý do, bản cũ được lưu, ghi danh trở về Đã xác nhận |
+| Ngoại lệ | Còn minh chứng bắt buộc chờ duyệt: chưa công bố được. Giáo viên cơ sở và giảng viên ngoài nhóm bị từ chối |
+| Quy tắc | BR-18 đến BR-22, BR-33 |

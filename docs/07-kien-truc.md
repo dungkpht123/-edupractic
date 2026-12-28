@@ -143,7 +143,7 @@ Tất cả dùng lại thành phần đã có ở trên.
 | Lịch trình & nhiệm vụ | Sửa | Xem | Sửa | Điểm danh | Xem | |
 | Theo dõi & minh chứng | Xem | Xem | Duyệt | Duyệt | Nộp | |
 | Hướng dẫn & nhận xét | Xem | Xem | Viết | Viết | Xem | |
-| Đánh giá & kết quả | Tổng hợp | Xem | Chấm | Chấm | Xem | |
+| Đánh giá & kết quả | Công bố thay, mở lại phiếu | Xem | Chấm, công bố | Chấm phần cơ sở | Xem | |
 | Báo cáo & thống kê | Xem | Xem | | | | |
 | Thông báo | Gửi, nhận | Nhận | Gửi, nhận | Nhận | Nhận | Nhận |
 | Tài khoản & phân quyền | | | | | | Sửa |

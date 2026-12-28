@@ -51,15 +51,15 @@ const save = useAction(async () => {
     <LoadState v-if="error || isPending" :error="error" />
     <template v-else-if="data">
       <div class="mb-3 flex justify-end">
-        <BaseButton :pending="save.pending" @click="save.execute()">{{ t('Lưu') }}</BaseButton>
+        <BaseButton icon="save" :pending="save.pending" @click="save.execute()">{{ t('Lưu') }}</BaseButton>
       </div>
       <p class="mb-2 text-sm text-muted">{{ t('Kéo ngang bảng để xem đủ các vai trò, gồm Giáo viên cơ sở.') }}</p>
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[760px] border-collapse text-left text-sm">
+        <table class="table-lines min-w-[760px] text-left text-sm">
           <thead>
-            <tr class="border-b border-line">
-              <th class="sticky left-0 bg-surface px-3 py-2 font-[750]">{{ t('Quyền') }}</th>
-              <th v-for="role in data.roles" :key="role" class="max-w-28 px-2 py-2 text-center font-[750] leading-snug">{{ roleShort(role) }}</th>
+            <tr>
+              <th class="sticky left-0 px-3 py-2.5">{{ t('Quyền') }}</th>
+              <th v-for="role in data.roles" :key="role" class="px-2 py-2.5 text-center whitespace-nowrap">{{ roleShort(role) }}</th>
             </tr>
           </thead>
           <tbody>

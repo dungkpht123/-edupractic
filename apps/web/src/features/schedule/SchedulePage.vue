@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarDays, List, Plus } from '@lucide/vue';
+import { CalendarDays, List } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { api } from '@/api/client';
@@ -53,7 +53,7 @@ const canComplete = computed(() => isOpen.value && session.role !== 'STUDENT' &&
 const columns = computed<Column[]>(() => [
   { key: 'code', label: 'Mã', nowrap: true }, { key: 'title', label: 'Nội dung hoạt động' }, { key: 'startAt', label: 'Thời gian' },
   { key: 'groupName', label: 'Nhóm thực hiện', nowrap: true }, { key: 'display', label: 'Trạng thái' },
-  ...(isStudent.value ? [{ key: 'mine', label: 'Tham gia' } as const] : [{ key: 'attendanceDone', label: 'Điểm danh', align: 'right' } as const, { key: 'actions', label: 'Thao tác', align: 'right' } as const]),
+  ...(isStudent.value ? [{ key: 'mine', label: 'Tham gia' } as const] : [{ key: 'attendanceDone', label: 'Điểm danh', align: 'center' } as const, { key: 'actions', label: 'Thao tác', align: 'right' } as const]),
 ]);
 
 /** undefined: closed. null: a new activity. */
@@ -92,7 +92,7 @@ const cancel = (row: ActivityRow) =>
       <div class="flex flex-wrap gap-2">
         <BaseButton :variant="calendarMode ? 'light' : 'gray'" @click="calendarMode = true"><CalendarDays :size="15" /><span>{{ t('Lịch') }}</span></BaseButton>
         <BaseButton :variant="calendarMode ? 'gray' : 'light'" @click="calendarMode = false"><List :size="15" /><span>{{ t('Danh sách') }}</span></BaseButton>
-        <BaseButton v-if="canPlan" @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm hoạt động') }}</span></BaseButton>
+        <BaseButton icon="add" v-if="canPlan" @click="editing = null">{{ t('Thêm hoạt động') }}</BaseButton>
       </div>
     </template>
   </ListToolbar>
@@ -109,18 +109,18 @@ const cancel = (row: ActivityRow) =>
     <template #display="{ row }"><StatusPill kind="activity" :value="row.display" /></template>
     <template #mine="{ row }">
       <StatusPill v-if="row.mine?.status" kind="attendance" :value="row.mine.status" />
-      <BaseButton v-else-if="row.mine?.canCheckIn" size="sm" :disabled="checkIn.pending" @click="checkIn.execute(row)">{{ t('Xác nhận có mặt') }}</BaseButton>
+      <BaseButton icon="confirm" v-else-if="row.mine?.canCheckIn" size="sm" :disabled="checkIn.pending" @click="checkIn.execute(row)">{{ t('Xác nhận có mặt') }}</BaseButton>
       <span v-else-if="row.mine?.checkedInAt">{{ t('Đã báo có mặt lúc {time}', { time: formatTime(row.mine.checkedInAt) }) }}</span>
       <span v-else class="text-muted">{{ row.display === 'UPCOMING' || row.display === 'CANCELLED' ? '—' : t('Chưa điểm danh') }}</span>
     </template>
     <template #attendanceDone="{ row }">{{ row.attendanceDone }}/{{ row.attendanceTotal }}</template>
     <template #actions="{ row }">
       <div class="flex flex-wrap justify-end gap-1.5">
-        <BaseButton v-if="row.display !== 'UPCOMING' && row.status !== 'CANCELLED'" size="sm" variant="light" @click="attending = row">{{ canTake ? t('Điểm danh') : t('Xem điểm danh') }}</BaseButton>
-        <BaseButton v-if="canComplete && (row.display === 'OVERDUE' || row.display === 'ONGOING')" size="sm" :disabled="complete.pending" @click="complete.execute(row)">{{ t('Hoàn thành') }}</BaseButton>
+        <BaseButton :icon="canTake ? 'attendance' : 'view'" v-if="row.display !== 'UPCOMING' && row.status !== 'CANCELLED'" size="sm" variant="light" @click="attending = row">{{ canTake ? t('Điểm danh') : t('Xem điểm danh') }}</BaseButton>
+        <BaseButton icon="confirm" v-if="canComplete && (row.display === 'OVERDUE' || row.display === 'ONGOING')" size="sm" :disabled="complete.pending" @click="complete.execute(row)">{{ t('Hoàn thành') }}</BaseButton>
         <template v-if="canPlan && row.status === 'PLANNED'">
-          <BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
-          <BaseButton size="sm" variant="gray" @click="cancel(row)">{{ t('Hủy') }}</BaseButton>
+          <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
+          <BaseButton icon="refuse" size="sm" variant="dangerLight" @click="cancel(row)">{{ t('Hủy') }}</BaseButton>
         </template>
       </div>
     </template>

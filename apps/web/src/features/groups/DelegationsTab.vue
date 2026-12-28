@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '@/api/client';
@@ -32,7 +31,7 @@ const stats = computed(() => {
 });
 const canEdit = computed(() => session.acts('MANAGER') && isWorking.value);
 const columns = computed<Column[]>(() => [
-  { key: 'name', label: 'Tên nhóm', nowrap: true }, { key: 'studentCount', label: 'Số sinh viên', align: 'right' }, { key: 'lecturerName', label: 'Giảng viên phụ trách' },
+  { key: 'name', label: 'Tên nhóm', nowrap: true }, { key: 'studentCount', label: 'Số sinh viên', align: 'center' }, { key: 'lecturerName', label: 'Giảng viên phụ trách' },
   { key: 'mentorName', label: 'Giáo viên cơ sở' }, ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
 ]);
 
@@ -56,7 +55,7 @@ const removeGroup = (row: GroupRow) =>
   <PlanSummary :stats="stats" />
   <div class="mb-4 flex flex-wrap items-center justify-end gap-2.5">
     <ExportButton v-if="plan" :path="`/plans/${plan.id}/groups/export`" />
-    <BaseButton v-if="canEdit" @click="editingDelegation = null"><Plus :size="15" /><span>{{ t('Lập đoàn') }}</span></BaseButton>
+    <BaseButton icon="add" v-if="canEdit" @click="editingDelegation = null">{{ t('Lập đoàn') }}</BaseButton>
   </div>
   <LoadState v-if="!data" :error="error" />
   <EmptyState v-else-if="data.data.length === 0">
@@ -70,9 +69,9 @@ const removeGroup = (row: GroupRow) =>
         <p class="mt-1 text-sm text-muted">{{ t('Đã xếp {placed}/{quota} chỉ tiêu', { placed: delegation.placed, quota: delegation.quota }) }}</p>
       </div>
       <div v-if="canEdit" class="flex gap-1.5">
-        <BaseButton size="sm" variant="light" @click="editingGroup = { delegation, group: null }">{{ t('Thêm nhóm') }}</BaseButton>
-        <BaseButton size="sm" variant="gray" @click="editingDelegation = delegation">{{ t('Đổi mã') }}</BaseButton>
-        <BaseButton v-if="delegation.groups.length === 0" size="sm" variant="gray" @click="removeDelegation(delegation)">{{ t('Xóa') }}</BaseButton>
+        <BaseButton icon="add" size="sm" variant="light" @click="editingGroup = { delegation, group: null }">{{ t('Thêm nhóm') }}</BaseButton>
+        <BaseButton icon="edit" size="sm" variant="gray" @click="editingDelegation = delegation">{{ t('Đổi mã') }}</BaseButton>
+        <BaseButton icon="delete" v-if="delegation.groups.length === 0" size="sm" variant="dangerLight" @click="removeDelegation(delegation)">{{ t('Xóa') }}</BaseButton>
       </div>
     </header>
     <DataTable :columns="columns" :data="{ data: delegation.groups }" :row-key="(row) => row.id" empty="Đoàn chưa có nhóm nào.">
@@ -81,8 +80,8 @@ const removeGroup = (row: GroupRow) =>
       <template #mentorName="{ row }"><span :class="{ 'font-bold text-accent-ink': !row.mentorName }">{{ row.mentorName ?? t('Chưa phân công') }}</span></template>
       <template #actions="{ row }">
         <div class="flex justify-end gap-1.5">
-          <BaseButton size="sm" variant="light" @click="editingGroup = { delegation, group: row }">{{ t('Phân công') }}</BaseButton>
-          <BaseButton v-if="row.studentCount === 0" size="sm" variant="gray" @click="removeGroup(row)">{{ t('Xóa') }}</BaseButton>
+          <BaseButton icon="assign" size="sm" variant="light" @click="editingGroup = { delegation, group: row }">{{ t('Phân công') }}</BaseButton>
+          <BaseButton icon="delete" v-if="row.studentCount === 0" size="sm" variant="dangerLight" @click="removeGroup(row)">{{ t('Xóa') }}</BaseButton>
         </div>
       </template>
     </DataTable>

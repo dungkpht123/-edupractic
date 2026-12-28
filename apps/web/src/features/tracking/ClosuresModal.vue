@@ -37,10 +37,10 @@ const closeItem = (row: ClosureRow) =>
           <span class="block text-sm leading-normal text-muted">{{ row.groupName }} · {{ t('Hạn nộp {date}', { date: formatDateTime(row.dueAt) }) }} · {{ t('{done}/{total} đã nộp', { done: row.handedIn, total: row.students }) }}</span>
           <span v-if="row.closedAt" class="block text-sm leading-normal font-semibold text-accent-ink">{{ t('Đã đóng lúc {time}', { time: formatDateTime(row.closedAt) }) }}</span>
         </div>
-        <BaseButton v-if="row.closedAt" size="sm" variant="light" :disabled="reopen.pending" :aria-label="`${t('Mở lại')}: ${row.requirementTitle}, ${row.groupName}`" @click="reopen.execute(row)">{{ t('Mở lại') }}</BaseButton>
-        <BaseButton v-else size="sm" variant="gray" :aria-label="`${t('Đóng nhận bài')}: ${row.requirementTitle}, ${row.groupName}`" @click="closeItem(row)">{{ t('Đóng nhận bài') }}</BaseButton>
+        <BaseButton icon="reset" v-if="row.closedAt" size="sm" variant="light" :disabled="reopen.pending" :aria-label="`${t('Mở lại')}: ${row.requirementTitle}, ${row.groupName}`" @click="reopen.execute(row)">{{ t('Mở lại') }}</BaseButton>
+        <BaseButton icon="lock" v-else size="sm" variant="dangerLight" :aria-label="`${t('Đóng nhận bài')}: ${row.requirementTitle}, ${row.groupName}`" @click="closeItem(row)">{{ t('Đóng nhận bài') }}</BaseButton>
       </li>
     </ul>
-    <template #actions><BaseButton variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton></template>
+    <template #actions><BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton></template>
   </BaseModal>
 </template>

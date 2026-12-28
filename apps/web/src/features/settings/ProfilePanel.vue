@@ -32,7 +32,7 @@ const save = useAction(
 
 <template>
   <BasePanel :title="t('Thông tin cá nhân')" :description="t('Nếu họ tên, mã số, lớp hoặc nơi công tác chưa đúng, hãy báo cán bộ quản lý kiến tập.')">
-    <template v-if="profile" #actions><BaseButton variant="light" @click="editing = true">{{ t('Cập nhật') }}</BaseButton></template>
+    <template v-if="profile" #actions><BaseButton icon="edit" variant="light" @click="editing = true">{{ t('Cập nhật') }}</BaseButton></template>
     <LoadState v-if="!profile" :error="error" />
     <DetailList
       v-else

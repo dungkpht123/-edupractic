@@ -81,7 +81,7 @@ const message = computed(() => submit.error || recall.error || accept.error || r
           />
         </FormField>
         <FormField label="Ghi chú" optional><textarea v-model="note" class="input" maxlength="500" /></FormField>
-        <div><BaseButton type="submit" :pending="submit.pending">{{ item.current === 'NEEDS_REVISION' ? t('Nộp lại') : t('Nộp minh chứng') }}</BaseButton></div>
+        <div><BaseButton icon="send" type="submit" :pending="submit.pending">{{ item.current === 'NEEDS_REVISION' ? t('Nộp lại') : t('Nộp minh chứng') }}</BaseButton></div>
       </form>
 
       <h3 class="mt-5 mb-2 text-base font-bold">{{ t('Các lần nộp') }}</h3>
@@ -119,11 +119,11 @@ const message = computed(() => submit.error || recall.error || accept.error || r
       <FormError :message="message" />
     </template>
     <template #actions>
-      <BaseButton variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton>
-      <BaseButton v-if="session.role === 'STUDENT' && latest && !item?.isClosed" variant="light" :pending="recall.pending" @click="recall.execute()">{{ t('Thu hồi lần nộp') }}</BaseButton>
+      <BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton>
+      <BaseButton icon="sendBack" v-if="session.role === 'STUDENT' && latest && !item?.isClosed" variant="light" :pending="recall.pending" @click="recall.execute()">{{ t('Thu hồi lần nộp') }}</BaseButton>
       <template v-if="item?.canReview">
-        <BaseButton variant="light" :disabled="!comment.trim() || item.isClosed || accept.pending" :pending="revise.pending" @click="revise.execute()">{{ t('Yêu cầu bổ sung') }}</BaseButton>
-        <BaseButton :disabled="revise.pending" :pending="accept.pending" @click="accept.execute()">{{ t('Xác nhận') }}</BaseButton>
+        <BaseButton icon="sendBack" variant="light" :disabled="!comment.trim() || item.isClosed || accept.pending" :pending="revise.pending" @click="revise.execute()">{{ t('Yêu cầu bổ sung') }}</BaseButton>
+        <BaseButton icon="confirm" :disabled="revise.pending" :pending="accept.pending" @click="accept.execute()">{{ t('Xác nhận') }}</BaseButton>
       </template>
     </template>
   </BaseModal>

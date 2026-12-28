@@ -321,32 +321,21 @@ test('a late file is taken and the lecturer is told, until the lecturer closes t
   await first.post(handIn(first), upload('bo-sung.pdf'));
 });
 
-test('the lecturer sums up both forms and proposes a grade before the result is worked out', async () => {
+test('a result is ready once both forms are in, and the comments of both sides stay readable', async () => {
   const id = enrollmentOf.get(first)!;
   const submit = async (person: Person, enrollmentId: string, share: number, comment: string) => {
     const { criteria } = await person.get(`/enrollments/${enrollmentId}/evaluation`);
     await person.post(`/enrollments/${enrollmentId}/evaluation/submit`, { scores: Object.fromEntries(criteria.map((k: any) => [k.id, k.maxScore * share])), comment });
   };
   await submit(mentor, id, 0.9, 'Tác phong tốt');
-  // The lecturer scores without knowing the mentor's score.
-  let state = await lecturer.get(`/enrollments/${id}/proposal`);
-  assert.deepEqual([state.mentor, state.canPropose, state.finalScore], [{ status: 'SUBMITTED', score: null, comment: null }, false, null]);
-  const grade = (label: string) => state.gradeLevels.find((g: any) => g.label === label).id;
-  await lecturer.refused(422, 'PUT', `/enrollments/${id}/proposal`, { gradeLevelId: grade('Giỏi'), note: 'Sớm' });
   await submit(lecturer, id, 0.8, 'Hồ sơ đầy đủ');
-  state = await lecturer.get(`/enrollments/${id}/proposal`);
-  assert.deepEqual([state.mentor.score, state.finalScore, state.suggestedGradeId, state.canPropose], [9, 8.6, grade('Giỏi'), true]);
-  await otherLecturer.refused(404, 'GET', `/enrollments/${id}/proposal`);
-  await mentor.refused(403, 'GET', `/enrollments/${id}/proposal`);
-  await lecturer.refused(400, 'PUT', `/enrollments/${id}/proposal`, { gradeLevelId: grade('Giỏi'), note: '' });
-  await lecturer.put(`/enrollments/${id}/proposal`, { gradeLevelId: grade('Giỏi'), note: 'Hai phía thống nhất' });
-  const row = (await manager.get(`/plans/${planId}/results`)).data.find((r: any) => r.enrollmentId === id);
-  assert.deepEqual([row.proposedGrade, row.status], ['Giỏi', 'NONE']);
+  assert.deepEqual((await lecturer.get(`/enrollments/${id}/evaluation`)).mentor, { status: 'SUBMITTED', score: 9, comment: 'Tác phong tốt' });
+  await otherLecturer.refused(404, 'GET', `/enrollments/${id}/evaluation`);
 
   await submit(lecturer, enrollmentOf.get(second)!, 0.5, '');
   await submit(mentor, enrollmentOf.get(second)!, 0.6, '');
-  await manager.post(`/plans/${planId}/results/aggregate`);
-  await lecturer.refused(422, 'PUT', `/enrollments/${id}/proposal`, { gradeLevelId: grade('Đạt'), note: 'Muộn' });
+  const board = await lecturer.get(`/plans/${planId}/evaluations?status=READY`);
+  assert.deepEqual([board.data.map((r: any) => r.overall.finalScore).sort(), board.counts.READY, board.criteria.length], [[5.6, 8.6], 2, 2]);
 });
 
 test('a supervisor reads the report of their own groups, and grades only once they are published', async () => {

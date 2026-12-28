@@ -26,7 +26,7 @@ Từ lập kế hoạch, phân nhóm, theo dõi tại trường đến chấm đ
 |---|---|
 | 📋 **Tổ chức** | Kế hoạch kiến tập, hồ sơ sinh viên, cơ sở tiếp nhận, đoàn, nhóm và phân công |
 | 📅 **Triển khai** | Lịch trình và nhiệm vụ, điểm danh, nhật ký kiến tập, nộp và duyệt minh chứng |
-| 🏅 **Đánh giá** | Hướng dẫn và nhận xét, chấm theo tiêu chí và trọng số, tổng hợp và công bố kết quả |
+| 🏅 **Đánh giá** | Hướng dẫn và nhận xét, bảng điểm của nhóm, chấm theo tiêu chí và trọng số, giảng viên công bố hoặc tạm giữ kết quả |
 | 📊 **Báo cáo** | Thống kê theo đợt, so sánh toàn trường, xuất Excel và PDF |
 | 💬 **Trao đổi** | Nhắn tin theo nhóm, thông báo, tài liệu và biểu mẫu |
 | ⚙️ **Hệ thống** | Tài khoản và phân quyền, nhật ký thao tác, đánh giá và góp ý về hệ thống |
@@ -42,7 +42,7 @@ flowchart LR
     C --> D[Công bố]
     D --> E[Kiến tập tại trường]
     E --> F[Chấm điểm]
-    F --> G[Tổng hợp và công bố kết quả]
+    F --> G[Giảng viên công bố kết quả]
     G --> H[Đóng kế hoạch]
 ```
 
@@ -50,10 +50,10 @@ flowchart LR
 
 | Vai trò | Công việc chính |
 |---|---|
-| **Cán bộ quản lý** | Lập kế hoạch, quản lý hồ sơ, phân nhóm, tổng hợp kết quả |
+| **Cán bộ quản lý** | Lập kế hoạch, quản lý hồ sơ, phân nhóm, theo dõi chấm điểm, mở lại phiếu |
 | **Lãnh đạo** | Duyệt kế hoạch, gửi chỉ đạo, xem báo cáo |
-| **Giảng viên** | Hướng dẫn nhóm, duyệt minh chứng, chấm điểm |
-| **Giáo viên cơ sở** | Hướng dẫn tại trường tiếp nhận, xác nhận nhật ký, chấm điểm |
+| **Giảng viên** | Hướng dẫn nhóm, duyệt minh chứng, chấm điểm, công bố kết quả |
+| **Giáo viên cơ sở** | Hướng dẫn tại trường tiếp nhận, xác nhận nhật ký, chấm điểm của cơ sở |
 | **Sinh viên** | Xem lịch, viết nhật ký, nộp minh chứng, xem kết quả |
 | **Quản trị viên** | Quản lý tài khoản, danh mục dùng chung và nhật ký thao tác |
 | **Quản trị cấp cao** | Dùng mọi chức năng và chỉnh quyền của từng vai trò |

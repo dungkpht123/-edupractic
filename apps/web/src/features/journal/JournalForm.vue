@@ -41,9 +41,9 @@ const isReady = computed(() => !!form.day && !!form.content.trim());
     </div>
     <FormError :message="save.error" />
     <template #actions>
-      <BaseButton variant="gray" @click="emit('close')">{{ t('Hủy') }}</BaseButton>
-      <BaseButton variant="light" :disabled="!isReady || save.pending" @click="save.execute(false)">{{ t('Lưu nháp') }}</BaseButton>
-      <BaseButton :disabled="!isReady" :pending="save.pending" @click="save.execute(true)">{{ t('Nộp nhật ký') }}</BaseButton>
+      <BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Hủy') }}</BaseButton>
+      <BaseButton icon="save" variant="light" :disabled="!isReady || save.pending" @click="save.execute(false)">{{ t('Lưu nháp') }}</BaseButton>
+      <BaseButton icon="send" :disabled="!isReady" :pending="save.pending" @click="save.execute(true)">{{ t('Nộp nhật ký') }}</BaseButton>
     </template>
   </BaseModal>
 </template>

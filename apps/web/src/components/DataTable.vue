@@ -54,26 +54,26 @@ const sizes = [10, 20, 50, 100];
     <template v-else>
       <!-- "relative" keeps the hidden header texts inside, or they would widen the whole page on a phone. -->
       <div v-if="data.data.length" class="relative overflow-x-auto">
-        <table class="w-full border-collapse" :style="{ minWidth: `${minWidth}px` }">
+        <table class="table-lines" :style="{ minWidth: `${minWidth}px` }">
           <thead>
             <tr>
-              <th v-if="selectable" scope="col" class="bg-head w-10 px-2 py-[13px]">
+              <th v-if="selectable" scope="col" class="w-10 px-2 py-3">
                 <input type="checkbox" class="check" :checked="pageSelected" :indeterminate="pagePartial" :aria-label="t('Chọn trang này')" @change="emit('togglePage', keys, !pageSelected)" />
               </th>
-              <th scope="col" class="bg-head px-[11px] py-[13px] text-left text-xs font-[750] tracking-[0.4px] text-muted uppercase">{{ t('STT') }}</th>
+              <th scope="col" class="w-12 px-[11px] py-3">{{ t('STT') }}</th>
               <th
                 v-for="column in columns"
                 :key="column.key"
                 :aria-sort="column.sort ? (sort !== column.key ? 'none' : dir === 'desc' ? 'descending' : 'ascending') : undefined"
                 scope="col"
-                class="bg-head px-[11px] py-[13px] text-xs font-[750] tracking-[0.4px] text-muted uppercase"
+                class="px-[11px] py-3 whitespace-nowrap"
                 :class="alignment(column)"
               >
-                <button v-if="column.sort" type="button" class="inline-flex items-center gap-1 uppercase hover:text-brand-ink" :aria-label="t(column.label)" @click="emit('sort', column.key)">
-                  <span :class="{ 'sr-only': column.key === 'actions' }">{{ t(column.label) }}</span>
+                <button v-if="column.sort" type="button" class="inline-flex items-center gap-1 hover:text-brand-ink" :aria-label="t(column.label)" @click="emit('sort', column.key)">
+                  <span>{{ t(column.label) }}</span>
                   <component :is="sort !== column.key ? ArrowUpDown : dir === 'desc' ? ArrowDown : ArrowUp" :size="12" :class="sort === column.key ? 'text-brand-ink' : 'text-muted/70'" aria-hidden="true" />
                 </button>
-                <span v-else :class="{ 'sr-only': column.key === 'actions' }">{{ t(column.label) }}</span>
+                <span v-else>{{ t(column.label) }}</span>
               </th>
             </tr>
           </thead>
@@ -88,7 +88,7 @@ const sizes = [10, 20, 50, 100];
                   @change="emit('toggle', String(rowKey(row)))"
                 />
               </td>
-              <td class="px-[11px] py-3.5 text-sm text-muted tabular-nums">{{ numberOf(index) }}</td>
+              <td class="px-[11px] py-3.5 text-center text-sm text-muted tabular-nums">{{ numberOf(index) }}</td>
               <td v-for="column in columns" :key="column.key" class="px-[11px] py-3.5 text-sm leading-normal tabular-nums" :class="alignment(column)">
                 <slot :name="column.key" :row="row" :index="index">{{ cell(row, column.key) }}</slot>
               </td>

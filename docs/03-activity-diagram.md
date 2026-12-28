@@ -17,7 +17,7 @@ Sơ đồ vẽ đường đi của **một hoạt động và một hạng mục
 
 - Phần hoạt động và phần minh chứng lặp lại nhiều lần và độc lập với nhau. Nộp một hạng mục không cần chờ hoạt động nào hoàn thành.
 - Nhận xét có thể gửi bất cứ lúc nào trong đợt.
-- Giảng viên và giáo viên cơ sở chấm phiếu độc lập, không thấy điểm của nhau trước khi công bố.
+- Giảng viên và giáo viên cơ sở chấm phiếu độc lập. Giảng viên thấy điểm cơ sở sau khi nộp điểm của mình, giáo viên cơ sở không thấy điểm giảng viên.
 
 ## 3.3. Các nhánh ngoại lệ
 
@@ -28,5 +28,6 @@ Sơ đồ vẽ đường đi của **một hoạt động và một hạng mục
 | Đổi giảng viên, giáo viên cơ sở | Gán người mới cho nhóm, dữ liệu cũ giữ nguyên tác giả (BR-24) |
 | Đổi lịch, hủy hoạt động | Phải có lý do, cả nhóm nhận thông báo (BR-11) |
 | Sinh viên thiếu minh chứng bắt buộc | Vẫn có điểm, nhưng kết quả là Không hoàn thành (BR-20) |
-| Chấm nhầm sau khi công bố | Cán bộ quản lý mở lại kết quả, mở lại phiếu, chấm và tổng hợp lại (BR-21) |
+| Chấm nhầm sau khi công bố | Giảng viên hoặc cán bộ quản lý thu hồi kết quả, cán bộ quản lý mở lại phiếu, người chấm sửa và nộp lại (BR-21) |
+| Chưa muốn công bố điểm của một sinh viên | Giảng viên tạm giữ kèm lý do, công bố sau (BR-33) |
 | Hủy cả đợt | Lãnh đạo hủy kèm lý do. Dữ liệu chỉ còn đọc, không bị xóa |

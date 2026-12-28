@@ -1,5 +1,5 @@
-import { IsObject } from 'class-validator';
-import { ExportQuery, ListQuery, OptionalOneOf, OptionalText, RefId, Text } from '../../common/dto.ts';
+import { IsObject, IsOptional } from 'class-validator';
+import { ExportQuery, ListQuery, OptionalOneOf, OptionalRefId, OptionalText, ReasonDto, RefIds } from '../../common/dto.ts';
 import { SupervisorKind } from '../../generated/prisma/enums.ts';
 
 export class ScoresDto {
@@ -12,20 +12,25 @@ export class ScoresDto {
 export class EvaluationKindQuery {
   @OptionalOneOf(SupervisorKind) kind?: SupervisorKind;
 }
-export class ProposalDto {
-  @RefId('mức xếp loại') gradeLevelId: string;
-  @Text('nhận xét tổng hợp') note: string;
+/** Without a list, every result that is ready and not held is published. */
+export class PublishDto {
+  @IsOptional() @RefIds('Vui lòng chọn ít nhất một sinh viên.') enrollmentIds?: string[];
 }
-const forms = ['NOT_STARTED', 'DRAFT', 'SUBMITTED'] as const;
+export class HoldDto extends ReasonDto {
+  @RefIds('Vui lòng chọn ít nhất một sinh viên.') enrollmentIds: string[];
+}
+const states = ['NOT_STARTED', 'DRAFT', 'SUBMITTED', 'WAITING', 'READY', 'HELD', 'PUBLISHED'] as const;
 export class EvaluationsQuery extends ListQuery {
-  @OptionalOneOf(forms) status?: (typeof forms)[number];
+  @OptionalOneOf(states) status?: (typeof states)[number];
+  @OptionalRefId() groupId?: string;
   @OptionalOneOf(SupervisorKind) kind?: SupervisorKind;
 }
 export class EvaluationsExportQuery extends ExportQuery {
-  @OptionalOneOf(forms) status?: (typeof forms)[number];
+  @OptionalOneOf(states) status?: (typeof states)[number];
+  @OptionalRefId() groupId?: string;
   @OptionalOneOf(SupervisorKind) kind?: SupervisorKind;
 }
-const results = ['NONE', 'AGGREGATED', 'PUBLISHED'] as const;
+const results = ['NONE', 'AGGREGATED', 'HELD', 'PUBLISHED'] as const;
 export class ResultsQuery extends ListQuery {
   @OptionalOneOf(results) status?: (typeof results)[number];
 }

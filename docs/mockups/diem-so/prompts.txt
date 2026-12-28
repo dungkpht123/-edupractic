@@ -1,0 +1,36 @@
+﻿EduPractic · Phiếu đánh giá kiến tập
+ImageGen · Công cụ tạo ảnh tích hợp
+
+1. Máy tính — phieu-danh-gia-desktop.png
+
+Use case: ui-mockup
+Create one polished, realistic, pixel-precise desktop web app screenshot for EduPractic, a Vietnamese teaching practicum evaluation form. Landscape 16:10, 1600 by 1000, edge-to-edge, straight on, no browser frame or device. Make it feel like a beautifully typeset, practical, shippable Vue app with Inter font, crisp accents on Vietnamese, flat white surfaces, 1px cool gray-green borders, 16px panel radii, 10px control radii, dark charcoal green text #26332d, muted slate labels, soft near-white canvas #f6f8f7, emerald brand #16834f. Consistent fine Lucide outline icons. Elegant, spacious hierarchy. No illustrations, decorative motifs, photos, charts or gradients.
+
+Left 17% of the screen: full-height solid emerald green navigation. White graduation cap and open book mark next to bold white wordmark “EduPractic”. A short vertical menu of white line icons and labels spaced evenly: “Tổng quan”, “Hồ sơ sinh viên”, “Kế hoạch kiến tập”, “Nhật ký kiến tập”, “Theo dõi & minh chứng”, “Đánh giá & kết quả” (selected with a rounded white background and green text, award icon), “Báo cáo & thống kê”. “Cài đặt” at bottom.
+
+Right 83% content with generous 32 px margins. At the top a small green back arrow and “Danh sách phiếu” above large bold “Phiếu đánh giá”. At far right a bell outline and a small circular initials avatar next to “Giảng viên”.
+Below, a single slim white student strip spanning the full content width. Round light mint avatar “MA”, bold “Nguyễn Minh Anh” and a small soft amber “Đang chấm” status pill. Beneath the name, muted “SV24018  ·  Nhóm 03”. Far right a green text link “Xem hồ sơ” with a small diagonal arrow.
+
+Below student strip a two-column grid, 66% and 34%, 22px gutter, tops aligned.
+LEFT: one white panel. Small clipboard icon with bold heading “Tiêu chí đánh giá” on left, muted smaller “Điểm” over right column. Exactly THREE spacious horizontal rows with hairline separators. Each row has a soft mint numbered square on the left, the criterion in dark semibold text, and at the right a compact 84px white editable outlined input with a centered number followed by a muted slash and max OUTSIDE the box. Use these three exact rows and numbers:
+01  Chất lượng phiếu dự giờ       [2,50] / 3
+02  Phân tích tình huống sư phạm       [2,75] / 3
+03  Báo cáo thu hoạch       [3,50] / 4
+Third input has an emerald focus ring. No literal square brackets. Lower in the SAME panel, a label “Nhận xét chung” followed by small gray “(không bắt buộc)”. Below a wide bordered multi-line text area with the Vietnamese text “Ghi chép đầy đủ, cần phân tích sâu hơn các tình huống thực tế.” and ample empty space.
+
+RIGHT: a beautiful compact sticky summary card with a pale mint upper section. Label “Điểm giảng viên” above a striking large dark emerald “8,75” with smaller muted “/ 10” on same baseline. Below, a green outlined check circle and “Đã chấm 3/3 tiêu chí”. White lower section with two equal full-width buttons stacked with a small gap. First an outline save icon with “Lưu nháp” in a white button. Second a solid emerald primary button with white send icon and “Nộp phiếu”. Under buttons a small lock line icon next to a muted short hint “Sau khi nộp, chỉ cán bộ quản lý mới có thể mở lại phiếu.” No other panels. Align all edges with care. Keep text exact, with Vietnamese diacritics and comma decimals, no other labels, no watermarks, no explanations outside interface.
+
+2. Điện thoại — phieu-danh-gia-mobile.png
+Ảnh tham chiếu dùng cho bản điện thoại là phieu-danh-gia-desktop.png.
+
+Use case: ui-mockup
+Use the desktop EduPractic grading screen in the reference as the design system. Create ONE clean mobile version of the same form, now with two of three scores entered. Make it a tall portrait 9:19 mobile web interface, edge to edge, a pure screenshot only. No surrounding phone, device frame, shadows outside screen, desktop sidebar, status bar, browser UI, or annotations. Preserve white cards, emerald #16834f, mint numbered squares, gray green #f6f8f7 page, subtle thin gray borders, clear Inter type, crisp exact Vietnamese accents, comfortable 16px margins. Layout carefully optimized for a 390px wide screen. Mobile simplicity.
+
+At top a compact single horizontal white navigation bar with a green back arrow at left, the heading “Phiếu đánh giá” and a simple three-dot menu at right.
+Below a compact white rounded student card with a pale circular avatar “MA”, bold “Nguyễn Minh Anh” and under the name “SV24018  ·  Nhóm 03”, and a small light amber “Đang chấm” badge on right.
+The main single white card below is titled “Tiêu chí đánh giá” with a simple clipboard icon. Exactly three separated rows. Each has a small mint numbered square on left and a legible dark text label that can wrap into two lines. On the far right of each row a small bordered input, then slash and max outside the input. Values and order:
+01   Chất lượng phiếu dự giờ    [2,50] / 3
+02   Phân tích tình huống sư phạm    [2,75] / 3
+03   Báo cáo thu hoạch    [   ] / 4
+The third input is BLANK with thin green focus outline and a blinking insertion caret. No literal brackets. Below the three rows, “Nhận xét chung” and smaller “(không bắt buộc)” above a blank bordered multiline text box with muted placeholder “Nhập nhận xét…”.
+Bottom fixed white action area with fine top border: top line shows bold “Đã chấm 2/3 tiêu chí” on left and “— / 10” on right since the third score is missing. Below a thin horizontal progress line filled exactly two-thirds emerald green on a light gray track. Under it two large rounded buttons side by side. On the left an enabled saturated emerald green button with white floppy-disk outline icon and white label “Lưu nháp”. On right a disabled light gray button with gray send icon and gray label “Nộp phiếu”. Fit every element on screen. Intentionally no final grade, no 8,75 anywhere on this screen, no keyboard, no extra text.

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import type { AcademicYear, Items, Paged, PlanRow } from '@/api/types';
@@ -36,7 +35,7 @@ const creating = ref(false);
     <FilterSelect v-if="isOffice" label="Tất cả trạng thái" :options="optionsOf('plan')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
     <FilterSelect v-if="isOffice" label="Tất cả năm học" :options="(years?.data ?? []).map((y) => ({ value: y.id, label: y.name }))" :model-value="list.filters.value.academicYearId" @update:model-value="list.set({ academicYearId: $event })" />
     <FilterSelect v-if="isOffice" label="Tất cả học kỳ" :options="semesterOptions()" :model-value="list.filters.value.semester" @update:model-value="list.set({ semester: $event })" />
-    <template v-if="session.acts('MANAGER')" #actions><BaseButton @click="creating = true"><Plus :size="15" /><span>{{ t('Lập kế hoạch') }}</span></BaseButton></template>
+    <template v-if="session.acts('MANAGER')" #actions><BaseButton icon="add" @click="creating = true">{{ t('Lập kế hoạch') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" empty="Không có kế hoạch nào phù hợp." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #code="{ row }"><RouterLink :to="{ name: 'plans-detail', params: { id: row.id } }" class="link">{{ row.code }}</RouterLink></template>

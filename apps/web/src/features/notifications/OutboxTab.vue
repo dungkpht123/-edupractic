@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { ref } from 'vue';
 import { api } from '@/api/client';
 import type { NotificationRow, Paged } from '@/api/types';
@@ -45,7 +44,7 @@ const remove = (row: NotificationRow) =>
   <p class="mb-3 px-1 text-base leading-relaxed text-muted">{{ t('Gửi theo vai trò, theo đợt hoặc theo nhóm. Danh sách người nhận được chốt lúc gửi.') }}</p>
   <ListToolbar :search="list.search.value" :filtering="list.filtering.value" export-path="/notifications/export" :export-query="list.params.value" :selection="picked" :total="data?.meta.total" @search="list.set({ search: $event })" @clear="list.clear()">
     <FilterSelect label="Tất cả trạng thái" :options="optionsOf('notification')" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
-    <template #actions><BaseButton @click="editing = null"><Plus :size="15" /><span>{{ t('Soạn thông báo') }}</span></BaseButton></template>
+    <template #actions><BaseButton icon="add" @click="editing = null">{{ t('Soạn thông báo') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="820" empty="Chưa có thông báo nào." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #title="{ row }"><b>{{ row.title }}</b><span class="mt-0.5 block max-w-[46ch] text-muted">{{ row.content }}</span></template>
@@ -56,9 +55,9 @@ const remove = (row: NotificationRow) =>
     </template>
     <template #actions="{ row }">
       <div v-if="row.status === 'DRAFT'" class="flex justify-end gap-1.5">
-        <BaseButton size="sm" @click="send(row)">{{ t('Gửi') }}</BaseButton>
-        <BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
-        <BaseButton size="sm" variant="gray" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
+        <BaseButton icon="send" size="sm" @click="send(row)">{{ t('Gửi') }}</BaseButton>
+        <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa') }}</BaseButton>
+        <BaseButton icon="delete" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
       </div>
     </template>
   </DataTable>

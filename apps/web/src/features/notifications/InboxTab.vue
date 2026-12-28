@@ -61,8 +61,8 @@ function toggle(row: InboxRow) {
   <ListToolbar :search="list.search.value" :filtering="list.filtering.value" @search="list.set({ search: $event })" @clear="list.clear()">
     <FilterSelect label="Tất cả thông báo" :options="[{ value: 'UNREAD', label: t('Chưa đọc') }]" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
     <template #actions>
-      <BaseButton variant="light" :disabled="chosen.length === 0" :pending="markChosen.pending" @click="markChosen.execute()">{{ t('Đánh dấu đã đọc các tin đã chọn') }}</BaseButton>
-      <BaseButton variant="light" :pending="markAll.pending" @click="markAll.execute()">{{ t('Đánh dấu đã đọc tất cả') }}</BaseButton>
+      <BaseButton icon="readAll" variant="light" :disabled="chosen.length === 0" :pending="markChosen.pending" @click="markChosen.execute()">{{ t('Đánh dấu đã đọc các tin đã chọn') }}</BaseButton>
+      <BaseButton icon="readAll" variant="light" :pending="markAll.pending" @click="markAll.execute()">{{ t('Đánh dấu đã đọc tất cả') }}</BaseButton>
     </template>
   </ListToolbar>
   <BasePanel>

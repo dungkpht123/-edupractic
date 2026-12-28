@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { api } from '@/api/client';
 import type { Items, PlanRow, Requirement } from '@/api/types';
@@ -34,7 +33,7 @@ const remove = (row: Requirement) =>
 
 <template>
   <BasePanel :title="t('Hạng mục hồ sơ sinh viên phải nộp')" :description="t('Thiếu hạng mục bắt buộc chưa được xác nhận thì sinh viên không hoàn thành đợt kiến tập.')">
-    <template v-if="isDraft" #actions><BaseButton @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm hạng mục') }}</span></BaseButton></template>
+    <template v-if="isDraft" #actions><BaseButton icon="add" @click="editing = null">{{ t('Thêm hạng mục') }}</BaseButton></template>
     <DataTable :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" empty="Chưa có hạng mục nào.">
       <template #title="{ row }"><b>{{ row.title }}</b><br /><span class="text-muted">{{ row.description }}</span></template>
       <template #dueAt="{ row }">{{ formatDateTime(row.dueAt) }}</template>
@@ -42,8 +41,8 @@ const remove = (row: Requirement) =>
       <template #reviewerKind="{ row }">{{ supervisorLabel(row.reviewerKind) }}</template>
       <template #actions="{ row }">
         <div class="flex justify-end gap-1.5">
-          <BaseButton size="sm" variant="light" @click="editing = row">{{ isDraft ? t('Sửa') : t('Gia hạn') }}</BaseButton>
-          <BaseButton v-if="isDraft" size="sm" variant="gray" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
+          <BaseButton :icon="isDraft ? 'edit' : 'extend'" size="sm" variant="light" @click="editing = row">{{ isDraft ? t('Sửa') : t('Gia hạn') }}</BaseButton>
+          <BaseButton icon="delete" v-if="isDraft" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
         </div>
       </template>
     </DataTable>

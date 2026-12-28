@@ -28,8 +28,8 @@ const save = useAction(() => api.post(`/plans/${props.plan.id}/enrollments`, { s
     <PickList v-else v-model="selected" :items="items" empty="Mọi sinh viên có hồ sơ đều đã ở trong đợt này." />
     <FormError :message="save.error" />
     <template #actions>
-      <BaseButton variant="gray" @click="emit('close')">{{ t('Hủy') }}</BaseButton>
-      <BaseButton :disabled="selected.length === 0" :pending="save.pending" @click="save.execute()">{{ t('Thêm vào đợt') }}</BaseButton>
+      <BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Hủy') }}</BaseButton>
+      <BaseButton icon="addPerson" :disabled="selected.length === 0" :pending="save.pending" @click="save.execute()">{{ t('Thêm vào đợt') }}</BaseButton>
     </template>
   </BaseModal>
 </template>

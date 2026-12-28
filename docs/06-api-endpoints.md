@@ -214,20 +214,18 @@ QL không thao tác được với tài khoản quản trị viên và không c�
 
 | Method | Đường dẫn | Vai trò | Ghi chú |
 |---|---|---|---|
-| GET | `/plans/:id/evaluations` | GV, CS | Chỉ phiếu của phía mình. QL, LĐ xem điểm hai phía ở `/results` |
-| GET | `/plans/:id/evaluations/export` | GV, CS | Tiến độ phiếu của phía đang chấm |
-| GET | `/enrollments/:id/evaluation` | GV, CS | Phiếu của phía mình, kèm tiêu chí |
+| GET | `/plans/:id/evaluations` | GV, CS | Bảng điểm của nhóm, kèm tiêu chí và điểm từng tiêu chí. GV có thêm `overall`: điểm cơ sở, tổng kết, xếp loại. CS nhận `overall` bằng `null` |
+| GET | `/plans/:id/evaluations/export` | GV, CS | Cùng phạm vi bảng điểm |
+| GET | `/enrollments/:id/evaluation` | GV, CS | Phiếu của phía mình, kèm tiêu chí. GV thấy điểm cơ sở sau khi nộp phiếu |
 | PUT | `/enrollments/:id/evaluation` | GV, CS | Lưu nháp, phía chấm lấy theo vai trò đang dùng |
-| POST | `/enrollments/:id/evaluation/submit` | GV, CS | Phải chấm đủ tiêu chí |
-| POST | `/evaluations/:id/reopen` | QL | Bắt buộc lý do, chỉ khi chưa có kết quả |
+| POST | `/enrollments/:id/evaluation/submit` | GV, CS | Phải chấm đủ tiêu chí. Đủ phiếu hai phía thì tính luôn kết quả |
+| POST | `/evaluations/:id/reopen` | QL | Bắt buộc lý do. Kết quả đã công bố phải thu hồi trước, kết quả chưa công bố bị bỏ để tính lại |
 | GET | `/plans/:id/results` | QL, LĐ | |
 | GET | `/plans/:id/results/export` | QL, LĐ | Điểm 0 khác ô trống chưa chấm |
-| POST | `/plans/:id/results/aggregate` | QL | Trả về danh sách còn thiếu phiếu |
-| POST | `/plans/:id/results/publish` | QL | Cập nhật ghi danh, gửi thông báo |
-| GET | `/enrollments/:id/result` | QL, LĐ, GV, CS, SV | GV, CS, SV chỉ thấy khi đã công bố. `history` chỉ có dữ liệu với QL, LĐ |
-| POST | `/enrollments/:id/result/reopen` | QL | Bắt buộc lý do. Nếu đã công bố thì lưu bản cũ và báo sinh viên |
-| GET | `/enrollments/:id/proposal` | QL, LĐ, GV | Hai phiếu và đề xuất xếp loại |
-| PUT | `/enrollments/:id/proposal` | GV | Gửi hoặc sửa đề xuất, BR-33 |
+| POST | `/plans/:id/results/publish` | QL, GV | `enrollmentIds` tùy chọn, bỏ trống là mọi kết quả đang chờ trừ kết quả tạm giữ. GV chỉ trong nhóm mình. Cập nhật ghi danh, gửi thông báo |
+| POST | `/plans/:id/results/hold` | QL, GV | Tạm giữ, bắt buộc `enrollmentIds` và lý do |
+| GET | `/enrollments/:id/result` | QL, LĐ, GV, CS, SV | SV chỉ thấy khi đã công bố, CS luôn nhận `null`. `history` chỉ có dữ liệu với QL, LĐ |
+| POST | `/enrollments/:id/result/recall` | QL, GV | Thu hồi kết quả đã công bố, bắt buộc lý do. Lưu bản cũ, báo sinh viên, chuyển sang tạm giữ |
 
 ## 6.11. Thông báo
 

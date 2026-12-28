@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Check, Copy } from '@lucide/vue';
 import { reactive, ref, watch } from 'vue';
 import { api } from '@/api/client';
 import { ApiError, errorMessage } from '@/api/error';
@@ -7,6 +6,7 @@ import type { StudentClass, StudentRow } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
+import SearchSelect from '@/components/SearchSelect.vue';
 import { useAction } from '@/composables/useAction';
 import { genderOptions } from '@/lib/labels';
 import { t } from '@/lib/i18n';
@@ -84,20 +84,17 @@ function submit() {
   >
     <FormField label="Họ và tên"><input v-model="form.fullName" class="input" required maxlength="100" :disabled="!!issued" /></FormField>
     <FormField label="Lớp">
-      <select v-model="form.classId" class="input" required :disabled="!!issued">
-        <option value="" disabled>{{ t('Chọn lớp') }}</option>
-        <option v-for="item in classes.filter((c) => c.isActive || c.id === form.classId)" :key="item.id" :value="item.id">{{ item.name }} – {{ item.majorName }}</option>
-      </select>
+      <SearchSelect
+        v-model="form.classId" placeholder="Chọn lớp" required :disabled="!!issued"
+        :options="classes.filter((c) => c.isActive || c.id === form.classId).map((item) => ({ value: item.id, label: `${item.name} – ${item.majorName}` }))"
+      />
     </FormField>
     <FormField :label="'Mã sinh viên'" :hint="student ? undefined : 'Mã được cấp ngay khi chọn lớp, theo cấu trúc mã đang dùng.'">
       <input v-model="form.studentCode" class="input" required maxlength="20" :readonly="!student || !!issued" :disabled="!!issued" :placeholder="student ? undefined : t('Chọn lớp để cấp mã')" />
     </FormField>
     <FormField label="Ngày sinh" optional><input v-model="form.dateOfBirth" class="input" type="date" :disabled="!!issued" /></FormField>
     <FormField label="Giới tính" optional>
-      <select v-model="form.gender" class="input" :disabled="!!issued">
-        <option value="">{{ t('Chưa khai báo') }}</option>
-        <option v-for="item in genderOptions()" :key="item.value" :value="item.value">{{ item.label }}</option>
-      </select>
+      <SearchSelect v-model="form.gender" :options="genderOptions()" placeholder="Chưa khai báo" :disabled="!!issued" />
     </FormField>
     <FormField label="Email" optional><input v-model="form.email" class="input" type="email" :disabled="!!issued" /></FormField>
     <FormField label="Số điện thoại" optional><input v-model="form.phone" class="input" type="tel" maxlength="20" :disabled="!!issued" /></FormField>
@@ -108,7 +105,7 @@ function submit() {
       <p class="mt-3 text-sm text-muted">{{ t('Mật khẩu tạm') }}</p>
       <div class="mt-1 flex items-center gap-2.5">
         <code class="flex-1 text-lg font-bold break-all select-all">{{ issued.temporaryPassword }}</code>
-        <BaseButton variant="light" size="sm" @click="copy"><component :is="copied ? Check : Copy" :size="14" /><span>{{ copied ? t('Đã chép') : t('Sao chép') }}</span></BaseButton>
+        <BaseButton :icon="copied ? 'confirm' : 'copy'" variant="light" size="sm" @click="copy">{{ copied ? t('Đã chép') : t('Sao chép') }}</BaseButton>
       </div>
     </div>
   </FormModal>

@@ -47,10 +47,10 @@ function edit() {
   <form v-else @submit.prevent="save.execute()">
     <BasePanel :title="t('Cách đánh giá')" :description="t('Điểm mỗi phía được quy về thang 10 rồi nhân trọng số. Không sửa được sau khi trình duyệt.')">
       <template v-if="canEdit" #actions>
-        <BaseButton v-if="!draft" variant="light" @click="edit">{{ t('Sửa cách đánh giá') }}</BaseButton>
+        <BaseButton icon="edit" v-if="!draft" variant="light" @click="edit">{{ t('Sửa cách đánh giá') }}</BaseButton>
         <template v-else>
-          <BaseButton variant="gray" @click="draft = null">{{ t('Hủy') }}</BaseButton>
-          <BaseButton type="submit" :pending="save.pending">{{ t('Lưu') }}</BaseButton>
+          <BaseButton icon="close" variant="gray" @click="draft = null">{{ t('Hủy') }}</BaseButton>
+          <BaseButton icon="save" type="submit" :pending="save.pending">{{ t('Lưu') }}</BaseButton>
         </template>
       </template>
       <FormError v-if="draft" :message="save.error" class="mt-0! mb-4" />
@@ -73,19 +73,19 @@ function edit() {
             </li>
             <li v-if="criteriaOf(kind).length === 0" class="border-t border-row py-2.5 text-base text-muted">{{ t('Chưa có tiêu chí.') }}</li>
           </ul>
-          <BaseButton v-if="draft" size="sm" variant="light" class="mt-2" @click="addCriterion(kind)">{{ t('Thêm tiêu chí') }}</BaseButton>
+          <BaseButton icon="add" v-if="draft" size="sm" variant="light" class="mt-2" @click="addCriterion(kind)">{{ t('Thêm tiêu chí') }}</BaseButton>
         </section>
       </div>
     </BasePanel>
 
     <BasePanel :title="t('Thang xếp loại')" :description="t('Sinh viên được xếp vào mức cao nhất có điểm sàn không vượt quá điểm tổng kết.')">
       <div class="overflow-x-auto">
-        <table class="w-full max-w-[640px] border-collapse">
+        <table class="table-lines max-w-[640px]">
           <thead>
-            <tr class="bg-head text-left text-xs font-[750] tracking-[0.4px] text-muted uppercase">
-              <th scope="col" class="px-[11px] py-[13px]">{{ t('Xếp loại') }}</th>
-              <th scope="col" class="px-[11px] py-[13px]">{{ t('Điểm từ') }}</th>
-              <th scope="col" class="px-[11px] py-[13px]">{{ t('Kết quả') }}</th>
+            <tr class="text-left">
+              <th scope="col" class="px-[11px] py-3">{{ t('Xếp loại') }}</th>
+              <th scope="col" class="px-[11px] py-3">{{ t('Điểm từ') }}</th>
+              <th scope="col" class="px-[11px] py-3">{{ t('Kết quả') }}</th>
               <td v-if="draft" />
             </tr>
           </thead>
@@ -107,7 +107,7 @@ function edit() {
         </table>
       </div>
       <p v-if="shown.gradeLevels.length === 0" class="py-3 text-base text-muted">{{ t('Chưa có mức xếp loại.') }}</p>
-      <BaseButton v-if="draft" size="sm" variant="light" class="mt-3" @click="addLevel">{{ t('Thêm mức xếp loại') }}</BaseButton>
+      <BaseButton icon="add" v-if="draft" size="sm" variant="light" class="mt-3" @click="addLevel">{{ t('Thêm mức xếp loại') }}</BaseButton>
     </BasePanel>
   </form>
 </template>

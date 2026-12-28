@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileText, Upload } from '@lucide/vue';
+import { FileText } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { api, downloadFile } from '@/api/client';
 import type { DocumentRow, Paged } from '@/api/types';
@@ -48,7 +48,7 @@ const remove = (row: DocumentRow) =>
   <PlanSummary :stats="stats" />
   <ListToolbar :search="list.search.value" :filtering="list.filtering.value" @search="list.set({ search: $event })" @clear="list.clear()">
     <FilterSelect label="Tất cả các loại" :options="documentCategoryOptions()" :model-value="list.filters.value.category" @update:model-value="list.set({ category: $event })" />
-    <template v-if="canUpload" #actions><BaseButton @click="uploading = true"><Upload :size="15" /><span>{{ t('Tải lên') }}</span></BaseButton></template>
+    <template v-if="canUpload" #actions><BaseButton icon="upload" @click="uploading = true">{{ t('Tải lên') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="820" empty="Chưa có tài liệu nào." @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #title="{ row }">
@@ -66,8 +66,8 @@ const remove = (row: DocumentRow) =>
     <template #uploadedAt="{ row }">{{ row.uploadedBy }}<br /><span class="text-muted">{{ formatDate(row.uploadedAt) }}</span></template>
     <template #actions="{ row }">
       <div class="flex justify-end gap-1.5">
-        <BaseButton size="sm" variant="light" :disabled="download.pending" @click="download.execute(row)">{{ t('Tải xuống') }}</BaseButton>
-        <BaseButton v-if="row.canRemove && canUpload" size="sm" variant="gray" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
+        <BaseButton icon="download" size="sm" variant="light" :disabled="download.pending" @click="download.execute(row)">{{ t('Tải xuống') }}</BaseButton>
+        <BaseButton icon="delete" v-if="row.canRemove && canUpload" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
       </div>
     </template>
   </DataTable>

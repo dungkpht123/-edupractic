@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '@/api/client';
@@ -25,7 +24,7 @@ const { data, error } = useApiQuery<Items<PlanSchoolRow>>(path);
 const isWorking = computed(() => ['APPROVED', 'PUBLISHED'].includes(props.plan.status));
 const canEdit = computed(() => session.acts('MANAGER') && (props.plan.status === 'DRAFT' || isWorking.value));
 const columns = computed<Column[]>(() => [
-  { key: 'code', label: 'Mã cơ sở', nowrap: true }, { key: 'name', label: 'Tên cơ sở' }, { key: 'placed', label: 'Đã xếp / chỉ tiêu', align: 'right' },
+  { key: 'code', label: 'Mã cơ sở', nowrap: true }, { key: 'name', label: 'Tên cơ sở' }, { key: 'placed', label: 'Đã xếp / chỉ tiêu', align: 'center' },
   { key: 'status', label: 'Trạng thái' }, ...(canEdit.value ? [{ key: 'actions', label: 'Thao tác', align: 'right' } as const] : []),
 ]);
 
@@ -48,7 +47,7 @@ const remove = (row: PlanSchoolRow) =>
   <BasePanel :title="title" :description="t('Chỉ tiêu và tình trạng tiếp nhận của từng cơ sở. Chỉ lập được đoàn tại cơ sở đã xác nhận.')">
     <template #actions>
       <ExportButton :path="`${path}/export`" />
-      <BaseButton v-if="canEdit" @click="editing = null"><Plus :size="15" /><span>{{ t('Thêm cơ sở') }}</span></BaseButton>
+      <BaseButton icon="add" v-if="canEdit" @click="editing = null">{{ t('Thêm cơ sở') }}</BaseButton>
     </template>
     <DataTable :columns="columns" :data="data" :error="error" :row-key="(row) => row.hostSchoolId" empty="Đợt này chưa có cơ sở tiếp nhận nào.">
       <template #code="{ row }"><RouterLink :to="{ name: 'schools-detail', params: { id: row.hostSchoolId } }" class="link">{{ row.code }}</RouterLink></template>
@@ -61,11 +60,11 @@ const remove = (row: PlanSchoolRow) =>
       <template #actions="{ row }">
         <div class="flex justify-end gap-1.5">
           <template v-if="isWorking">
-            <BaseButton v-if="row.status !== 'CONFIRMED'" size="sm" variant="light" :disabled="confirm.pending" @click="confirm.execute(row)">{{ t('Đồng ý') }}</BaseButton>
-            <BaseButton v-if="row.status !== 'DECLINED' && row.placed === 0" size="sm" variant="gray" @click="decline(row)">{{ t('Từ chối') }}</BaseButton>
+            <BaseButton icon="confirm" v-if="row.status !== 'CONFIRMED'" size="sm" variant="light" :disabled="confirm.pending" @click="confirm.execute(row)">{{ t('Đồng ý') }}</BaseButton>
+            <BaseButton icon="refuse" v-if="row.status !== 'DECLINED' && row.placed === 0" size="sm" variant="dangerLight" @click="decline(row)">{{ t('Từ chối') }}</BaseButton>
           </template>
-          <BaseButton size="sm" variant="light" @click="editing = row">{{ t('Sửa chỉ tiêu') }}</BaseButton>
-          <BaseButton v-if="row.placed === 0" size="sm" variant="gray" @click="remove(row)">{{ t('Gỡ') }}</BaseButton>
+          <BaseButton icon="edit" size="sm" variant="light" @click="editing = row">{{ t('Sửa chỉ tiêu') }}</BaseButton>
+          <BaseButton icon="detach" v-if="row.placed === 0" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Gỡ khỏi đợt') }}</BaseButton>
         </div>
       </template>
     </DataTable>

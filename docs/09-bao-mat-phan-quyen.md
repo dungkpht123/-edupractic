@@ -36,8 +36,7 @@ T tạo và sửa, X xem, – không có quyền. "Nhóm" là nhóm được ph�
 | Tài liệu, biểu mẫu | – | T | X | T Nhóm | T Nhóm | X |
 | Nhận xét | – | X | X | T Nhóm | T Nhóm | X Mình, đã gửi |
 | Phiếu đánh giá | – | X, mở lại | X | T phiếu phía mình | T phiếu phía mình | – |
-| Đề xuất xếp loại | – | X | X | T Nhóm | – | – |
-| Kết quả | – | T | X | X Nhóm, đã công bố | X Nhóm, đã công bố | X Mình, đã công bố |
+| Kết quả | – | X, công bố thay, thu hồi | X | X Nhóm, công bố, tạm giữ, thu hồi | – | X Mình, đã công bố |
 | Báo cáo của đợt | – | X | X | X Nhóm | X Nhóm | – |
 | Số liệu toàn trường, so sánh | – | X | X | – | – | – |
 | Trao đổi | – | T | – | T Nhóm | T Nhóm | T Mình |
@@ -49,9 +48,10 @@ T tạo và sửa, X xem, – không có quyền. "Nhóm" là nhóm được ph�
 
 - Người trình kế hoạch không được tự duyệt, kể cả khi có cả hai vai trò. CSDL chặn trực tiếp.
 - Quản trị viên cấp quyền nhưng không xem điểm và minh chứng.
-- Cán bộ quản lý tổng hợp kết quả nhưng không nhập hay sửa được điểm của người chấm.
+- Cán bộ quản lý công bố thay và mở lại phiếu được, nhưng không nhập hay sửa được điểm của người chấm.
 - Cán bộ quản lý quản lý tài khoản của mọi người trừ quản trị viên, không cấp được vai trò quản trị. Mọi thay đổi vai trò đều ghi vào lịch sử hoạt động.
-- Giảng viên đề xuất xếp loại nhưng không sửa được kết quả. Đề xuất không hiện với sinh viên.
+- Giảng viên quyết định công bố kết quả của nhóm mình, nhưng không tự sửa được điểm đã nộp. Muốn sửa phải nhờ cán bộ quản lý mở lại phiếu.
+- Giáo viên cơ sở chỉ thấy phần điểm của cơ sở. API không trả về điểm giảng viên, điểm tổng kết và kết quả của từng sinh viên cho vai trò này. Báo cáo của nhóm vẫn có số sinh viên theo từng mức xếp loại sau khi công bố.
 
 ## 9.3. Xác thực và phiên đăng nhập
 
@@ -84,7 +84,7 @@ Giới hạn loại file và dung lượng là đề xuất, có thể đổi tr
 
 ## 9.5. Nhật ký thao tác
 
-Ghi lại: đăng nhập và đăng nhập thất bại, thay đổi tài khoản và vai trò, mọi chuyển trạng thái kế hoạch, phân công và chuyển nhóm, đổi lịch, duyệt minh chứng, đóng và mở nhận bài, xác nhận và kiểm tra nhật ký, ý kiến chỉ đạo, nộp và mở lại phiếu, tổng hợp và công bố kết quả, tải file minh chứng.
+Ghi lại: đăng nhập và đăng nhập thất bại, thay đổi tài khoản và vai trò, mọi chuyển trạng thái kế hoạch, phân công và chuyển nhóm, đổi lịch, duyệt minh chứng, đóng và mở nhận bài, xác nhận và kiểm tra nhật ký, ý kiến chỉ đạo, nộp và mở lại phiếu, công bố, tạm giữ và thu hồi kết quả, tải file minh chứng.
 
 Mỗi dòng gồm người thao tác, vai trò đang dùng, thời điểm, IP, đối tượng, giá trị trước và sau, lý do nếu có. Không ghi mật khẩu hoặc token.
 

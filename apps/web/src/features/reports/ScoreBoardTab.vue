@@ -32,13 +32,13 @@ const figures = computed(() => {
 });
 
 const cohortColumns = computed<Column[]>(() => [
-  { key: 'cohort', label: 'Khóa học', nowrap: true }, { key: 'students', label: 'Sinh viên', align: 'right' }, { key: 'graded', label: 'Đã có kết quả', align: 'right' },
-  { key: 'averageScore', label: 'Điểm trung bình', align: 'right' }, { key: 'averagePoint', label: 'Trung bình thang 4', align: 'right' }, { key: 'letters', label: 'Điểm chữ' }, { key: 'actions', label: 'Thao tác', align: 'right' },
+  { key: 'cohort', label: 'Khóa học', nowrap: true }, { key: 'students', label: 'Sinh viên', align: 'center' }, { key: 'graded', label: 'Đã có kết quả', align: 'center' },
+  { key: 'averageScore', label: 'Điểm trung bình', align: 'center' }, { key: 'averagePoint', label: 'Trung bình thang 4', align: 'center' }, { key: 'letters', label: 'Điểm chữ' }, { key: 'actions', label: 'Thao tác', align: 'right' },
 ]);
 const columns: Column[] = [
   { key: 'studentCode', label: 'Mã SV', nowrap: true, sort: true }, { key: 'fullName', label: 'Họ và tên', sort: true }, { key: 'cohort', label: 'Khóa học' }, { key: 'planCode', label: 'Đợt kiến tập' },
-  { key: 'lecturerScore', label: 'Điểm giảng viên', align: 'right' }, { key: 'mentorScore', label: 'Điểm cơ sở', align: 'right' }, { key: 'finalScore', label: 'Tổng kết', align: 'right', sort: true },
-  { key: 'letter', label: 'Điểm chữ', align: 'center' }, { key: 'point', label: 'Thang 4', align: 'right', sort: true }, { key: 'gradeLabel', label: 'Xếp loại' },
+  { key: 'lecturerScore', label: 'Điểm giảng viên', align: 'center' }, { key: 'mentorScore', label: 'Điểm cơ sở', align: 'center' }, { key: 'finalScore', label: 'Tổng kết', align: 'center', sort: true },
+  { key: 'letter', label: 'Điểm chữ', align: 'center' }, { key: 'point', label: 'Thang 4', align: 'center', sort: true }, { key: 'gradeLabel', label: 'Xếp loại', align: 'center', nowrap: true },
 ];
 </script>
 
@@ -57,7 +57,7 @@ const columns: Column[] = [
   <LoadState v-if="!data" :error="error" />
   <template v-else>
     <BasePanel :title="chosen ? t('Thống kê khóa {cohort}', { cohort: nameOf(chosen) }) : t('Thống kê mọi khóa')" :description="t('Chỉ tính kết quả đã công bố.')">
-      <template v-if="chosen" #actions><BaseButton variant="light" @click="list.set({ cohort: '' })">{{ t('Xem mọi khóa') }}</BaseButton></template>
+      <template v-if="chosen" #actions><BaseButton icon="showAll" variant="light" @click="list.set({ cohort: '' })">{{ t('Xem mọi khóa') }}</BaseButton></template>
       <div class="grid gap-x-10 gap-y-6 desktop:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div>
           <dl class="grid grid-cols-2 gap-3 tablet:grid-cols-4 desktop:grid-cols-2">
@@ -66,14 +66,14 @@ const columns: Column[] = [
               <dd class="mt-1 text-[26px] leading-tight font-bold tabular-nums">{{ value }}</dd>
             </div>
           </dl>
-          <table class="mt-5 w-full border-collapse text-sm tabular-nums">
+          <table class="table-lines mt-5 text-center text-sm tabular-nums">
             <caption class="mb-1.5 text-left text-muted">{{ t('Bảng quy đổi điểm') }}</caption>
-            <thead><tr class="border-b border-line text-left text-muted"><th class="py-1.5 font-semibold">{{ t('Điểm chữ') }}</th><th class="font-semibold">{{ t('Thang 10') }}</th><th class="text-right font-semibold">{{ t('Thang 4') }}</th></tr></thead>
+            <thead><tr><th class="py-1.5">{{ t('Điểm chữ') }}</th><th>{{ t('Thang 10') }}</th><th>{{ t('Thang 4') }}</th></tr></thead>
             <tbody>
               <tr v-for="(level, index) in data.scale" :key="level.label" class="border-b border-row last:border-0">
                 <td class="py-1.5"><LetterGrade :letter="level.label" /></td>
                 <td>{{ index === data.scale.length - 1 ? `< ${formatScore(data.scale[index - 1]!.minScore)}` : `≥ ${formatScore(level.minScore)}` }}</td>
-                <td class="text-right font-bold">{{ formatScore(level.point) }}</td>
+                <td class="font-bold">{{ formatScore(level.point) }}</td>
               </tr>
             </tbody>
           </table>
@@ -93,12 +93,12 @@ const columns: Column[] = [
           </span>
           <template v-else>—</template>
         </template>
-        <template #actions="{ row }"><BaseButton size="sm" variant="light" @click="list.set({ cohort: row.cohort })">{{ t('Xem bảng điểm') }}</BaseButton></template>
+        <template #actions="{ row }"><BaseButton icon="view" size="sm" variant="light" @click="list.set({ cohort: row.cohort })">{{ t('Xem bảng điểm') }}</BaseButton></template>
       </DataTable>
     </BasePanel>
     <BasePanel :title="chosen ? t('Bảng điểm khóa {cohort}', { cohort: nameOf(chosen) }) : t('Bảng điểm mọi khóa')">
       <DataTable
-        :columns="columns" :data="data" :error="error" :row-key="(row: ScoreRow) => row.enrollmentId" :min-width="1150" empty="Không có sinh viên nào phù hợp."
+        :columns="columns" :data="data" :error="error" :row-key="(row: ScoreRow) => row.enrollmentId" :min-width="1040" empty="Không có sinh viên nào phù hợp."
         :sort="list.sort.value" :dir="list.dir.value" @sort="list.setSort" @page="list.setPage" @page-size="list.setPageSize"
       >
         <template #studentCode="{ row }"><RouterLink :to="{ name: 'students-detail', params: { id: row.enrollmentId } }" class="link">{{ row.studentCode }}</RouterLink></template>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { Plus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { api } from '@/api/client';
@@ -67,7 +66,7 @@ const remove = (row: JournalRow) =>
       <input type="checkbox" class="check" :checked="list.filters.value.mine === '1'" @change="list.set({ mine: ($event.target as HTMLInputElement).checked ? '1' : '' })" />
       <span>{{ t('Chỉ nhật ký chờ tôi xử lý') }}</span>
     </label>
-    <template v-if="isStudent && isOpen && enrollmentId" #actions><BaseButton @click="writing = null"><Plus :size="15" /><span>{{ t('Viết nhật ký') }}</span></BaseButton></template>
+    <template v-if="isStudent && isOpen && enrollmentId" #actions><BaseButton icon="add" @click="writing = null">{{ t('Viết nhật ký') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="isStudent ? 650 : 860" empty="Chưa có nhật ký nào." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
     <template #day="{ row }"><b>{{ formatDate(row.day) }}</b></template>
@@ -82,12 +81,10 @@ const remove = (row: JournalRow) =>
     <template #actions="{ row }">
       <div class="flex justify-end gap-1.5">
         <template v-if="row.canEdit">
-          <BaseButton size="sm" variant="light" @click="writing = row">{{ t('Sửa, nộp') }}</BaseButton>
-          <BaseButton v-if="row.status === 'DRAFT'" size="sm" variant="gray" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
+          <BaseButton icon="edit" size="sm" variant="light" @click="writing = row">{{ t('Sửa, nộp') }}</BaseButton>
+          <BaseButton icon="delete" v-if="row.status === 'DRAFT'" size="sm" variant="dangerLight" @click="remove(row)">{{ t('Xóa') }}</BaseButton>
         </template>
-        <BaseButton v-else size="sm" :variant="row.canConfirm || row.canCheck ? 'primary' : 'light'" @click="opened = row">
-          {{ row.canConfirm ? t('Xác nhận') : row.canCheck ? t('Kiểm tra') : t('Xem') }}
-        </BaseButton>
+        <BaseButton :icon="row.canConfirm || row.canCheck ? 'confirm' : 'view'" v-else size="sm" :variant="row.canConfirm || row.canCheck ? 'primary' : 'light'" @click="opened = row">{{ row.canConfirm ? t('Xác nhận') : row.canCheck ? t('Kiểm tra') : t('Xem') }}</BaseButton>
       </div>
     </template>
   </DataTable>

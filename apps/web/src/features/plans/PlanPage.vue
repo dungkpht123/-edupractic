@@ -102,19 +102,19 @@ function open() {
     <BasePanel :title="plan.code" :description="formatDateRange(plan.startDate, plan.endDate)">
       <template #actions>
         <StatusPill kind="plan" :value="plan.status" />
-        <BaseButton v-if="plan.id !== planId" variant="light" @click="open">{{ t('Chuyển sang đợt này') }}</BaseButton>
+        <BaseButton icon="switch" v-if="plan.id !== planId" variant="light" @click="open">{{ t('Chuyển sang đợt này') }}</BaseButton>
         <template v-if="isManager && plan.status === 'DRAFT'">
-          <BaseButton variant="gray" @click="remove">{{ t('Xóa') }}</BaseButton>
-          <BaseButton variant="light" @click="editing = true">{{ t('Sửa') }}</BaseButton>
-          <BaseButton :disabled="!readiness || readiness.blocking.length > 0" @click="submit">{{ t('Trình duyệt') }}</BaseButton>
+          <BaseButton icon="delete" variant="dangerLight" @click="remove">{{ t('Xóa') }}</BaseButton>
+          <BaseButton icon="edit" variant="light" @click="editing = true">{{ t('Sửa') }}</BaseButton>
+          <BaseButton icon="send" :disabled="!readiness || readiness.blocking.length > 0" @click="submit">{{ t('Trình duyệt') }}</BaseButton>
         </template>
         <template v-if="isLeader && plan.status === 'SUBMITTED'">
-          <BaseButton variant="gray" @click="giveBack">{{ t('Trả lại') }}</BaseButton>
-          <BaseButton @click="approve">{{ t('Phê duyệt') }}</BaseButton>
+          <BaseButton icon="sendBack" variant="gray" @click="giveBack">{{ t('Trả lại') }}</BaseButton>
+          <BaseButton icon="confirm" @click="approve">{{ t('Phê duyệt') }}</BaseButton>
         </template>
-        <BaseButton v-if="isLeader && (plan.status === 'APPROVED' || plan.status === 'PUBLISHED')" variant="gray" @click="cancel">{{ t('Hủy kế hoạch') }}</BaseButton>
-        <BaseButton v-if="isManager && plan.status === 'APPROVED'" @click="publish">{{ t('Công bố') }}</BaseButton>
-        <BaseButton v-if="isManager && plan.status === 'PUBLISHED'" variant="light" :disabled="!readiness || readiness.blocking.length > 0" @click="close">{{ t('Kết thúc đợt') }}</BaseButton>
+        <BaseButton icon="refuse" v-if="isLeader && (plan.status === 'APPROVED' || plan.status === 'PUBLISHED')" variant="dangerLight" @click="cancel">{{ t('Hủy kế hoạch') }}</BaseButton>
+        <BaseButton icon="publish" v-if="isManager && plan.status === 'APPROVED'" @click="publish">{{ t('Công bố') }}</BaseButton>
+        <BaseButton icon="finish" v-if="isManager && plan.status === 'PUBLISHED'" variant="light" :disabled="!readiness || readiness.blocking.length > 0" @click="close">{{ t('Kết thúc đợt') }}</BaseButton>
       </template>
       <NoticeBox v-if="readiness && (readiness.blocking.length || readiness.warnings.length)">
         <template v-if="readiness.blocking.length">

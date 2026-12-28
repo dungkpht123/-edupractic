@@ -10,7 +10,6 @@ import NoticeBox from '@/components/NoticeBox.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useDetailTitle } from '@/composables/pageTitle';
-import ProposalPanel from '@/features/evaluation/ProposalPanel.vue';
 import ResultPanel from '@/features/evaluation/ResultPanel.vue';
 import EnrollmentFeedback from '@/features/feedback/EnrollmentFeedback.vue';
 import EvidenceList from '@/features/tracking/EvidenceList.vue';
@@ -24,7 +23,6 @@ const id = route.params.id as string;
 const { data: item, error } = useApiQuery<EnrollmentDetail>(`/enrollments/${id}`);
 useDetailTitle(() => item.value?.fullName);
 
-const isOffice = computed(() => session.acts('MANAGER', 'LEADER'));
 const isSupervisor = computed(() => session.acts('LECTURER', 'MENTOR'));
 const columns: Column[] = [
   { key: 'code', label: 'Mã', nowrap: true }, { key: 'title', label: 'Hoạt động' }, { key: 'startAt', label: 'Thời gian', nowrap: true },
@@ -52,8 +50,7 @@ const columns: Column[] = [
       />
       <NoticeBox v-if="item.withdrawalReason">{{ t('Đã rút khỏi đợt. Lý do: {reason}', { reason: item.withdrawalReason }) }}</NoticeBox>
     </BasePanel>
-    <ResultPanel :enrollment-id="id" />
-    <ProposalPanel v-if="isOffice" :enrollment-id="id" />
+    <ResultPanel v-if="session.role !== 'MENTOR'" :enrollment-id="id" />
     <EvidenceList :enrollment-id="id" />
     <BasePanel :title="t('Hoạt động và điểm danh')">
       <DataTable :columns="columns" :data="{ data: item.attendance }" :row-key="(row) => row.activityId" empty="Nhóm chưa có hoạt động nào.">

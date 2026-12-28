@@ -20,6 +20,6 @@ const { data, error } = useApiQuery<Items<{ id: string; name: string; readAt: st
         <span>{{ person.name }}</span><span class="text-sm text-muted">{{ person.readAt ? t('Đã đọc {time}', { time: formatDateTime(person.readAt) }) : t('Chưa đọc') }}</span>
       </li>
     </ul>
-    <template #actions><BaseButton variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton></template>
+    <template #actions><BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton></template>
   </BaseModal>
 </template>

@@ -34,8 +34,8 @@ state "Ghi danh sinh viên" as enrollment {
   E2 --> E5 : <U+00A0><U+00A0><U+00A0>rút (lý do)<U+00A0><U+00A0><U+00A0>
   E2 --> E3 : <U+00A0><U+00A0><U+00A0>công bố kết quả, đạt<U+00A0><U+00A0><U+00A0>
   E2 --> E4 : <U+00A0><U+00A0><U+00A0>công bố kết quả, không đạt<U+00A0><U+00A0><U+00A0>
-  E3 --> E2 : <U+00A0><U+00A0><U+00A0>mở lại kết quả<U+00A0><U+00A0><U+00A0>
-  E4 --> E2 : <U+00A0><U+00A0><U+00A0>mở lại kết quả<U+00A0><U+00A0><U+00A0>
+  E3 --> E2 : <U+00A0><U+00A0><U+00A0>thu hồi kết quả<U+00A0><U+00A0><U+00A0>
+  E4 --> E2 : <U+00A0><U+00A0><U+00A0>thu hồi kết quả<U+00A0><U+00A0><U+00A0>
 }
 
 state "Một lần nộp minh chứng" as submission {
