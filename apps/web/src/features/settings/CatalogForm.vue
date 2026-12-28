@@ -6,7 +6,7 @@ export type CatalogEntry = { kind: 'year'; row?: AcademicYear } | { kind: 'major
 </script>
 
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { api } from '@/api/client';
 import FormField from '@/components/FormField.vue';
 import FormModal from '@/components/FormModal.vue';
@@ -16,9 +16,17 @@ import { t } from '@/lib/i18n';
 const props = defineProps<{ entry: CatalogEntry; majors: Major[] }>();
 const emit = defineEmits<{ close: [] }>();
 
+// The units of Vinh University that run teacher education majors.
+const vinhFaculties = [
+  'Khoa Toán học', 'Khoa Tin học', 'Khoa Vật lý', 'Khoa Hóa học', 'Khoa Sinh học', 'Khoa Ngữ văn', 'Khoa Lịch sử', 'Khoa Địa lý', 'Khoa Ngoại ngữ',
+  'Khoa Giáo dục Mầm non', 'Khoa Giáo dục Tiểu học', 'Khoa Giáo dục Chính trị', 'Khoa Giáo dục Thể chất', 'Khoa Tâm lý - Giáo dục', 'Trung tâm Giáo dục Quốc phòng - An ninh',
+];
+// Names already stored stay selectable, or saving would lose them.
+const faculties = computed(() => [...new Set([...vinhFaculties, ...props.majors.flatMap((major) => major.faculty || [])])]);
+
 const paths = { year: '/academic-years', major: '/majors', class: '/classes' };
 // One form for three small catalogs. Each one reads only its own fields.
-const form = reactive({ code: '', name: '', startDate: '', endDate: '', majorId: '', faculty: '' as string | null, cohort: '' as string | null, isActive: true, ...props.entry.row });
+const form = reactive({ code: '', name: '', startDate: '', endDate: '', majorId: '', faculty: null as string | null, cohort: '' as string | null, isActive: true, ...props.entry.row });
 const save = useAction(
   () => {
     const path = paths[props.entry.kind];
@@ -38,7 +46,12 @@ const save = useAction(
     <template v-else>
       <FormField :label="entry.kind === 'major' ? 'Mã ngành' : 'Mã lớp'"><input v-model="form.code" class="input" required maxlength="20" /></FormField>
       <FormField :label="entry.kind === 'major' ? 'Tên ngành' : 'Tên lớp'"><input v-model="form.name" class="input" required maxlength="150" /></FormField>
-      <FormField v-if="entry.kind === 'major'" label="Khoa" hint="Dùng để theo dõi và so sánh giữa các khoa." optional full><input v-model="form.faculty" class="input" maxlength="150" /></FormField>
+      <FormField v-if="entry.kind === 'major'" label="Khoa" hint="Dùng để theo dõi và so sánh giữa các khoa." optional full>
+        <select v-model="form.faculty" class="input">
+          <option :value="null">{{ t('Chưa chọn khoa') }}</option>
+          <option v-for="faculty in faculties" :key="faculty" :value="faculty">{{ faculty }}</option>
+        </select>
+      </FormField>
       <FormField v-if="entry.kind === 'class'" label="Khóa học" optional full><input v-model="form.cohort" class="input" maxlength="20" placeholder="K65" /></FormField>
       <FormField v-if="entry.kind === 'class'" label="Ngành" full>
         <select v-model="form.majorId" class="input" required>

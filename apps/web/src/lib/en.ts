@@ -593,6 +593,7 @@ export const en = {
   'Tên lớp': 'Class name',
   'Ngành': 'Major',
   'Chọn ngành': 'Choose a major',
+  'Chưa chọn khoa': 'No faculty',
   'Đang đào tạo': 'Offered',
   'Số lớp': 'Classes',
   'Thêm năm học': 'Add academic year',
