@@ -1,6 +1,6 @@
 # 4. ERD PostgreSQL
 
-Cơ sở dữ liệu có 40 bảng. Hai sơ đồ dưới đây vẽ 30 bảng của thiết kế ban đầu, 10 bảng thêm sau nằm ở bảng mục 4.3 và trong [schema đang chạy](../apps/api/prisma/schema.prisma). Dấu chấm đầu dòng là cột bắt buộc, `<<UK>>` là duy nhất, cặp cột trong ngoặc là khóa ghép.
+Cơ sở dữ liệu có 47 bảng. Hai sơ đồ dưới đây vẽ 30 bảng của thiết kế ban đầu, các bảng thêm sau nằm ở mục 4.3 hoặc trong [schema đang chạy](../apps/api/prisma/schema.prisma). Dấu chấm đầu dòng là cột bắt buộc, `<<UK>>` là duy nhất, cặp cột trong ngoặc là khóa ghép.
 
 Để sơ đồ dễ đọc, các khóa ngoại chỉ ghi "ai thực hiện" (người duyệt, người chấm, người điểm danh) có trong danh sách cột nhưng không vẽ đường nối về `users`.
 
@@ -24,6 +24,7 @@ Cơ sở dữ liệu có 40 bảng. Hai sơ đồ dưới đây vẽ 30 bảng c
 | Kế hoạch | `internship_plans`, `plan_status_history`, `plan_host_schools`, `plan_directives` |
 | Phân công | `delegations`, `internship_groups`, `enrollments`, `group_memberships` |
 | Lịch | `activities`, `attendances`, `check_ins` |
+| Bài tập sau buổi | `homework`, `homework_submissions`, `homework_files` |
 | Nhật ký kiến tập | `journal_entries` |
 | Minh chứng | `evidence_requirements`, `submissions`, `submission_files`, `submission_closures` |
 | Tài liệu | `documents` |

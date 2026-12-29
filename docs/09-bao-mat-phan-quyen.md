@@ -31,6 +31,7 @@ T tạo và sửa, X xem, – không có quyền. "Nhóm" là nhóm được ph�
 | Ghi danh, đoàn, nhóm | – | T | X | X Nhóm | X Nhóm | X Mình |
 | Lịch hoạt động | – | T | X | T Nhóm | T Nhóm | X Mình |
 | Điểm danh | – | X | X | T Nhóm | T Nhóm | X Mình, tự xác nhận có mặt |
+| Bài tập sau buổi | – | X | X | T Nhóm, bài phía mình giao | T Nhóm, bài phía mình giao | X, nộp bài của mình |
 | Nhật ký kiến tập | – | X | X | X Nhóm, kiểm tra | X Nhóm, xác nhận | T Mình |
 | Minh chứng, báo cáo | – | X | X | X Nhóm, duyệt, đóng hoặc mở nhận bài | X Nhóm, duyệt | T Mình |
 | Tài liệu, biểu mẫu | – | T | X | T Nhóm | T Nhóm | X |

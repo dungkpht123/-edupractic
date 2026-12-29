@@ -13,7 +13,7 @@ import { audit, notify } from '../../db/log.ts';
 import { groupPeople } from '../../db/people.ts';
 import { type Db, PrismaService } from '../../db/prisma.service.ts';
 import { activityDisplay, notWithdrawn, rosterClosesAt, stayedUntil } from '../../db/rows.ts';
-import { getActivity, getPlan, groupScope, lockPlan, working } from '../../db/scope.ts';
+import { getActivity, getPlan, groupScope, lockPlan, supervises, working } from '../../db/scope.ts';
 import type { Activity, InternshipGroup, InternshipPlan, Prisma } from '../../generated/prisma/client.ts';
 import type { PlanStatus } from '../../generated/prisma/enums.ts';
 import type { ActivitiesExportQuery, ActivitiesQuery, ActivityDto, AttendanceDto, CreateActivityDto } from './activities.dto.ts';
@@ -23,6 +23,9 @@ const activityInclude = {
   group: { include: { memberships: { where: { enrollment: notWithdrawn }, select: { enrollmentId: true, joinedAt: true, leftAt: true, enrollment: owner } } } },
   attendances: { where: { enrollment: notWithdrawn }, select: { enrollmentId: true, status: true, enrollment: owner } },
   checkIns: { select: { enrollmentId: true, checkedInAt: true } },
+  homework: {
+    select: { givenBy: true, submissions: { where: { status: { in: ['SUBMITTED', 'CONFIRMED'] } }, select: { status: true, enrollment: { select: { studentId: true, groupId: true, status: true } } } } },
+  },
 } satisfies Prisma.ActivityInclude;
 /** Students may check in from half an hour before the start until the end of that day. */
 const CHECK_IN_EARLY_MS = 30 * 60_000;
@@ -47,12 +50,22 @@ function ownPart(a: Prisma.ActivityGetPayload<{ include: typeof activityInclude 
   const checkedInAt = a.checkIns.find((row) => row.enrollmentId === own.enrollmentId)?.checkedInAt.toISOString() ?? null;
   return { status, checkedInAt, canCheckIn: !status && !checkedInAt && a.status !== 'CANCELLED' && checkInIsOpen(a) };
 }
+/** Work still to do: to hand in for a student, to review for the side that gave it. */
+function homeworkPart(a: Prisma.ActivityGetPayload<{ include: typeof activityInclude }>): ActivityRow['homework'] {
+  const { homework, group } = a;
+  const me = currentUser().id;
+  const open = acts('STUDENT')
+    ? a.status === 'CANCELLED' ? 0 : homework.filter((h) => !h.submissions.some((s) => s.enrollment.studentId === me)).length
+    : homework.filter((h) => acts('LECTURER', 'MENTOR') && supervises(group, h.givenBy))
+      .flatMap((h) => h.submissions).filter((s) => s.status === 'SUBMITTED' && s.enrollment.groupId === a.groupId && s.enrollment.status !== 'WITHDRAWN').length;
+  return { total: homework.length, open };
+}
 const activityRow = (a: Prisma.ActivityGetPayload<{ include: typeof activityInclude }>): ActivityRow => {
   const ids = rosterIds(a);
   return {
     id: a.id, code: activityCode(a.seq), planId: a.group.planId, groupId: a.groupId, groupName: a.group.name, title: a.title, description: a.description,
     location: a.location, startAt: a.startAt.toISOString(), endAt: a.endAt.toISOString(), status: a.status, display: activityDisplay(a), cancelReason: a.cancelReason,
-    attendanceDone: a.attendances.filter((row) => ids.has(row.enrollmentId)).length, attendanceTotal: ids.size, mine: ownPart(a, ids),
+    attendanceDone: a.attendances.filter((row) => ids.has(row.enrollmentId)).length, attendanceTotal: ids.size, mine: ownPart(a, ids), homework: homeworkPart(a),
   };
 };
 

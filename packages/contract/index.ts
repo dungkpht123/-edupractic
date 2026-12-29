@@ -265,6 +265,8 @@ export interface ActivityRow {
   attendanceTotal: number;
   /** The signed-in student's own part in this activity. Null for everyone else. */
   mine: { status: AttendanceStatus | null; checkedInAt: string | null; canCheckIn: boolean } | null;
+  /** `open` counts what the reader still has to do: hand in (student) or review (the side that gave it). */
+  homework: { total: number; open: number };
 }
 export interface AttendanceRow {
   enrollmentId: string;
@@ -384,6 +386,49 @@ export interface Submission {
   reviewComment: string | null;
   files: SubmissionFile[];
 }
+export interface HomeworkAttempt extends Omit<Submission, 'requirementId'> { linkUrl: string | null }
+export interface HomeworkRow {
+  id: string;
+  title: string;
+  instructions: string | null;
+  linkUrl: string | null;
+  file: { originalName: string; sizeBytes: number } | null;
+  dueAt: string;
+  givenBy: SupervisorKind;
+  author: string;
+  handedIn: number;
+  waiting: number;
+  students: number;
+  canManage: boolean;
+  hasSubmissions: boolean;
+  /** The signed-in student's own work. Null for everyone else. `blockedReason` is empty when they can hand in. */
+  mine: { status: EvidenceStatus; blockedReason: string | null; attempts: HomeworkAttempt[] } | null;
+}
+export interface HomeworkStudentRow {
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  status: EvidenceStatus;
+  canReview: boolean;
+  attempts: HomeworkAttempt[];
+}
+export type HomeworkState = 'COMPLETE' | 'MISSING' | 'PENDING' | 'NONE';
+/** One student over a whole academic year. Work of cancelled sessions is left out. */
+export interface HomeworkStatRow {
+  id: string;
+  studentCode: string;
+  fullName: string;
+  groupNames: string;
+  given: number;
+  handedIn: number;
+  late: number;
+  /** Past the due date and not handed in, or sent back and not handed in again. */
+  missing: number;
+  missingTitles: string[];
+  pending: number;
+  state: HomeworkState;
+}
+export interface HomeworkStats extends Paged<HomeworkStatRow> { academicYearId: string | null; years: Ref[]; counts: Record<string, number> }
 export interface EvidenceItem extends Requirement {
   current: EvidenceStatus;
   canSubmit: boolean;

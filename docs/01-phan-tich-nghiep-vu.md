@@ -62,6 +62,7 @@ Các hạng mục chưa được yêu cầu gồm gửi email hoặc SMS, nhập
 | Ý kiến chỉ đạo | `PlanDirective` | Chỉ đạo hoặc yêu cầu điều chỉnh của lãnh đạo, kèm phản hồi của cán bộ quản lý |
 | Đề xuất xếp loại | `GradeProposal` | Dữ liệu cũ, không còn dùng từ khi giảng viên tự công bố kết quả |
 | Đóng nhận bài | `SubmissionClosure` | Một hạng mục không nhận bài nữa từ một nhóm |
+| Bài tập sau buổi | `Homework` | Bài người hướng dẫn giao cho nhóm sau một buổi, có hạn nộp. Không tính vào kết quả |
 
 ## 1.4. Vai trò người dùng
 
@@ -103,7 +104,7 @@ Ma trận quyền chi tiết nằm ở [tài liệu 9](09-bao-mat-phan-quyen.md)
 | Thêm cơ sở dự kiến, ghi danh sinh viên | ✓ | – | ✓ | ✓ | – |
 | Xác nhận cơ sở, lập đoàn và nhóm, phân công | – | – | ✓ | ✓ | – |
 | Lập lịch hoạt động | – | – | ✓ | ✓ | – |
-| Điểm danh, nhật ký, nộp và duyệt minh chứng, đóng và mở nhận bài, nhận xét, trao đổi, chấm điểm | – | – | – | ✓ | – |
+| Điểm danh, nhật ký, nộp và duyệt minh chứng, đóng và mở nhận bài, giao và nộp bài tập, nhận xét, trao đổi, chấm điểm | – | – | – | ✓ | – |
 | Tải lên tài liệu, biểu mẫu (người hướng dẫn chỉ khi đã công bố) | ✓ | – | ✓ | ✓ | – |
 | Lãnh đạo gửi ý kiến chỉ đạo | – | ✓ | ✓ | ✓ | – |
 | Giảng viên, giáo viên cơ sở, sinh viên nhìn thấy | – | – | – | ✓ | Chỉ xem |
@@ -150,6 +151,8 @@ Cột "Nơi bảo đảm" cho biết quy tắc được chặn ở đâu. **CSDL
 | BR-32 | Lãnh đạo gửi ý kiến chỉ đạo từ khi kế hoạch được trình. Mỗi ý kiến được phản hồi một lần, không sửa, không xóa | Service |
 | BR-33 | Giảng viên phụ trách nhóm quyết định công bố hay tạm giữ kết quả. Tạm giữ phải có lý do, cán bộ quản lý thấy lý do, sinh viên chỉ thấy là chưa công bố. Cán bộ quản lý công bố thay được, nhưng công bố hàng loạt bỏ qua kết quả đang tạm giữ | Service, CSDL (lý do) |
 | BR-34 | Giảng viên đóng hoặc mở lại việc nhận một hạng mục, riêng cho từng nhóm mình phụ trách. Khi đã đóng, sinh viên không nộp hoặc thu hồi được và người duyệt không yêu cầu bổ sung được. Bài đã nộp vẫn được xác nhận. Sinh viên chưa nộp nhận thông báo khi đóng và khi mở lại | Service |
+
+Quy tắc BR-35 đến BR-42 về bài tập sau buổi nằm ở [tài liệu 13](13-bai-tap-sau-buoi.md).
 
 ### Quy trình chấm và công bố
 

@@ -7,7 +7,7 @@ import FormError from './FormError.vue';
 
 withDefaults(defineProps<{ title: string; submitLabel?: Label; pending?: boolean; error?: string; wide?: boolean }>(), { submitLabel: 'Lưu' });
 const emit = defineEmits<{ submit: []; close: [] }>();
-const submitIcons: Partial<Record<Label, ButtonIcon>> = { 'Gửi': 'send', 'Tải lên': 'upload', 'Đóng': 'confirm' };
+const submitIcons: Partial<Record<Label, ButtonIcon>> = { 'Gửi': 'send', 'Giao bài': 'send', 'Tải lên': 'upload', 'Đóng': 'confirm' };
 </script>
 
 <template>

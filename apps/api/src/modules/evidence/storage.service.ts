@@ -3,7 +3,8 @@ import { createReadStream } from 'node:fs';
 import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable } from '@nestjs/common';
-import { notFound } from '../../common/errors.ts';
+import { fail } from '../../common/errors.ts';
+import { t } from '../../common/i18n.ts';
 import { config } from '../../config.ts';
 
 /** Keeps uploads on disk under random names, outside of anything a web server publishes. */
@@ -20,9 +21,10 @@ export class StorageService {
     return key;
   }
 
+  /** The disk of a free host is emptied on every restart, so a known file may be gone. */
   async open(key: string) {
     const file = path.join(this.root, key);
-    await stat(file).catch(notFound);
+    await stat(file).catch(() => fail(404, 'FILE_GONE', t('Tệp không còn trên máy chủ. Hãy đề nghị người gửi nộp lại hoặc gửi link.')));
     return createReadStream(file);
   }
 

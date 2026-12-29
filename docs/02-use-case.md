@@ -49,6 +49,7 @@ Hệ thống có 33 use case. Hai sơ đồ dưới đây vẽ 25 use case ban �
 | UC31 | Xem bảng điểm của nhóm: điểm hai phía, tổng kết, xếp loại | Giảng viên | Đánh giá & kết quả |
 | UC32 | Xem số liệu toàn trường, so sánh khóa, ngành, khoa, cơ sở | Cán bộ quản lý, lãnh đạo | Toàn trường |
 | UC33 | Đóng, mở lại nhận bài của nhóm | Giảng viên | Theo dõi & minh chứng |
+| UC34 | Giao, nộp và duyệt [bài tập sau buổi](13-bai-tap-sau-buoi.md) | Giảng viên, giáo viên cơ sở, sinh viên | Lịch trình & nhiệm vụ |
 
 Lãnh đạo ngoài UC08, UC21, UC24, UC30, UC32 còn có quyền xem mọi dữ liệu điều hành của kế hoạch.
 

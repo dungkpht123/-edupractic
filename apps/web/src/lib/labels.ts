@@ -1,5 +1,5 @@
 import type {
-  ActivityDisplay, AttendanceStatus, DirectiveKind, DocumentCategory, EnrollmentDisplay, EvaluationDisplay, EvidenceStatus, FeedbackStatus, Gender, JournalStatus,
+  ActivityDisplay, AttendanceStatus, DirectiveKind, DocumentCategory, EnrollmentDisplay, EvaluationDisplay, EvidenceStatus, FeedbackStatus, Gender, HomeworkState, JournalStatus,
   NotificationStatus, PlanStatus, ReceptionStatus, ResultStatus, ScoreState, Role, Semester, SubmissionStatus, SupervisorKind, UserStatus,
 } from '@/api/types';
 import { t, type Label } from './i18n';
@@ -70,6 +70,12 @@ const statusMaps = {
   submission: {
     SUBMITTED: s('Chờ duyệt', 'orange'), NEEDS_REVISION: s('Cần bổ sung', 'orange'), CONFIRMED: s('Đã xác nhận', 'green'), RECALLED: s('Đã thu hồi', 'gray'),
   } satisfies StatusMap<SubmissionStatus>,
+  homework: {
+    NOT_SUBMITTED: s('Chưa nộp', 'gray'), SUBMITTED: s('Chờ duyệt', 'orange'), NEEDS_REVISION: s('Cần sửa', 'orange'), CONFIRMED: s('Đạt', 'green'), RECALLED: s('Đã thu hồi', 'gray'),
+  } satisfies StatusMap<EvidenceStatus | SubmissionStatus>,
+  homeworkState: {
+    COMPLETE: s('Nộp đủ', 'green'), MISSING: s('Thiếu bài', 'orange'), PENDING: s('Còn bài chưa đến hạn', 'gray'), NONE: s('Chưa có bài', 'gray'),
+  } satisfies StatusMap<HomeworkState>,
   journal: {
     DRAFT: s('Bản nháp', 'gray'), SUBMITTED: s('Chờ xác nhận', 'orange'), NEEDS_REVISION: s('Cần sửa', 'orange'), CONFIRMED: s('Đã xác nhận', 'green'),
   } satisfies StatusMap<JournalStatus>,

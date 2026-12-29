@@ -14,6 +14,8 @@ Phân tích và thiết kế hệ thống quản lý kiến tập sư phạm. �
 | 8 | [Cấu trúc thư mục](08-cau-truc-thu-muc.md) |
 | 9 | [Bảo mật và phân quyền](09-bao-mat-phan-quyen.md) |
 | 10 | [Kế hoạch triển khai](10-ke-hoach-trien-khai.md) |
+| 12 | [Dữ liệu dùng thử](12-du-lieu-demo.md) |
+| 13 | [Bài tập sau buổi](13-bai-tap-sau-buoi.md) |
 
 Đọc nhanh: mục 1.6 (quy tắc nghiệp vụ), mục 7.3 (giao diện theo prototype), và các câu hỏi dưới đây.
 

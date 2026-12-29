@@ -27,6 +27,7 @@ import { useSessionStore } from '@/stores/session';
 import ActivityForm from './ActivityForm.vue';
 import AttendanceModal from './AttendanceModal.vue';
 import ActivityCalendar from './ActivityCalendar.vue';
+import HomeworkModal from './HomeworkModal.vue';
 
 const session = useSessionStore();
 const route = useRoute();
@@ -58,20 +59,24 @@ const canComplete = computed(() => isOpen.value && session.role !== 'STUDENT' &&
 const columns = computed<Column[]>(() => [
   { key: 'code', label: 'Mã', nowrap: true }, { key: 'title', label: 'Nội dung hoạt động' }, { key: 'startAt', label: 'Thời gian' },
   { key: 'groupName', label: 'Nhóm thực hiện', nowrap: true }, { key: 'display', label: 'Trạng thái' },
+  { key: 'homework', label: 'Bài tập', nowrap: true },
   ...(isStudent.value ? [{ key: 'mine', label: 'Tham gia' } as const] : [{ key: 'attendanceDone', label: 'Điểm danh', align: 'center' } as const, { key: 'actions', label: 'Thao tác', align: 'center' } as const]),
 ]);
 
 /** undefined: closed. null: a new activity. */
 const editing = ref<ActivityRow | null>();
 const attending = ref<ActivityRow>();
+/** The session whose homework is open. */
+const working = ref<ActivityRow>();
 const focusId = computed(() => (typeof route.query.activity === 'string' ? route.query.activity : ''));
-watch(focusId, async (id) => {
+watch([focusId, () => route.query.open], async ([id, open]) => {
   if (!id) return;
   const row = await api.get<ActivityRow>(`/activities/${id}`);
   if (plan.value?.id !== row.planId) select(row.planId);
   view.value = 'list';
   if (list.search.value !== row.title) list.set({ search: row.title });
-  if (session.role !== 'STUDENT' && row.status !== 'CANCELLED' && row.display !== 'UPCOMING') attending.value = row;
+  if (open === 'homework') working.value = row;
+  else if (session.role !== 'STUDENT' && row.status !== 'CANCELLED' && row.display !== 'UPCOMING') attending.value = row;
 }, { immediate: true });
 const complete = useAction((row: ActivityRow) => api.post(`/activities/${row.id}/complete`), { success: 'Đã đánh dấu hoàn thành.' });
 const checkIn = useAction((row: ActivityRow) => api.post(`/activities/${row.id}/check-in`), { success: 'Đã ghi nhận bạn có mặt. Người hướng dẫn sẽ xác nhận điểm danh.' });
@@ -115,6 +120,14 @@ const cancel = (row: ActivityRow) =>
       <span v-else-if="row.mine?.checkedInAt">{{ t('Đã báo có mặt lúc {time}', { time: formatTime(row.mine.checkedInAt) }) }}</span>
       <span v-else class="text-muted">{{ row.display === 'UPCOMING' || row.display === 'CANCELLED' ? '—' : t('Chưa điểm danh') }}</span>
     </template>
+    <template #homework="{ row }">
+      <button v-if="row.homework.total" type="button" class="link text-left" @click="working = row">
+        {{ t('{count} bài', { count: row.homework.total }) }}
+        <span v-if="row.homework.open" class="block text-xs font-bold text-accent-ink">{{ isStudent ? t('{count} chưa nộp', { count: row.homework.open }) : t('{count} chờ duyệt', { count: row.homework.open }) }}</span>
+      </button>
+      <button v-else-if="canTake && row.status !== 'CANCELLED'" type="button" class="link" @click="working = row">{{ t('Giao bài') }}</button>
+      <span v-else class="text-muted">—</span>
+    </template>
     <template #attendanceDone="{ row }">{{ row.attendanceDone }}/{{ row.attendanceTotal }}</template>
     <template #actions="{ row }">
       <RowActions :actions="[
@@ -127,5 +140,6 @@ const cancel = (row: ActivityRow) =>
     </template>
   </DataTable>
   <ActivityForm v-if="editing !== undefined && plan" :plan="plan" :activity="editing" :groups="groups?.data ?? []" @close="editing = undefined" />
+  <HomeworkModal v-if="working" :activity="working" :can-give="canTake && working.status !== 'CANCELLED'" @close="working = undefined" />
   <AttendanceModal v-if="attending" :activity="attending" :read-only="!canTake" @close="attending = undefined" />
 </template>

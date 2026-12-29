@@ -81,7 +81,7 @@ test('students can only read, hand in, check in and write to their supervisors',
   const closed = new Set(await closedTo(people.students[0]!.client));
   assert.deepEqual(routes.map((r) => r.name).filter((name) => !name.startsWith('GET') && !name.includes('/auth/') && !closed.has(name)).sort(), [
     'DELETE /journal/{id}', 'PATCH /journal/{id}', 'PATCH /profile', 'PATCH /students/me/contact', 'POST /activities/{id}/check-in', 'POST /enrollments/{id}/journal',
-    'POST /enrollments/{id}/requirements/{requirementId}/submissions', 'POST /journal/{id}/submit', 'POST /notifications/read-all', 'POST /notifications/read-selected',
+    'POST /enrollments/{id}/requirements/{requirementId}/submissions', 'POST /homework-submissions/{id}/recall', 'POST /homework/{id}/submissions', 'POST /journal/{id}/submit', 'POST /notifications/read-all', 'POST /notifications/read-selected',
     'POST /notifications/{id}/read', 'POST /submissions/{id}/recall', 'POST /threads/{id}/messages', 'POST /threads/{id}/read', 'PUT /site-ratings/mine',
   ]);
 });

@@ -182,6 +182,8 @@ QL không thao tác được với tài khoản quản trị viên và không c�
 | PUT | `/activities/:id/attendances` | GV, CS | Ghi cả danh sách nhóm |
 | POST | `/activities/:id/check-in` | SV | Tự xác nhận có mặt, BR-27 |
 
+Bài tập sau buổi có 12 endpoint, xem [mục 13.7](13-bai-tap-sau-buoi.md).
+
 ## 6.8. Minh chứng
 
 | Method | Đường dẫn | Vai trò | Ghi chú |

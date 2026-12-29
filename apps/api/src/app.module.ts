@@ -11,6 +11,7 @@ import { EvaluationModule } from './modules/evaluation/evaluation.module.ts';
 import { EvidenceModule } from './modules/evidence/evidence.module.ts';
 import { FeedbackModule } from './modules/feedback/feedback.module.ts';
 import { GroupsModule } from './modules/groups/groups.module.ts';
+import { HomeworkModule } from './modules/homework/homework.module.ts';
 import { JournalModule } from './modules/journal/journal.module.ts';
 import { MessagesModule } from './modules/messages/messages.module.ts';
 import { NotificationsModule } from './modules/notifications/notifications.module.ts';
@@ -24,7 +25,7 @@ import { UsersModule } from './modules/users/users.module.ts';
 @Module({
   imports: [
     PrismaModule, AuthModule, UsersModule, CatalogsModule, PeopleModule, SchoolsModule, PlansModule, EnrollmentsModule, GroupsModule, ActivitiesModule,
-    JournalModule, EvidenceModule, DocumentsModule, FeedbackModule, EvaluationModule, NotificationsModule, MessagesModule, DashboardModule, ReportsModule, RatingsModule,
+    HomeworkModule, JournalModule, EvidenceModule, DocumentsModule, FeedbackModule, EvaluationModule, NotificationsModule, MessagesModule, DashboardModule, ReportsModule, RatingsModule,
   ],
   controllers: [HealthController],
 })

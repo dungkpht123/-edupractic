@@ -1,5 +1,5 @@
 import { IsIn } from 'class-validator';
-import type { CompareBy, Semester } from '@edupractic/contract';
+import type { CompareBy, HomeworkState, Semester } from '@edupractic/contract';
 import { ExportQuery, ListQuery, OptionalOneOf, OptionalRefId, OptionalText } from '../../common/dto.ts';
 import { letterScale } from '../../common/score.ts';
 import { OptionalSemester } from '../plans/plans.dto.ts';
@@ -36,4 +36,10 @@ export class ScoresExportQuery extends ExportQuery {
   @OptionalSemester() semester: Semester | null = null;
   @OptionalRefId() majorId: string | null = null;
   @OptionalOneOf(letters) letter: string | null = null;
+}
+
+const homeworkStates: HomeworkState[] = ['COMPLETE', 'MISSING', 'PENDING', 'NONE'];
+export class HomeworkStatsQuery extends ListQuery {
+  @OptionalRefId() academicYearId: string | null = null;
+  @OptionalOneOf(homeworkStates) state: HomeworkState | null = null;
 }

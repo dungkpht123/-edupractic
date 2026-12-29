@@ -19,6 +19,7 @@ Các luồng mới cần hai tài khoản cùng nhóm, dữ liệu mẫu chưa c
 | Nhật ký | Sinh viên `65a140209001` viết và nộp nhật ký hôm nay, `demo.hd01` xác nhận, `gvkt01` kiểm tra. |
 | Đóng nhận bài | `gvkt01` mở Theo dõi & minh chứng, chọn "Đóng, mở nhận bài", đóng một hạng mục. Sinh viên của nhóm Toán chưa nộp sẽ nhận thông báo và không nộp được. |
 | Nộp trễ | Sau hạn của hạng mục, sinh viên nộp bài. `gvkt01` nhận thông báo "Có bài nộp trễ hạn". |
+| Bài tập sau buổi | `demo.hd01` mở Lịch trình & nhiệm vụ, chọn "Bài tập" ở một buổi và giao bài. `65a140209001` nộp link, `demo.hd01` duyệt. |
 | Trao đổi | `65a140209001` gửi câu hỏi ở trang Trao đổi, `gvkt01` hoặc `demo.hd01` trả lời. |
 | Chỉ đạo | `demo.ld` mở `DEMO-KT-27A`, gửi yêu cầu điều chỉnh. `demo.ql` phản hồi. |
 

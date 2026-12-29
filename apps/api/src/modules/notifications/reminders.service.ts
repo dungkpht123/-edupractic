@@ -54,6 +54,26 @@ export async function sendDueReminders(db: PrismaClient, now = new Date()) {
     }
   }
 
+  // Homework: only students who have not handed it in.
+  const homework = await db.homework.findMany({
+    where: { dueAt: { lte: soon }, activity: { status: { not: 'CANCELLED' }, group: { plan: { status: 'PUBLISHED' } } } },
+    include: {
+      activity: { select: { group: { select: { enrollments: { where: { status: 'CONFIRMED' }, select: { id: true, studentId: true } } } } } },
+      submissions: { where: { status: { in: ['SUBMITTED', 'CONFIRMED'] } }, select: { enrollmentId: true } },
+    },
+  });
+  for (const { id, title, dueAt, activityId, activity, submissions } of homework) {
+    const link = { page: 'schedule', query: { activity: activityId, open: 'homework' } };
+    const isSoon = dueAt > now;
+    for (const { id: enrollmentId, studentId } of activity.group.enrollments) {
+      if (submissions.some((row) => row.enrollmentId === enrollmentId)) continue;
+      await remind(db, studentId, isSoon ? 'HOMEWORK_SOON' : 'HOMEWORK_OVERDUE', id, dueAt.toISOString(),
+        isSoon ? stored('Sắp đến hạn nộp: {title}', { title }) : stored('Đã quá hạn nộp: {title}', { title }),
+        isSoon ? stored('Hạn nộp {title} là {dueAt}.', { title, dueAt: formatDateTime(dueAt) }) : stored('{title} đã quá hạn từ {dueAt}. Bạn vẫn nộp được, bài sẽ được ghi là nộp trễ.', { title, dueAt: formatDateTime(dueAt) }),
+        link);
+    }
+  }
+
   const enrollments = await db.enrollment.findMany({
     where: { status: 'CONFIRMED', groupId: { not: null }, plan: { status: 'PUBLISHED' } },
     select: {
