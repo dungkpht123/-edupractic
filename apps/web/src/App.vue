@@ -3,7 +3,6 @@ import { watchEffect } from 'vue';
 import { RouterView, useRoute } from 'vue-router';
 import BaseButton from '@/components/BaseButton.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
-import ToastHost from '@/components/ToastHost.vue';
 import { detailTitle } from '@/composables/pageTitle';
 import { t } from '@/lib/i18n';
 import { failedPage } from '@/lib/loadFailure';
@@ -28,5 +27,6 @@ watchEffect(() => {
   </main>
   <RouterView v-else />
   <ConfirmDialog />
-  <ToastHost />
+  <!-- vue3-toastify puts its cards in the element with this class; see composables/toast.ts. -->
+  <div class="Toastify" popover="manual"></div>
 </template>

@@ -101,7 +101,7 @@ if (count === 0) throw new ConflictException({ code: 'STATE_CHANGED' });
 | `renderTable()`, `.toolbar`, `.table-wrap` | `DataTable.vue`, có thêm phân trang, trạng thái đang tải, rỗng, lỗi |
 | `pill()` | `StatusPill.vue`, màu theo mã trạng thái thay vì dò chữ |
 | `.modal`, `.form-grid`, `.field` | `BaseModal.vue`, `FormField.vue` |
-| `toast()` | `ToastHost.vue` |
+| `toast()` | `composables/toast.ts`, dùng thư viện `vue3-toastify`, màu theo giao diện của hệ thống |
 | `.notice` | `NoticeBox.vue`, dùng cho cảnh báo nghiệp vụ |
 
 Hàm `pill()` hiện dò chuỗi nên cho màu không nhất quán: "Đang hoạt động" màu xanh nhưng "Đang kiến tập", "Đang tiếp nhận" màu xám. Bản Vue gán màu theo mã: xanh là tốt hoặc đã xong, cam là cần xử lý, xám là trung tính.

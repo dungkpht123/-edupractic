@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'vue3-toastify/dist/index.css' layer(components);
 
 /* Windows too short for the full menu get a tighter one. */
 @custom-variant short (@media (max-height: 1080px));
@@ -290,5 +291,60 @@
   }
   .link {
     @apply cursor-pointer text-left font-bold text-brand-ink underline-offset-3 hover:underline;
+  }
+}
+
+/* Messages (vue3-toastify) in the colours of the system. */
+@layer components {
+  .Toastify {
+    --toastify-toast-width: 370px;
+    --toastify-toast-max-height: none;
+    --toastify-font-family: var(--font-sans);
+    --toast-tone: var(--color-brand);
+    @apply inset-auto m-0 border-0 bg-transparent p-0;
+  }
+  /* Just below the top bar. */
+  .Toastify .Toastify__toast-container {
+    top: 70px;
+  }
+  .Toastify .Toastify__toast {
+    @apply mb-2.5 items-start gap-2 rounded-[14px] border border-line bg-surface py-3.5 pr-3 pl-4.5 text-ink shadow-menu;
+  }
+  /* The bar on the left tells the kind of message at a glance. */
+  .Toastify .Toastify__toast::before {
+    content: '';
+    background: var(--toast-tone);
+    @apply absolute inset-y-0 left-0 w-1;
+  }
+  .Toastify .Toastify__toast--error {
+    --toast-tone: var(--color-danger);
+  }
+  .Toastify .Toastify__toast-body {
+    @apply m-0 min-w-0 p-0;
+  }
+  .Toastify .Toastify__toast-icon {
+    @apply me-3 size-9 items-center justify-center rounded-full bg-brand-soft text-brand-ink;
+  }
+  .Toastify .Toastify__toast--error .Toastify__toast-icon {
+    @apply bg-danger-soft text-danger-ink;
+  }
+  .Toastify .Toastify__toast-text-title {
+    @apply text-md font-bold;
+  }
+  .Toastify .Toastify__toast-text-content {
+    @apply text-base leading-normal wrap-anywhere text-muted opacity-100;
+  }
+  .Toastify .Toastify__progress-bar {
+    height: 3px;
+    background: var(--toast-tone);
+    @apply opacity-60;
+  }
+  .toast-close {
+    @apply grid size-7 shrink-0 cursor-pointer place-items-center rounded-lg text-muted hover:bg-neutral hover:text-ink;
+  }
+  @media (max-width: 480px) {
+    .Toastify .Toastify__toast-container {
+      @apply px-3;
+    }
   }
 }

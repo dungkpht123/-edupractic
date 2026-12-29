@@ -60,6 +60,8 @@ export const en = {
   'Chuyển sang giao diện sáng': 'Switch to light mode',
   'Chuyển sang giao diện tối': 'Switch to dark mode',
   'Đóng thông báo': 'Dismiss message',
+  'Thành công': 'Done',
+  'Có lỗi xảy ra': 'Something went wrong',
   'Bạn chưa thuộc đợt kiến tập nào đã được công bố.': 'You are not part of any published placement yet.',
   'Vai trò đang xem': 'Current role',
   'Menu chính': 'Main menu',
