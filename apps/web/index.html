@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#16834f" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- The page has its color before the stylesheet arrives, also on a device in dark mode. -->
+    <meta name="color-scheme" content="only light" />
+    <style>
+      html { background: #f6f8f7; }
+      html[data-theme='dark'] { background: #051c18; }
+    </style>
     <script src="/theme.js"></script>
     <title>EduPractic | Hệ thống quản lý kiến tập sư phạm</title>
   </head>

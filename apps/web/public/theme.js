@@ -1,2 +1,3 @@
-// Runs before the first paint, so a dark page never flashes white. A separate file keeps the CSP free of inline scripts.
-document.documentElement.dataset.theme = localStorage.getItem('edupractic.theme') === 'dark' ? 'dark' : 'light';
+// Runs before the first paint. Every page starts light, and dark only after someone turned it on here.
+// A separate file keeps the CSP free of inline scripts.
+document.documentElement.dataset.theme = localStorage.getItem('edupractic.theme-choice') === 'dark' ? 'dark' : 'light';
