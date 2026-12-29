@@ -31,6 +31,8 @@ class AttendanceItemDto {
   @RefId('sinh viên') enrollmentId: string;
   @OneOf(AttendanceStatus, 'tình trạng điểm danh') status: AttendanceStatus;
   @OptionalText(500) note: string | null = null;
+  /** The `recordedAt` this was marked over. Without it nothing is compared. */
+  @OptionalText(40) seenAt?: string | null;
 }
 export class AttendanceDto {
   @IsArray() @ArrayNotEmpty({ message: () => t('Vui lòng điểm danh ít nhất một sinh viên.') }) @ArrayMaxSize(500)

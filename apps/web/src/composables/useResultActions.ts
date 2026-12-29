@@ -3,7 +3,7 @@ import { api } from '@/api/client';
 import { t } from '@/lib/i18n';
 import { ask } from './confirm';
 
-export interface Publishable { enrollmentId: string; fullName: string }
+export interface Publishable { enrollmentId: string; fullName: string; holdReason?: string | null; missingEvidence?: string[] }
 
 /** What the lecturer of a group and the office can do with a result that has been worked out. */
 export function useResultActions(planId: () => string) {
@@ -11,8 +11,11 @@ export function useResultActions(planId: () => string) {
 
   /** Without rows, every result that is ready and not on hold. */
   function publish(rows?: Publishable[], lacking = 0) {
+    const only = rows?.length === 1 ? rows[0]! : null;
+    const held = only?.holdReason ? t('Kết quả này đang tạm giữ, lý do: {why}.', { why: only.holdReason }) : '';
     const warning = !rows
       ? t('Ai còn thiếu minh chứng bắt buộc sẽ bị ghi nhận Không hoàn thành. Kết quả đang tạm giữ không được công bố.')
+      : only?.missingEvidence?.length ? t('Còn thiếu minh chứng bắt buộc: {list}. Công bố bây giờ thì sinh viên bị ghi nhận Không hoàn thành.', { list: only.missingEvidence.join(', ') })
       : lacking ? t('{count} sinh viên thiếu minh chứng bắt buộc sẽ bị ghi nhận Không hoàn thành.', { count: lacking }) : '';
     const message = !rows
       ? t('Công bố mọi kết quả đã sẵn sàng? Sinh viên sẽ thấy điểm và nhận thông báo.')
@@ -20,7 +23,7 @@ export function useResultActions(planId: () => string) {
         ? t('Công bố kết quả của {name}? Sinh viên sẽ thấy điểm và nhận thông báo.', { name: rows[0]!.fullName })
         : t('Công bố kết quả của {count} sinh viên? Sinh viên sẽ thấy điểm và nhận thông báo.', { count: rows.length });
     ask({
-      title: t('Công bố kết quả'), message: `${message} ${warning}`.trim(), confirmLabel: t('Công bố'), success: 'Đã công bố kết quả.',
+      title: t('Công bố kết quả'), message: [message, held, warning].filter(Boolean).join(' '), confirmLabel: t('Công bố'), success: 'Đã công bố kết quả.',
       run: async () => {
         const body = rows ? { enrollmentIds: rows.map((row) => row.enrollmentId) } : {};
         undecided.value = (await api.post<{ published: number; undecided: string[] }>(`/plans/${planId()}/results/publish`, body)).undecided;

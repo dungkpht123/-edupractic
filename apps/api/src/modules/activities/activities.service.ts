@@ -3,7 +3,7 @@ import type { ActivityRow, AttendanceRow, Items, Paged } from '@edupractic/contr
 import { statusCell, timeCell } from '../../common/cells.ts';
 import { acts, currentUser } from '../../common/context.ts';
 import { needReason } from '../../common/dto.ts';
-import { found, notFound, rule, stateChanged } from '../../common/errors.ts';
+import { fail, found, notFound, rule, stateChanged } from '../../common/errors.ts';
 import { activityCode, dayOf, formatDate, formatTimeRange, toDay } from '../../common/format.ts';
 import { stored, t } from '../../common/i18n.ts';
 import { ExportQuery } from '../../common/dto.ts';
@@ -24,7 +24,7 @@ const activityInclude = {
   attendances: { where: { enrollment: notWithdrawn }, select: { enrollmentId: true, status: true, enrollment: owner } },
   checkIns: { select: { enrollmentId: true, checkedInAt: true } },
   homework: {
-    select: { givenBy: true, submissions: { where: { status: { in: ['SUBMITTED', 'CONFIRMED'] } }, select: { status: true, enrollment: { select: { studentId: true, groupId: true, status: true } } } } },
+    select: { givenBy: true, submissions: { where: { status: { in: ['SUBMITTED', 'CONFIRMED'] } }, select: { status: true, enrollment: { select: { studentId: true, status: true } } } } },
   },
 } satisfies Prisma.ActivityInclude;
 /** Students may check in from half an hour before the start until the end of that day. */
@@ -57,7 +57,7 @@ function homeworkPart(a: Prisma.ActivityGetPayload<{ include: typeof activityInc
   const open = acts('STUDENT')
     ? a.status === 'CANCELLED' ? 0 : homework.filter((h) => !h.submissions.some((s) => s.enrollment.studentId === me)).length
     : homework.filter((h) => acts('LECTURER', 'MENTOR') && supervises(group, h.givenBy))
-      .flatMap((h) => h.submissions).filter((s) => s.status === 'SUBMITTED' && s.enrollment.groupId === a.groupId && s.enrollment.status !== 'WITHDRAWN').length;
+      .flatMap((h) => h.submissions).filter((s) => s.status === 'SUBMITTED' && s.enrollment.status !== 'WITHDRAWN').length;
   return { total: homework.length, open };
 }
 const activityRow = (a: Prisma.ActivityGetPayload<{ include: typeof activityInclude }>): ActivityRow => {
@@ -167,6 +167,7 @@ export class ActivitiesService {
       checkTimes(plan, dto);
       const { title, startAt, endAt, group } = activity;
       const hasMoved = dto.startAt.getTime() !== startAt.getTime() || dto.endAt.getTime() !== endAt.getTime();
+      if (hasMoved) await this.checkMove(tx, activity, dto);
       const why = hasMoved && plan.status === 'PUBLISHED' ? needReason(dto) : null;
       const { reason: _, ...fields } = dto;
       await tx.activity.update({ where: { id }, data: fields });
@@ -210,7 +211,7 @@ export class ActivitiesService {
     return {
       data: rows.map((e) => ({
         enrollmentId: e.id, studentCode: e.student.studentCode, fullName: e.student.user.fullName, status: e.attendances[0]?.status ?? null, note: e.attendances[0]?.note ?? null,
-        checkedInAt: e.checkIns[0]?.checkedInAt.toISOString() ?? null,
+        recordedAt: e.attendances[0]?.recordedAt.toISOString() ?? null, checkedInAt: e.checkIns[0]?.checkedInAt.toISOString() ?? null,
       })),
     };
   }
@@ -238,6 +239,11 @@ export class ActivitiesService {
       if (activityDisplay(activity) === 'UPCOMING') rule(t('Chỉ điểm danh được từ khi hoạt động bắt đầu.'));
       const ids = [...new Set(items.map((item) => item.enrollmentId))];
       if ((await tx.enrollment.count({ where: { AND: [{ id: { in: ids } }, roster(activity)] } })) < ids.length) notFound();
+      const marked = await tx.attendance.findMany({ where: { activityId: id, enrollmentId: { in: ids } }, include: { enrollment: { select: { student: { select: { user: { select: { fullName: true } } } } } } } });
+      const unseen = marked.filter((row) => items.some((item) => item.enrollmentId === row.enrollmentId && item.seenAt !== undefined && item.seenAt !== row.recordedAt.toISOString()));
+      if (unseen.length) {
+        fail(409, 'STATE_CHANGED', t('Người khác vừa điểm danh {list}. Hãy đối chiếu rồi lưu lại.', { list: unseen.map((row) => row.enrollment.student.user.fullName).join(', ') }));
+      }
       for (const { enrollmentId, status, note } of items) {
         const fields = { status, note, recordedById: currentUser().id, recordedAt: new Date() };
         await tx.attendance.upsert({
@@ -246,6 +252,18 @@ export class ActivitiesService {
       }
       await audit(tx, 'attendance.save', stored('Điểm danh {title} của {name}', { title, name: group.name }), { planId: plan.id, entityId: id, after: { items } });
     });
+  }
+
+  /** What was recorded at the old time must not count for a session that has yet to take place, and homework stays due after the start (BR-36). */
+  private async checkMove(tx: Db, { id, startAt }: Activity, dto: ActivityDto) {
+    const isOtherDay = dayOf(dto.startAt) !== dayOf(startAt);
+    if (isOtherDay || dto.startAt > new Date()) {
+      // A check-in is for the whole day, so a later hour on that day keeps it.
+      const recorded = (await tx.attendance.count({ where: { activityId: id } })) + (isOtherDay ? await tx.checkIn.count({ where: { activityId: id } }) : 0);
+      if (recorded) rule(t('Buổi này đã có điểm danh hoặc sinh viên tự báo có mặt nên không dời được. Hãy hủy buổi này và tạo buổi mới.'));
+    }
+    const early = await tx.homework.findMany({ where: { activityId: id, dueAt: { lte: dto.startAt } }, orderBy: { dueAt: 'asc' }, select: { title: true } });
+    if (early.length) rule(t('Hạn nộp phải sau giờ bắt đầu buổi. Hãy lùi hạn nộp của bài tập trước: {list}.', { list: early.map((row) => row.title).join(', ') }));
   }
 
   /** Runs a step with the plan and the activity locked, so two requests cannot both finish or cancel it. */

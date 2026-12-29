@@ -1,6 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
-import { IsArray, IsIn } from 'class-validator';
+import { IsArray, IsIn, IsOptional } from 'class-validator';
 import { Email, ExportQuery, ListQuery, OptionalDay, OptionalOneOf, OptionalRefId, OptionalText, Text, Username } from '../../common/dto.ts';
 import { Role, UserStatus } from '../../generated/prisma/enums.ts';
 
@@ -19,6 +19,10 @@ export class PersonDto extends ContactDto {
 }
 export class RolesDto {
   @Roles() roles: Role[];
+}
+export class UpdateUserDto extends PersonDto {
+  /** Left out when only the person's details change. */
+  @IsOptional() @Roles() roles?: Role[];
 }
 export class CreateUserDto extends PersonDto {
   @Username() username: string;

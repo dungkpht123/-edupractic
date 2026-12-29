@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { RouterLink } from 'vue-router';
+import { computed, ref, watch } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
 import type { EvidenceRow, Items, Paged, Requirement } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import DataTable, { type Column } from '@/components/DataTable.vue';
@@ -27,10 +27,15 @@ import EvidenceModal from './EvidenceModal.vue';
 const session = useSessionStore();
 const isStudent = computed(() => session.role === 'STUDENT');
 const isSupervisor = computed(() => session.acts('LECTURER', 'MENTOR'));
-const { plan, planPath, isOpen } = useCurrentPlan();
+const { plan, planPath, isOpen, select } = useCurrentPlan();
 const canClose = computed(() => isOpen.value && session.canOpen(['LECTURER'], ['evidence.close']));
 const closing = ref(false);
 const { enrollmentId, error: enrollmentError } = useMyEnrollment();
+// A notice links to an item, which may belong to another plan than the one on screen. The list waits until the right one is chosen.
+const route = useRoute();
+const linkedItem = computed(() => (isStudent.value && typeof route.query.item === 'string' ? route.query.item : null));
+const { data: linked, isLoading: isFinding } = useApiQuery<{ id: string; planId: string }>(() => (linkedItem.value ? `/requirements/${linkedItem.value}` : null));
+watch(linked, (value) => { if (value && linkedItem.value) select(value.planId); }, { immediate: true });
 
 const list = useListQuery(['status', 'requirementId', 'mine']);
 const picked = useSelection(() => `${plan.value?.id ?? ''}|${session.role}|${list.search.value}|${list.sort.value}|${list.dir.value}|${JSON.stringify(list.filters.value)}`);
@@ -57,7 +62,7 @@ const columns: Column[] = [
 <template>
   <PlanSummary :stats="stats" />
   <template v-if="isStudent">
-    <EvidenceList v-if="enrollmentId" :enrollment-id="enrollmentId" />
+    <EvidenceList v-if="enrollmentId && !isFinding" :key="enrollmentId" :enrollment-id="enrollmentId" />
     <LoadState v-else :error="enrollmentError" />
   </template>
   <template v-else>

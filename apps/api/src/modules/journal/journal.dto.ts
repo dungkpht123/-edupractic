@@ -1,8 +1,11 @@
-import { Day, ExportQuery, ListQuery, OptionalOneOf, OptionalText, Text } from '../../common/dto.ts';
+import { IsString, MaxLength } from 'class-validator';
+import { Day, ExportQuery, ListQuery, OptionalOneOf, OptionalText } from '../../common/dto.ts';
 
 export class JournalDto {
-  @Day('ngày ghi nhật ký') day: Date;
-  @Text('nội dung công việc') content: string;
+  /** Any day of the week. */
+  @Day('tuần ghi nhật ký') weekStart: Date;
+  /** HTML from the editor. See content.ts for what is kept. */
+  @IsString() @MaxLength(1_800_000) content: string;
   @OptionalText() reflection: string | null = null;
 }
 /** The comment is optional when an entry is confirmed or checked. */

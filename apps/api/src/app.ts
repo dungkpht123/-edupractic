@@ -21,6 +21,8 @@ const noContent: NestInterceptor = {
     })),
 };
 
+const journalBody = /^\/api\/v1\/(?:enrollments\/[^/]+\/journal|journal\/[^/]+)$/;
+
 export async function createApp(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'], bodyParser: false });
   // Behind a web server on the same machine, the caller's address is in X-Forwarded-For.
@@ -32,6 +34,8 @@ export async function createApp(): Promise<NestExpressApplication> {
   });
   app.use(helmet({ contentSecurityPolicy: config.isProduction ? undefined : false }));
   app.use(cookieParser());
+  // A journal entry carries its pictures. Every other body stays small.
+  app.useBodyParser('json', { limit: '2mb', type: ({ url = '', headers }) => journalBody.test(url) && !!headers['content-type']?.startsWith('application/json') });
   app.useBodyParser('json', { limit: '500kb' });
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(validation());

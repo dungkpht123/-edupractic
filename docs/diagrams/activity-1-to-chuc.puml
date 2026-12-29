@@ -39,5 +39,9 @@ endif
 :Công bố kế hoạch;
 :Hệ thống gửi thông báo cho
 sinh viên, giảng viên, giáo viên cơ sở;
+note right
+  Từ khi trình kế hoạch, lãnh đạo có thể gửi
+  ý kiến chỉ đạo; cán bộ quản lý phản hồi một lần.
+end note
 stop
 @enduml

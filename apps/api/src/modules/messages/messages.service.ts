@@ -55,10 +55,10 @@ export class MessagesService {
   }
 
   async thread(id: string): Promise<Thread> {
-    const { kind, title, canWrite } = await this.find(this.db, id);
+    const { planId, kind, title, canWrite } = await this.find(this.db, id);
     const rows = await this.db.message.findMany({ where: target(kind, id), include: { author: person }, orderBy: { createdAt: 'desc' }, take: NEWEST });
     return {
-      id, kind, title, canWrite,
+      id, planId, kind, title, canWrite,
       data: rows.reverse().map((m) => ({
         id: m.id, authorName: personName(m.author), authorRole: m.authorRole, content: m.content, at: m.createdAt.toISOString(), isMine: m.authorId === currentUser().id,
       })),

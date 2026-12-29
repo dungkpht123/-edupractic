@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
 import type { Role } from '@/api/types';
 import type { Label } from '@/lib/i18n';
+import { usePlanStore } from '@/stores/plan';
 import { useSessionStore } from '@/stores/session';
 import { pageNamed } from './navigation';
 
@@ -35,6 +36,7 @@ export const router = createRouter({
   routes: [
     {
       path: '/auth',
+      redirect: { name: 'login' },
       component: () => import('@/layouts/AuthLayout.vue'),
       children: [
         { name: 'login', path: '/login', component: () => import('@/features/auth/LoginPage.vue'), meta: { title: 'Đăng nhập' } },
@@ -82,5 +84,11 @@ router.beforeEach(async (to) => {
   if (to.name === 'login') return { name: 'dashboard' };
   // Only keeps the interface tidy. The API checks every request itself.
   if (to.meta.roles && !session.canOpen(to.meta.roles, to.meta.permits ?? [])) return { name: 'dashboard' };
+  // A link that names its plan opens the right one in a new tab too. After that the top bar decides.
+  const { plan, ...query } = to.query;
+  if (typeof plan === 'string') {
+    usePlanStore().select(plan);
+    return { path: to.path, query, hash: to.hash, replace: true };
+  }
   return true;
 });

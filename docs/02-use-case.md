@@ -1,6 +1,6 @@
 # 2. Use Case Diagram
 
-Hệ thống có 33 use case. Hai sơ đồ dưới đây vẽ 25 use case ban đầu, UC26 đến UC33 được bổ sung ngày 16/12/2026 và có trong bảng ở mục 2.3. File nguồn PlantUML nằm cạnh file SVG trong [diagrams/](diagrams/).
+Hệ thống có 34 use case. Hai sơ đồ dưới đây bao quát các use case hiện hành, UC01 đến UC34. File nguồn PlantUML nằm cạnh file SVG trong [diagrams/](diagrams/).
 
 ## 2.1. Quản trị và tổ chức đợt kiến tập
 
@@ -41,7 +41,7 @@ Hệ thống có 33 use case. Hai sơ đồ dưới đây vẽ 25 use case ban �
 | UC23 | Nhận thông báo | Tất cả | Thông báo |
 | UC24 | Hủy kế hoạch | Lãnh đạo | Kế hoạch kiến tập |
 | UC25 | Xem kế hoạch, nhóm, lịch trong phạm vi của mình | Giảng viên, giáo viên cơ sở, sinh viên | Kế hoạch, Đoàn nhóm, Lịch trình |
-| UC26 | Viết, nộp nhật ký từng ngày; xác nhận và kiểm tra nhật ký | Sinh viên, giáo viên cơ sở, giảng viên | Nhật ký kiến tập |
+| UC26 | Viết, nộp nhật ký từng tuần; xác nhận và kiểm tra nhật ký | Sinh viên, giáo viên cơ sở, giảng viên | Nhật ký kiến tập |
 | UC27 | Tự xác nhận có mặt | Sinh viên | Lịch trình & nhiệm vụ |
 | UC28 | Quản lý biểu mẫu, gửi tài liệu hướng dẫn | Cán bộ quản lý, giảng viên, giáo viên cơ sở | Tài liệu & biểu mẫu |
 | UC29 | Hỏi đáp, trao đổi | Sinh viên, giảng viên, giáo viên cơ sở, cán bộ quản lý | Trao đổi |

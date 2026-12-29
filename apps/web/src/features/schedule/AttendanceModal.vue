@@ -19,11 +19,22 @@ const props = defineProps<{ activity: ActivityRow; readOnly: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { data, error } = useApiQuery<Items<AttendanceRow>>(`/activities/${props.activity.id}/attendances`);
-// Filled once, so a background refetch does not undo what is being marked. Nobody is preset as present.
-const marks = ref<Record<string, { status: AttendanceStatus | ''; note: string }>>();
+// What is marked here, beside the saved row it started from. A refetch brings the latest marks but leaves the changed rows alone. Nobody is preset as present.
+interface Mark { status: AttendanceStatus | ''; note: string; saved: AttendanceRow; isOutdated: boolean }
+const marks = ref<Record<string, Mark>>();
+const isChanged = ({ status, note, saved }: Mark) => status !== (saved.status ?? '') || (!!status && note !== (saved.note ?? ''));
 watch(data, (value) => {
-  if (value && !marks.value) marks.value = Object.fromEntries(value.data.map((row) => [row.enrollmentId, { status: row.status ?? '', note: row.note ?? '' }]));
+  if (!value) return;
+  const next: Record<string, Mark> = {};
+  for (const row of value.data) {
+    const mark = marks.value?.[row.enrollmentId];
+    next[row.enrollmentId] = mark && isChanged(mark)
+      ? { ...mark, saved: row, isOutdated: mark.isOutdated || mark.saved.recordedAt !== row.recordedAt }
+      : { status: row.status ?? '', note: row.note ?? (row.status ? '' : mark?.note ?? ''), saved: row, isOutdated: false };
+  }
+  marks.value = next;
 }, { immediate: true });
+const changed = computed(() => Object.values(marks.value ?? {}).filter(isChanged));
 
 function markAll() {
   for (const mark of Object.values(marks.value!)) mark.status ||= 'PRESENT';
@@ -34,7 +45,8 @@ function markCheckedIn() {
 }
 const save = useAction(
   () => {
-    const items = Object.entries(marks.value!).filter(([, mark]) => mark.status).map(([enrollmentId, mark]) => ({ enrollmentId, ...mark }));
+    // Only the rows changed here, so a mark made by the other supervisor meanwhile stays.
+    const items = changed.value.map(({ status, note, saved }) => ({ enrollmentId: saved.enrollmentId, status, note, seenAt: saved.recordedAt }));
     return api.put(`/activities/${props.activity.id}/attendances`, { items });
   },
   { inline: true, success: 'Đã lưu điểm danh.', done: () => emit('close') },
@@ -61,10 +73,14 @@ const save = useAction(
           </template>
           <template v-else>
             <select v-model="marks[row.enrollmentId]!.status" class="input w-auto!" :aria-label="t('Điểm danh {name}', { name: row.fullName })">
-              <option value="">{{ t('Chưa điểm danh') }}</option>
+              <!-- A saved mark can be corrected but not taken back. -->
+              <option v-if="!row.status" value="">{{ t('Chưa điểm danh') }}</option>
               <option v-for="option in optionsOf('attendance')" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
-            <input v-model="marks[row.enrollmentId]!.note" class="input tablet:w-48!" maxlength="200" :placeholder="t('Ghi chú')" :aria-label="t('Ghi chú cho {name}', { name: row.fullName })" />
+            <input v-model="marks[row.enrollmentId]!.note" class="input tablet:w-48!" maxlength="200" :disabled="!marks[row.enrollmentId]!.status" :placeholder="t('Ghi chú')" :aria-label="t('Ghi chú cho {name}', { name: row.fullName })" />
+            <p v-if="marks[row.enrollmentId]!.isOutdated && row.status" class="w-full text-sm font-semibold text-accent-ink">
+              {{ t('Người khác vừa ghi: {status}. Lưu lại sẽ thay bằng lựa chọn của bạn.', { status: optionsOf('attendance').find((option) => option.value === row.status)!.label }) }}
+            </p>
           </template>
         </li>
       </ul>
@@ -72,7 +88,7 @@ const save = useAction(
     <FormError :message="save.error" />
     <template #actions>
       <BaseButton icon="close" variant="gray" @click="emit('close')">{{ t('Đóng') }}</BaseButton>
-      <BaseButton icon="save" v-if="!readOnly" :pending="save.pending" :disabled="!marks" @click="save.execute()">{{ t('Lưu điểm danh') }}</BaseButton>
+      <BaseButton icon="save" v-if="!readOnly" :pending="save.pending" :disabled="!changed.length" @click="save.execute()">{{ t('Lưu điểm danh') }}</BaseButton>
     </template>
   </BaseModal>
 </template>

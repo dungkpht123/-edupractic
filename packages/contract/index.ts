@@ -274,6 +274,8 @@ export interface AttendanceRow {
   fullName: string;
   status: AttendanceStatus | null;
   note: string | null;
+  /** When this mark was last written. Sent back as `seenAt`, so nobody overwrites a mark they have not seen. */
+  recordedAt: string | null;
   /** When the student said "I am here". It is a hint for the supervisor, not a mark. */
   checkedInAt: string | null;
 }
@@ -284,8 +286,12 @@ export interface JournalRow {
   studentCode: string;
   fullName: string;
   groupName: string | null;
-  day: string;
-  content: string;
+  /** 1 for the calendar week in which the placement starts. */
+  week: number;
+  /** The Monday, as YYYY-MM-DD. */
+  weekStart: string;
+  /** Without formatting and pictures. */
+  contentText: string;
   reflection: string | null;
   status: JournalStatus;
   submittedAt: string | null;
@@ -300,6 +306,10 @@ export interface JournalRow {
   canConfirm: boolean;
   canReturn: boolean;
   canCheck: boolean;
+}
+export interface JournalDetail extends JournalRow {
+  /** Cleaned HTML, with the pictures inside. */
+  content: string;
 }
 
 export interface DocumentRow {
@@ -329,7 +339,7 @@ export interface ThreadRow {
   unread: number;
 }
 export interface MessageRow { id: string; authorName: string; authorRole: Role; content: string; at: string; isMine: boolean }
-export interface Thread { id: string; kind: ThreadKind; title: string; canWrite: boolean; data: MessageRow[] }
+export interface Thread { id: string; planId: string; kind: ThreadKind; title: string; canWrite: boolean; data: MessageRow[] }
 
 export interface DirectiveRow {
   id: string;
@@ -410,6 +420,8 @@ export interface HomeworkStudentRow {
   fullName: string;
   status: EvidenceStatus;
   canReview: boolean;
+  /** Moved to another group after handing in. The work is still reviewed here, but cannot be handed in again. */
+  hasLeft: boolean;
   attempts: HomeworkAttempt[];
 }
 export type HomeworkState = 'COMPLETE' | 'MISSING' | 'PENDING' | 'NONE';
@@ -467,6 +479,8 @@ export interface EvaluationRow {
   /** Criterion id to score. */
   scores: Record<string, number | null>;
   comment: string | null;
+  /** Changes with every save of the form. Null when there is no form yet. */
+  version: string | null;
   canEdit: boolean;
   state: ScoreState;
   /** For the lecturer only. A mentor never receives the other score or the result. */
@@ -487,6 +501,7 @@ export interface ScoreSide { status: EvaluationDisplay; score: number | null; co
 export interface EvaluationBoard extends Paged<EvaluationRow> { criteria: Criterion[]; lecturerWeight: number; mentorWeight: number }
 export interface EvaluationForm {
   enrollmentId: string;
+  planId: string;
   studentCode: string;
   fullName: string;
   groupName: string | null;
@@ -495,6 +510,7 @@ export interface EvaluationForm {
   criteria: (Criterion & { score: number | null })[];
   totalScore: number | null;
   comment: string | null;
+  version: string | null;
   submittedAt: string | null;
   canEdit: boolean;
   missingEvidence: string[];
@@ -516,6 +532,10 @@ export interface ResultRow {
   gradeLabel: string | null;
   status: ResultStatus | 'NONE';
   holdReason: string | null;
+  /** WAITING holds publishing back. MISSING makes the outcome "not completed". */
+  evidence: 'COMPLETE' | 'WAITING' | 'MISSING';
+  /** Titles of the mandatory items that are not confirmed. */
+  missingEvidence: string[];
 }
 export interface Result {
   lecturerScore: number | null;

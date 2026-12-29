@@ -5,7 +5,10 @@ import { today } from '../../common/format.ts';
 import { countBy, page } from '../../common/list.ts';
 import { PrismaService } from '../../db/prisma.service.ts';
 import { active } from '../../db/rows.ts';
+import type { Prisma } from '../../generated/prisma/client.ts';
 import type { HomeworkStatsQuery } from './reports.dto.ts';
+
+const studentOf = { id: true, studentId: true, student: { select: { studentCode: true, user: { select: { fullName: true } } } } } satisfies Prisma.EnrollmentSelect;
 
 /** BR-43: who handed in everything over a year. Always the signed-in lecturer's own groups, whatever the role. */
 @Injectable()
@@ -30,10 +33,10 @@ export class HomeworkStatsService {
       where: { ...own, plan: { ...own.plan, academicYearId } }, orderBy: { name: 'asc' },
       select: {
         name: true,
-        enrollments: { where: active, select: { id: true, studentId: true, student: { select: { studentCode: true, user: { select: { fullName: true } } } } } },
+        enrollments: { where: active, select: studentOf },
         activities: {
           where: { status: { not: 'CANCELLED' } },
-          select: { homework: { select: { title: true, dueAt: true, submissions: { where: { status: { in: ['SUBMITTED', 'CONFIRMED'] } }, select: { enrollmentId: true, submittedAt: true } } } } },
+          select: { homework: { select: { title: true, dueAt: true, submissions: { where: { status: { in: ['SUBMITTED', 'CONFIRMED'] }, enrollment: active }, select: { submittedAt: true, enrollment: { select: studentOf } } } } } },
         },
       },
     });
@@ -41,14 +44,18 @@ export class HomeworkStatsService {
     const students = new Map<string, HomeworkStatRow>();
     for (const { name, enrollments, activities } of groups) {
       const homework = activities.flatMap((activity) => activity.homework);
-      for (const { id, studentId, student } of enrollments) {
+      const memberIds = new Set(enrollments.map(({ id }) => id));
+      // Whoever left the group keeps what they handed in here, and owes it nothing else.
+      const left = new Map(homework.flatMap(({ submissions }) => submissions).filter(({ enrollment }) => !memberIds.has(enrollment.id)).map(({ enrollment }) => [enrollment.id, enrollment]));
+      for (const { id, studentId, student } of [...enrollments, ...left.values()]) {
         const row = students.get(studentId) ?? {
           id: studentId, studentCode: student.studentCode, fullName: student.user.fullName, groupNames: '', given: 0, handedIn: 0, late: 0, missing: 0, missingTitles: [], pending: 0, state: 'NONE' as HomeworkState,
         };
         students.set(studentId, row);
         row.groupNames = row.groupNames ? `${row.groupNames}, ${name}` : name;
         for (const { title, dueAt, submissions } of homework) {
-          const done = submissions.find((one) => one.enrollmentId === id);
+          const done = submissions.find((one) => one.enrollment.id === id);
+          if (!done && !memberIds.has(id)) continue;
           row.given++;
           if (done) {
             row.handedIn++;

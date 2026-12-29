@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { JournalRow, Paged } from '@edupractic/contract';
-import { dayCell, statusCell } from '../../common/cells.ts';
+import type { JournalDetail, JournalRow, Paged } from '@edupractic/contract';
+import { statusCell } from '../../common/cells.ts';
 import { acts, currentUser } from '../../common/context.ts';
 import { duplicate, fail, found, rule, stateChanged } from '../../common/errors.ts';
-import { formatDate, toDay, today } from '../../common/format.ts';
+import { formatDate, formatWeek, mondayOf, sundayOf, toDay, today, weekNumber } from '../../common/format.ts';
 import { stored, t } from '../../common/i18n.ts';
 import { countBy, matching, page, pickRows } from '../../common/list.ts';
 import { deliver } from '../../common/table-file.ts';
@@ -13,21 +13,26 @@ import { identityRow, nameOrNull, person, studentIdentity } from '../../db/rows.
 import { enrollmentScope, getEnrollment, getPlan, lockPlan, supervises } from '../../db/scope.ts';
 import type { InternshipPlan, Prisma } from '../../generated/prisma/client.ts';
 import type { JournalStatus, SupervisorKind } from '../../generated/prisma/enums.ts';
+import { readContent } from './content.ts';
 import type { JournalDto, JournalExportQuery, JournalQuery } from './journal.dto.ts';
 
-const journalInclude = {
-  enrollment: { include: { student: studentIdentity.student, group: true, plan: { select: { status: true } } } }, reviewedBy: person, checkedBy: person,
-} satisfies Prisma.JournalEntryInclude;
+// The formatted text may hold pictures, so only one entry at a time is read with it.
+const journalShape = {
+  omit: { content: true },
+  include: {
+    enrollment: { include: { student: studentIdentity.student, group: true, plan: { select: { status: true, startDate: true } } } }, reviewedBy: person, checkedBy: person,
+  },
+} satisfies Prisma.JournalEntryDefaultArgs;
 const editable: JournalStatus[] = ['DRAFT', 'NEEDS_REVISION'];
 /** A draft is the student's own note until it is handed in. */
 const readable = (): Prisma.JournalEntryWhereInput => (acts('STUDENT') ? {} : { status: { not: 'DRAFT' } });
 
-function journalRow(entry: Prisma.JournalEntryGetPayload<{ include: typeof journalInclude }>): JournalRow {
+function journalRow(entry: Prisma.JournalEntryGetPayload<typeof journalShape>): JournalRow {
   const { enrollment, status } = entry;
   const isOpen = enrollment.plan.status === 'PUBLISHED';
   const isOwn = (kind: SupervisorKind) => isOpen && supervises(enrollment.group, kind);
   return {
-    ...identityRow(enrollment), id: entry.id, day: toDay(entry.day), content: entry.content, reflection: entry.reflection, status,
+    ...identityRow(enrollment), id: entry.id, week: weekNumber(enrollment.plan.startDate, entry.weekStart), weekStart: toDay(entry.weekStart), contentText: entry.contentText, reflection: entry.reflection, status,
     submittedAt: entry.submittedAt?.toISOString() ?? null, reviewedBy: nameOrNull(entry.reviewedBy), reviewedAt: entry.reviewedAt?.toISOString() ?? null,
     reviewComment: entry.reviewComment, checkedBy: nameOrNull(entry.checkedBy), checkedAt: entry.checkedAt?.toISOString() ?? null, checkedComment: entry.checkedComment,
     canEdit: acts('STUDENT') && isOpen && enrollment.status === 'CONFIRMED' && editable.includes(status),
@@ -35,12 +40,15 @@ function journalRow(entry: Prisma.JournalEntryGetPayload<{ include: typeof journ
     canCheck: (status === 'SUBMITTED' || status === 'CONFIRMED') && !entry.checkedAt && isOwn('LECTURER'),
   };
 }
-const searchable = (row: JournalRow) => [row.studentCode, row.fullName, row.groupName, row.content, formatDate(new Date(row.day))];
+const searchable = (row: JournalRow) => {
+  const start = new Date(row.weekStart);
+  return [row.studentCode, row.fullName, row.groupName, row.contentText, t('Tuần {week}', { week: row.week }), formatDate(start), formatDate(sundayOf(start))];
+};
 const chosenBy = (query: Pick<JournalQuery, 'status' | 'mine'>) => (row: JournalRow) =>
   (!query.status || row.status === query.status) && (!query.mine || row.canConfirm || row.canCheck);
 
 /**
- * The daily journal. The student writes one entry for each day (BR-28), the school mentor confirms that the day took place
+ * The weekly journal. The student writes one entry for each week (BR-28), the school mentor confirms that the work took place
  * and the lecturer checks what was written (BR-29).
  */
 @Injectable()
@@ -58,40 +66,47 @@ export class JournalService {
     return deliver(this.db, {
       title: `Nhật ký kiến tập ${plan.code}`, kind: 'Nhật ký kiến tập', fileName: 'Nhat-ky-kien-tap', planId: plan.id, planCode: plan.code, format: query.format, filter: query.search ?? '',
       columns: [
-        { header: 'Ngày', kind: 'text' }, { header: 'Mã SV', kind: 'text' }, { header: 'Họ và tên', kind: 'text' }, { header: 'Nhóm', kind: 'text' },
+        { header: 'Tuần', kind: 'text' }, { header: 'Mã SV', kind: 'text' }, { header: 'Họ và tên', kind: 'text' }, { header: 'Nhóm', kind: 'text' },
         { header: 'Nội dung công việc', kind: 'text' }, { header: 'Bài học, vướng mắc', kind: 'text' }, { header: 'Trạng thái', kind: 'text' },
         { header: 'Nhận xét khi duyệt', kind: 'text' }, { header: 'Nhận xét của giảng viên', kind: 'text' },
       ],
-      rows: picked.map((row) => [dayCell(row.day), row.studentCode, row.fullName, row.groupName, row.content, row.reflection, statusCell('journal', row.status), row.reviewComment, row.checkedComment]),
+      rows: picked.map((row) => [formatWeek(plan.startDate, new Date(row.weekStart)), row.studentCode, row.fullName, row.groupName, row.contentText, row.reflection, statusCell('journal', row.status), row.reviewComment, row.checkedComment]),
     });
   }
 
   private async rows(planId: string): Promise<JournalRow[]> {
     const plan = await getPlan(this.db, planId);
     const rows = await this.db.journalEntry.findMany({
-      where: { AND: [readable(), { enrollment: { AND: [{ planId: plan.id }, enrollmentScope()] } }] }, include: journalInclude,
-      orderBy: [{ day: 'desc' }, { enrollment: { student: { studentCode: 'asc' } } }],
+      where: { AND: [readable(), { enrollment: { AND: [{ planId: plan.id }, enrollmentScope()] } }] }, ...journalShape,
+      orderBy: [{ weekStart: 'desc' }, { enrollment: { student: { studentCode: 'asc' } } }],
     });
     return rows.map(journalRow);
   }
 
-  create(enrollmentId: string, dto: JournalDto) {
+  async read(id: string): Promise<JournalDetail> {
+    const entry = found(await this.db.journalEntry.findFirst({ where: { AND: [{ id }, readable(), { enrollment: enrollmentScope() }] }, include: journalShape.include }));
+    return { ...journalRow(entry), content: entry.content };
+  }
+
+  async create(enrollmentId: string, dto: JournalDto) {
+    const text = await readContent(dto.content);
     return this.db.write(async (tx) => {
       const { planId } = await getEnrollment(tx, enrollmentId);
       const plan = await lockPlan(tx, planId, ['PUBLISHED']);
       const { status, groupId } = await getEnrollment(tx, enrollmentId);
       if (status !== 'CONFIRMED' || !groupId) rule(t('Bạn chưa được xếp nhóm hoặc đã kết thúc đợt kiến tập.'));
-      await this.checkDay(tx, plan, enrollmentId, dto.day);
-      const { id } = await tx.journalEntry.create({ data: { enrollmentId, ...dto } });
+      const weekStart = await this.checkWeek(tx, plan, enrollmentId, dto.weekStart);
+      const { id } = await tx.journalEntry.create({ data: { ...dto, ...text, enrollmentId, weekStart } });
       return { id };
     });
   }
 
-  update(id: string, dto: JournalDto) {
+  async update(id: string, dto: JournalDto) {
+    const text = await readContent(dto.content);
     return this.db.write(async (tx) => {
       const { plan, enrollmentId } = await this.own(tx, id, editable);
-      await this.checkDay(tx, plan, enrollmentId, dto.day, id);
-      await tx.journalEntry.update({ where: { id }, data: { ...dto } });
+      const weekStart = await this.checkWeek(tx, plan, enrollmentId, dto.weekStart, id);
+      await tx.journalEntry.update({ where: { id }, data: { ...dto, ...text, weekStart } });
     });
   }
 
@@ -104,55 +119,57 @@ export class JournalService {
 
   submit(id: string) {
     return this.db.write(async (tx) => {
-      const { plan, enrollment, day } = await this.own(tx, id, editable);
+      const { plan, enrollment, weekStart } = await this.own(tx, id, editable);
       // What the lecturer checked before is not what is handed in now.
       await tx.journalEntry.update({ where: { id }, data: { status: 'SUBMITTED', submittedAt: new Date(), checkedById: null, checkedAt: null, checkedComment: null } });
-      const what = { name: currentUser().fullName, day: formatDate(day) };
-      await audit(tx, 'journal.submit', stored('{name} nộp nhật ký ngày {day}', what), { planId: plan.id, entityId: id });
-      await notify(tx, [enrollment.group?.mentorId ?? null], stored('Nhật ký chờ xác nhận'), stored('{name} đã nộp nhật ký ngày {day}.', what));
+      const what = { name: currentUser().fullName, week: formatWeek(plan.startDate, weekStart) };
+      await audit(tx, 'journal.submit', stored('{name} nộp nhật ký tuần {week}', what), { planId: plan.id, entityId: id });
+      await notify(tx, [enrollment.group?.mentorId ?? null], stored('Nhật ký chờ xác nhận'), stored('{name} đã nộp nhật ký tuần {week}.', what));
     });
   }
 
   confirm(id: string, comment: string | null) {
-    return this.review(id, ['MENTOR'], async (tx, { planId, name, day, studentId }) => {
+    return this.review(id, ['MENTOR'], async (tx, { planId, name, week, studentId }) => {
       const { count } = await tx.journalEntry.updateMany({
         where: { id, status: 'SUBMITTED' }, data: { status: 'CONFIRMED', reviewComment: comment, reviewedById: currentUser().id, reviewedAt: new Date() },
       });
       if (count === 0) stateChanged();
-      await audit(tx, 'journal.confirm', stored('Xác nhận nhật ký ngày {day} của {name}', { day, name }), { planId, entityId: id });
-      await notify(tx, [studentId], stored('Nhật ký đã được xác nhận'), stored('Nhật ký ngày {day} của bạn đã được giáo viên cơ sở xác nhận.', { day }));
+      await audit(tx, 'journal.confirm', stored('Xác nhận nhật ký tuần {week} của {name}', { week, name }), { planId, entityId: id });
+      await notify(tx, [studentId], stored('Nhật ký đã được xác nhận'), stored('Nhật ký tuần {week} của bạn đã được giáo viên cơ sở xác nhận.', { week }));
     });
   }
 
   requestRevision(id: string, why: string) {
-    return this.review(id, ['MENTOR', 'LECTURER'], async (tx, { planId, name, day, studentId }) => {
+    return this.review(id, ['MENTOR', 'LECTURER'], async (tx, { planId, name, week, studentId }) => {
       const { count } = await tx.journalEntry.updateMany({
         where: { id, status: 'SUBMITTED' }, data: { status: 'NEEDS_REVISION', reviewComment: why, reviewedById: currentUser().id, reviewedAt: new Date() },
       });
       if (count === 0) stateChanged();
-      await audit(tx, 'journal.request-revision', stored('Yêu cầu sửa nhật ký ngày {day} của {name}', { day, name }), { planId, entityId: id, reason: why });
-      await notify(tx, [studentId], stored('Nhật ký cần sửa'), stored('Nhật ký ngày {day}: {why}', { day, why }));
+      await audit(tx, 'journal.request-revision', stored('Yêu cầu sửa nhật ký tuần {week} của {name}', { week, name }), { planId, entityId: id, reason: why });
+      await notify(tx, [studentId], stored('Nhật ký cần sửa'), stored('Nhật ký tuần {week}: {why}', { week, why }));
     });
   }
 
   check(id: string, comment: string | null) {
-    return this.review(id, ['LECTURER'], async (tx, { planId, name, day, studentId }) => {
+    return this.review(id, ['LECTURER'], async (tx, { planId, name, week, studentId }) => {
       const { count } = await tx.journalEntry.updateMany({
         where: { id, status: { in: ['SUBMITTED', 'CONFIRMED'] }, checkedAt: null }, data: { checkedById: currentUser().id, checkedAt: new Date(), checkedComment: comment },
       });
       if (count === 0) stateChanged();
-      await audit(tx, 'journal.check', stored('Kiểm tra nhật ký ngày {day} của {name}', { day, name }), { planId, entityId: id });
-      if (comment) await notify(tx, [studentId], stored('Giảng viên đã xem nhật ký'), stored('Nhật ký ngày {day}: {why}', { day, why: comment }));
+      await audit(tx, 'journal.check', stored('Kiểm tra nhật ký tuần {week} của {name}', { week, name }), { planId, entityId: id });
+      if (comment) await notify(tx, [studentId], stored('Giảng viên đã xem nhật ký'), stored('Nhật ký tuần {week}: {why}', { week, why: comment }));
     });
   }
 
-  /** BR-28. */
-  private async checkDay(tx: Db, plan: InternshipPlan, enrollmentId: string, day: Date, exceptId?: string) {
-    if (day < plan.startDate || day > plan.endDate) {
-      rule(t('Ngày ghi nhật ký phải nằm trong thời gian kiến tập ({startDate} – {endDate}).', { startDate: formatDate(plan.startDate), endDate: formatDate(plan.endDate) }));
+  /** BR-28. Returns the Monday of the week. */
+  private async checkWeek(tx: Db, plan: InternshipPlan, enrollmentId: string, day: Date, exceptId?: string) {
+    const weekStart = mondayOf(day);
+    if (sundayOf(day) < plan.startDate || weekStart > plan.endDate) {
+      rule(t('Tuần ghi nhật ký phải nằm trong thời gian kiến tập ({startDate} – {endDate}).', { startDate: formatDate(plan.startDate), endDate: formatDate(plan.endDate) }));
     }
-    if (day > today()) rule(t('Chưa thể ghi nhật ký cho ngày trong tương lai.'));
-    if (await tx.journalEntry.findFirst({ where: { enrollmentId, day, id: { not: exceptId } } })) duplicate(t('Bạn đã có nhật ký cho ngày {day}.', { day: formatDate(day) }));
+    if (weekStart > today()) rule(t('Chưa thể ghi nhật ký cho tuần trong tương lai.'));
+    if (await tx.journalEntry.findFirst({ where: { enrollmentId, weekStart, id: { not: exceptId } } })) duplicate(t('Bạn đã có nhật ký cho tuần {week}.', { week: formatWeek(plan.startDate, weekStart) }));
+    return weekStart;
   }
 
   /** The student's own entry, locked, so it cannot be reviewed while it is being changed. */
@@ -165,19 +182,19 @@ export class JournalService {
     return { ...entry, plan };
   }
 
-  private review(id: string, sides: SupervisorKind[], step: (tx: Db, entry: { planId: string; name: string; day: string; studentId: string }) => Promise<void>) {
+  private review(id: string, sides: SupervisorKind[], step: (tx: Db, entry: { planId: string; name: string; week: string; studentId: string }) => Promise<void>) {
     return this.db.write(async (tx) => {
-      const { planId, group, studentId, student, day } = await this.locked(tx, id);
+      const { planId, plan, group, studentId, student, weekStart } = await this.locked(tx, id);
       await lockPlan(tx, planId, ['PUBLISHED']);
       if (!sides.some((side) => supervises(group, side))) fail(403, 'FORBIDDEN', t('Việc này thuộc phần của người hướng dẫn phía còn lại.'));
-      await step(tx, { planId, name: student.user.fullName, day: formatDate(day), studentId });
+      await step(tx, { planId, name: student.user.fullName, week: formatWeek(plan.startDate, weekStart), studentId });
     });
   }
 
   /** Out of scope answers 404. So does a draft, for everyone but the student. */
   private async locked(tx: Db, id: string) {
     await tx.$queryRaw`SELECT id FROM journal_entries WHERE id = ${id}::uuid FOR UPDATE`;
-    const { enrollmentId, day } = found(await tx.journalEntry.findFirst({ where: { AND: [{ id }, readable()] }, select: { enrollmentId: true, day: true } }));
-    return { ...(await getEnrollment(tx, enrollmentId)), day };
+    const { enrollmentId, weekStart } = found(await tx.journalEntry.findFirst({ where: { AND: [{ id }, readable()] }, select: { enrollmentId: true, weekStart: true } }));
+    return { ...(await getEnrollment(tx, enrollmentId)), weekStart };
   }
 }

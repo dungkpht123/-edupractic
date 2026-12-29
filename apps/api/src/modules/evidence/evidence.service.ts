@@ -11,7 +11,7 @@ import { deliver } from '../../common/table-file.ts';
 import { audit, notify } from '../../db/log.ts';
 import { type Db, PrismaService } from '../../db/prisma.service.ts';
 import { active, identityRow, nameOrNull, person, studentIdentity } from '../../db/rows.ts';
-import { enrollmentScope, getEnrollment, getPlan, lockEnrollments, lockPlan, supervises } from '../../db/scope.ts';
+import { enrollmentScope, getEnrollment, getPlan, lockEnrollments, lockPlan, planScope, supervises } from '../../db/scope.ts';
 import type { EnrollmentStatus, PlanStatus, SubmissionStatus } from '../../generated/prisma/enums.ts';
 import type { EvidenceExportQuery, EvidenceQuery } from './evidence.dto.ts';
 import { checkFile } from './file-type.ts';
@@ -92,6 +92,10 @@ export class EvidenceService {
   }
 
   /** Every attempt of one student. */
+  async requirement(id: string): Promise<{ id: string; planId: string }> {
+    return found(await this.db.evidenceRequirement.findFirst({ where: { id, plan: planScope() }, select: { id: true, planId: true } }));
+  }
+
   async ofStudent(enrollmentId: string): Promise<Items<EvidenceItem>> {
     const enrollment = await getEnrollment(this.db, enrollmentId);
     const isOpen = enrollment.plan.status === 'PUBLISHED';

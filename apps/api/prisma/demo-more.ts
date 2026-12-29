@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { unlink, writeFile } from 'node:fs/promises';
 import { hash } from '@node-rs/argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { mondayOf } from '../src/common/format.ts';
 import { finalScore, gradeFor, sideScore } from '../src/common/score.ts';
 import { loadEnv } from '../src/env.ts';
 import { PrismaClient, type PlanStatus, type Prisma, type ResultStatus, type Role } from '../src/generated/prisma/client.ts';
@@ -61,10 +62,12 @@ const scales = [
   { label: 'Xuất sắc', minScore: 9, isPassing: true }, { label: 'Giỏi', minScore: 8, isPassing: true }, { label: 'Khá', minScore: 7, isPassing: true },
   { label: 'Trung bình', minScore: 5, isPassing: true }, { label: 'Chưa đạt', minScore: 0, isPassing: false },
 ];
-const journalDays = [
-  { day: 0, content: 'Gặp ban giám hiệu, nhận lớp 10A1 và làm quen với giáo viên chủ nhiệm.', reflection: 'Em cần nhớ tên học sinh sớm để giao tiếp tự nhiên hơn.' },
-  { day: 2, content: 'Dự một tiết chuyên môn, ghi lại tiến trình bài dạy và cách giáo viên đặt câu hỏi.', reflection: 'Giáo viên chờ khoảng năm giây sau mỗi câu hỏi, nhờ vậy nhiều em chịu phát biểu hơn.' },
-  { day: 4, content: 'Tham gia giờ sinh hoạt lớp, hỗ trợ các tổ tổng kết thi đua tuần.', reflection: 'Em chưa rõ cách xử lý khi hai tổ có ý kiến trái ngược nhau.' },
+const journalWeeks = [
+  {
+    day: 4,
+    content: 'Gặp ban giám hiệu, nhận lớp 10A1 và làm quen với giáo viên chủ nhiệm.\nDự một tiết chuyên môn, ghi lại tiến trình bài dạy và cách giáo viên đặt câu hỏi.\nTham gia giờ sinh hoạt lớp, hỗ trợ các tổ tổng kết thi đua tuần.',
+    reflection: 'Giáo viên chờ khoảng năm giây sau mỗi câu hỏi, nhờ vậy nhiều em chịu phát biểu hơn. Em chưa rõ cách xử lý khi hai tổ có ý kiến trái ngược nhau.',
+  },
   { day: 9, content: 'Chuẩn bị phiếu giao nhiệm vụ cho hoạt động trải nghiệm và góp ý cùng nhóm.', reflection: 'Phiếu càng ngắn gọn thì học sinh bắt tay vào việc càng nhanh.' },
 ];
 
@@ -223,10 +226,11 @@ async function main(db: PrismaClient) {
           enrollmentId, activityId: lessons[1]!.id, authorId: mentorId, authorKind: 'MENTOR', status: 'SENT', content: comments[k % comments.length]!,
           createdAt: day(3, 16), updatedAt: day(3, 16), sentAt: day(3, 16),
         });
-        journalDays.slice(0, isClosed ? 4 : 4 - (index % 3)).forEach((entry, j, shown) => {
+        journalWeeks.slice(0, isClosed ? 2 : 2 - (index % 2)).forEach((entry, j, shown) => {
           const isOpen = isRunning && j === shown.length - 1;
           rows.journal.push({
-            enrollmentId, day: new Date(day(entry.day, 7).toISOString().slice(0, 10)), content: entry.content, reflection: entry.reflection,
+            enrollmentId, weekStart: mondayOf(new Date(day(entry.day).toISOString().slice(0, 10))),
+            content: entry.content.split('\n').map((line) => `<p>${line}</p>`).join(''), contentText: entry.content, reflection: entry.reflection,
             status: isOpen ? 'SUBMITTED' : 'CONFIRMED', submittedAt: day(entry.day, 20), createdAt: day(entry.day, 19), updatedAt: day(entry.day, 20),
             reviewedById: isOpen ? null : mentorId, reviewedAt: isOpen ? null : day(entry.day + 1, 10), reviewComment: isOpen ? null : 'Đã xem, ghi chép đầy đủ.',
           });

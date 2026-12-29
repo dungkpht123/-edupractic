@@ -3,7 +3,7 @@
 hide empty description
 skinparam nodesep 110
 skinparam ranksep 55
-title Trạng thái được lưu của kế hoạch, ghi danh và minh chứng
+title Trạng thái được lưu của kế hoạch, ghi danh, bài nộp và kết quả
 
 state "Kế hoạch" as plan {
   state "DRAFT\nDự thảo" as P1
@@ -47,5 +47,55 @@ state "Một lần nộp minh chứng" as submission {
   S1 --> S2 : <U+00A0><U+00A0><U+00A0>xác nhận<U+00A0><U+00A0><U+00A0>
   S1 --> S3 : <U+00A0><U+00A0><U+00A0>yêu cầu bổ sung<U+00A0><U+00A0><U+00A0>
   S1 --> S4 : <U+00A0><U+00A0><U+00A0>sinh viên thu hồi<U+00A0><U+00A0><U+00A0>
+}
+
+state "Nhật ký tuần" as journal {
+  state "DRAFT\nBản nháp" as J1
+  state "SUBMITTED\nChờ xác nhận" as J2
+  state "NEEDS_REVISION\nCần sửa" as J3
+  state "CONFIRMED\nĐã xác nhận" as J4
+  [*] --> J1
+  J1 --> J2 : nộp
+  J2 --> J3 : yêu cầu sửa (lý do)
+  J3 --> J2 : sửa và nộp lại
+  J2 --> J4 : giáo viên cơ sở xác nhận
+  note right of J4
+    Giảng viên kiểm tra và ghi nhận nhận xét;
+    trạng thái xác nhận không đổi.
+  end note
+}
+
+state "Một lần nộp hồ sơ hoặc bài tập" as reviewedSubmission {
+  state "SUBMITTED\nChờ duyệt" as R1
+  state "NEEDS_REVISION\nCần sửa" as R2
+  state "CONFIRMED\nĐạt" as R3
+  state "RECALLED\nĐã thu hồi" as R4
+  [*] --> R1
+  R1 --> R2 : yêu cầu sửa (lý do)
+  R1 --> R3 : xác nhận
+  R1 --> R4 : sinh viên thu hồi trước khi duyệt
+  note right
+    Áp dụng cho từng lần nộp hồ sơ và bài tập.
+    Nộp lại tạo lần nộp mới; lần cũ được giữ.
+  end note
+}
+
+state "Kết quả" as result {
+  state "AGGREGATED\nĐã tổng hợp" as RAG
+  state "HELD\nTạm giữ" as RHD
+  state "PUBLISHED\nĐã công bố" as RPB
+  [*] --> RAG
+  RAG --> RHD : tạm giữ (lý do)
+  RAG --> RPB : công bố
+  RHD --> RPB : công bố
+  RPB --> RHD : mở lại kèm lý do,\nlưu phiên bản đã công bố
+}
+
+state "Phiếu đánh giá" as evaluation {
+  state "DRAFT\nBản nháp" as V1
+  state "SUBMITTED\nĐã nộp" as V2
+  [*] --> V1
+  V1 --> V2 : nộp phiếu
+  V2 --> V1 : mở lại phiếu
 }
 @enduml

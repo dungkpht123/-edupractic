@@ -8,8 +8,10 @@ import BasePanel from '@/components/BasePanel.vue';
 import EmptyState from '@/components/EmptyState.vue';
 import FormError from '@/components/FormError.vue';
 import LoadState from '@/components/LoadState.vue';
+import { confirmDiscard, useLeaveGuard } from '@/composables/leave';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
+import { useRecordPlan } from '@/composables/useCurrentPlan';
 import { formatDateTime } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { roleShort } from '@/lib/labels';
@@ -20,8 +22,26 @@ const props = defineProps<{ threadId: string; canClose: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { data: thread, error } = useApiQuery<Thread>(`/threads/${props.threadId}`, {}, REFRESH_MS);
+useRecordPlan(() => thread.value?.planId);
+
 const text = ref('');
-const send = useAction(() => api.post(`/threads/${props.threadId}/messages`, { content: text.value }), { inline: true, done: () => (text.value = '') });
+const send = useAction(async () => {
+  // Leaves the box at once, so the next message can be typed. It comes back when it could not be sent.
+  const content = text.value;
+  text.value = '';
+  try {
+    await api.post(`/threads/${props.threadId}/messages`, { content });
+  } catch (cause) {
+    text.value = text.value ? `${content}\n${text.value}` : content;
+    throw cause;
+  }
+}, { inline: true });
+useLeaveGuard(async () => {
+  if (!text.value.trim()) return true;
+  if (!(await confirmDiscard(t('Tin nhắn đang soạn chưa được gửi. Rời đi sẽ mất nội dung này.')))) return false;
+  text.value = '';
+  return true;
+});
 
 // Shows the newest message, and tells the server up to which one the reader has seen.
 const box = useTemplateRef('box');

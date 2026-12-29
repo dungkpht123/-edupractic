@@ -9,6 +9,7 @@ import LoadState from '@/components/LoadState.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useApiQuery } from '@/composables/useApiQuery';
+import { useRecordPlan } from '@/composables/useCurrentPlan';
 import { useDetailTitle } from '@/composables/pageTitle';
 import ResultPanel from '@/features/evaluation/ResultPanel.vue';
 import EnrollmentFeedback from '@/features/feedback/EnrollmentFeedback.vue';
@@ -22,6 +23,7 @@ const route = useRoute();
 const id = route.params.id as string;
 const { data: item, error } = useApiQuery<EnrollmentDetail>(`/enrollments/${id}`);
 useDetailTitle(() => item.value?.fullName);
+useRecordPlan(() => item.value?.planId);
 
 const isSupervisor = computed(() => session.acts('LECTURER', 'MENTOR'));
 const columns: Column[] = [
@@ -36,7 +38,7 @@ const columns: Column[] = [
     <BasePanel :title="t('Thông tin kiến tập')">
       <template #actions>
         <StatusPill kind="enrollment" :value="item.display" />
-        <RouterLink v-if="session.role !== 'STUDENT'" :to="{ name: 'journal', query: { search: item.studentCode } }" class="link text-sm">{{ t('Xem nhật ký') }}</RouterLink>
+        <RouterLink v-if="session.role !== 'STUDENT'" :to="{ name: 'journal', query: { plan: item.planId, search: item.studentCode } }" class="link text-sm">{{ t('Xem nhật ký') }}</RouterLink>
         <RouterLink v-if="isSupervisor" :to="{ name: 'evaluation-detail', params: { id } }" class="link text-sm">{{ t('Mở phiếu đánh giá') }}</RouterLink>
       </template>
       <DetailList

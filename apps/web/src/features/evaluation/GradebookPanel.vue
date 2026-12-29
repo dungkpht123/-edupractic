@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Megaphone, PencilLine } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
-import { onBeforeRouteLeave, RouterLink } from 'vue-router';
+import { RouterLink } from 'vue-router';
 import { api } from '@/api/client';
 import type { EvaluationBoard, EvaluationRow, GroupRow, Items, SupervisorKind } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
@@ -16,6 +16,7 @@ import RowActions from '@/components/RowActions.vue';
 import SegmentedControl from '@/components/SegmentedControl.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
+import { confirmDiscard, useLeaveGuard } from '@/composables/leave';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
 import { useCurrentPlan } from '@/composables/useCurrentPlan';
@@ -25,8 +26,10 @@ import { formatNumber, formatScore } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { optionsOf, supervisorLabel } from '@/lib/labels';
 import { sideScore } from '@/lib/score';
+import { copySheet, type Draft, isDirty, openClashes, refreshDraft, settle, startDraft, toSheet } from '@/lib/scoreSheet';
 import { done, missing, sumOf, total, waiting } from '@/lib/stats';
 import { useSessionStore } from '@/stores/session';
+import SheetClashes from './SheetClashes.vue';
 
 /** The gradebook of one side. The lecturer also sees the school's score and the result, and decides about publishing. */
 const session = useSessionStore();
@@ -37,7 +40,13 @@ const kind = ref<SupervisorKind>(session.role === 'MENTOR' ? 'MENTOR' : 'LECTURE
 const isLecturer = computed(() => kind.value === 'LECTURER');
 const filters = computed(() => ({ search: list.search.value, ...list.filters.value, ...(isSuper.value ? { kind: kind.value } : {}) }));
 // Everyone on one screen: a supervisor looks after a few groups, not a whole intake.
-const { data, error } = useApiQuery<EvaluationBoard>(planPath('/evaluations'), computed(() => ({ ...filters.value, page: 1, pageSize: 5000 })));
+const { data: loaded, error } = useApiQuery<EvaluationBoard>(planPath('/evaluations'), computed(() => ({ ...filters.value, page: 1, pageSize: 5000 })));
+// The previous side stays in the query while the other one loads. Its rows have other columns, so they are not shown.
+const data = computed(() => {
+  const board = loaded.value;
+  const isThisSide = board?.criteria.every((criterion) => criterion.evaluatorKind === kind.value) && board.data.every((row) => !!row.overall === isLecturer.value);
+  return isThisSide ? board : undefined;
+});
 const { data: groups } = useApiQuery<Items<GroupRow>>(planPath('/groups'));
 const rows = computed(() => data.value?.data ?? []);
 const criteria = computed(() => data.value?.criteria ?? []);
@@ -56,73 +65,86 @@ const stats = computed(() => {
   ];
 });
 
-// Scores being typed. A refetch fills the rows nobody has touched and leaves the others alone.
-interface Draft { enrollmentId: string; fullName: string; kind: SupervisorKind; scores: Record<string, number | ''>; comment: string | null; isDirty: boolean }
-const drafts = reactive<Record<string, Draft>>({});
+// The criteria of a student open under the row, so the table itself stays short.
+const opened = reactive(new Set<string>());
+// Scores being typed, beside what the server last had. A refetch brings the latest scores but leaves the changed fields alone.
+interface RowDraft extends Draft { enrollmentId: string; kind: SupervisorKind; fullName: string }
+const drafts = reactive<Record<string, RowDraft>>({});
 const keyOf = (row: EvaluationRow) => `${kind.value}:${row.enrollmentId}`;
 watch(data, (board) => {
-  // The previous side stays on screen while the other one loads.
-  if (!board || board.criteria.some((criterion) => criterion.evaluatorKind !== kind.value)) return;
+  if (!board) return;
   for (const row of board.data) {
-    if (drafts[keyOf(row)]?.isDirty) continue;
+    const draft = drafts[keyOf(row)];
+    const latest = toSheet(board.criteria.map(({ id }) => [id, row.scores[id]]), row);
     drafts[keyOf(row)] = {
-      enrollmentId: row.enrollmentId, fullName: row.fullName, kind: kind.value, comment: row.comment, isDirty: false,
-      scores: Object.fromEntries(board.criteria.map(({ id }) => [id, row.scores[id] ?? ''])),
+      ...(draft && row.canEdit ? refreshDraft(draft, latest) : startDraft(latest)),
+      enrollmentId: row.enrollmentId, kind: kind.value, fullName: row.fullName,
     };
+    if (openClashes(drafts[keyOf(row)]!).length) opened.add(keyOf(row));
   }
 }, { immediate: true });
-const dirty = computed(() => Object.values(drafts).filter((draft) => draft.isDirty));
+const dirty = computed(() => Object.values(drafts).filter(isDirty));
+const clashing = computed(() => dirty.value.filter((draft) => openClashes(draft).length));
+const ready = computed(() => dirty.value.filter((draft) => !openClashes(draft).length));
 const ownScore = (row: EvaluationRow) => {
   if (!row.canEdit) return row.totalScore;
-  const typed = criteria.value.map(({ id }) => drafts[keyOf(row)]?.scores[id]);
+  const typed = criteria.value.map(({ id }) => drafts[keyOf(row)]?.typed.scores[id]);
   return typed.length && typed.every((score) => typeof score === 'number') ? sideScore(typed as number[], criteria.value.map(({ maxScore }) => maxScore)) : null;
 };
 
-// The criteria of a student open under the row, so the table itself stays short.
-const opened = reactive(new Set<string>());
 const toggle = (row: EvaluationRow) => { if (!opened.delete(keyOf(row))) opened.add(keyOf(row)); };
 
-const body = ({ scores, comment, kind: side }: Draft) => ({ scores, comment, ...(isSuper.value ? { kind: side } : {}) });
+const toSend = ({ typed, saved, kind: side }: RowDraft) => ({ ...copySheet(typed), version: saved.version, ...(isSuper.value ? { kind: side } : {}) });
 const save = useAction(async () => {
-  for (const draft of dirty.value) {
-    // Cleared first, so a score typed while this request runs is still saved next time.
-    draft.isDirty = false;
+  const failures: unknown[] = [];
+  for (const { enrollmentId, kind: side } of [...ready.value]) {
+    // Looked up each time, because a refetch replaces the drafts while this runs.
+    const key = `${side}:${enrollmentId}`;
+    if (openClashes(drafts[key]!).length) continue;
+    const sent = toSend(drafts[key]!);
     try {
-      await api.put(`/enrollments/${draft.enrollmentId}/evaluation`, body(draft));
+      const { version } = await api.put<{ version: string }>(`/enrollments/${enrollmentId}/evaluation`, sent);
+      Object.assign(drafts[key]!, { saved: { scores: sent.scores, comment: sent.comment, version }, clashes: [] });
     } catch (cause) {
-      draft.isDirty = true;
-      throw cause;
+      failures.push(cause);
     }
   }
+  if (failures.length) throw failures[0];
 }, { success: 'Đã lưu điểm nháp.' });
-const submit = (row: EvaluationRow) =>
+let saving: Promise<void> | undefined;
+/** A second call waits for the save that is already running. */
+const saveAll = () => (saving ??= save.execute().finally(() => { saving = undefined; }));
+const submit = (row: EvaluationRow) => {
+  // Exactly what the question shows is handed in, also when newer scores arrive while it is open.
+  const sent = toSend(drafts[keyOf(row)]!);
   ask({
     title: t('Nộp điểm'),
     message: t('Nộp điểm {score} của {name}? Sau khi nộp, chỉ cán bộ quản lý mới mở lại được.', { name: row.fullName, score: formatScore(ownScore(row)) }),
     confirmLabel: t('Nộp điểm'), success: 'Đã nộp điểm.',
     run: async () => {
-      const draft = drafts[keyOf(row)]!;
-      await api.post(`/enrollments/${row.enrollmentId}/evaluation/submit`, body(draft));
-      draft.isDirty = false;
+      await api.post(`/enrollments/${row.enrollmentId}/evaluation/submit`, sent);
+      Object.assign(drafts[keyOf(row)]!, startDraft(drafts[keyOf(row)]!.typed));
     },
   });
-// Leaving saves what was typed. When that fails the page stays once, so the mistake can be read and corrected.
-let hasStayed = false;
-onBeforeRouteLeave(async () => {
-  if (!dirty.value.length || hasStayed) return true;
-  await save.execute();
-  hasStayed = dirty.value.length > 0;
-  return !hasStayed;
+};
+// Leaving saves what was typed. What cannot be saved is only dropped when the user says so.
+useLeaveGuard(async () => {
+  if (ready.value.length) await saveAll();
+  if (!dirty.value.length) return true;
+  if (!(await confirmDiscard(t('Còn điểm của {count} sinh viên chưa lưu được. Rời trang sẽ mất phần này.', { count: dirty.value.length })))) return false;
+  for (const draft of dirty.value) Object.assign(draft, startDraft(draft.saved));
+  return true;
 });
 
 const canPublish = (row: EvaluationRow) => isOpen.value && (row.state === 'READY' || row.state === 'HELD') && row.overall?.evidence !== 'WAITING';
 const chosen = ref<string[]>([]);
-const publishable = computed(() => rows.value.filter(canPublish));
+/** A result on hold is left out (BR-33). It is published from its own row, after a question that names the reason. */
+const canPick = (row: EvaluationRow) => canPublish(row) && row.state === 'READY';
+const publishable = computed(() => rows.value.filter(canPick));
 const picked = computed(() => publishable.value.filter((row) => chosen.value.includes(row.enrollmentId)));
-const holdable = computed(() => picked.value.filter((row) => row.state === 'READY'));
 const allPicked = computed(() => picked.value.length > 0 && picked.value.length === publishable.value.length);
 const pickAll = () => { chosen.value = allPicked.value ? [] : publishable.value.map((row) => row.enrollmentId); };
-const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) => row.overall?.evidence === 'MISSING').length);
+const publishRows = (some: EvaluationRow[]) => publish(some.map((row) => ({ ...row, holdReason: row.overall?.holdReason })), some.filter((row) => row.overall?.evidence === 'MISSING').length);
 </script>
 
 <template>
@@ -137,13 +159,14 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
     <FilterSelect v-if="groups && groups.data.length > 1" label="Tất cả nhóm" :options="groups.data.map((group) => ({ value: group.id, label: group.name }))" :model-value="list.filters.value.groupId" @update:model-value="list.set({ groupId: $event })" />
     <FilterSelect label="Tất cả tình trạng" :options="states" :model-value="list.filters.value.status" @update:model-value="list.set({ status: $event })" />
     <template v-if="isOpen" #actions>
-      <BaseButton v-if="dirty.length" icon="save" variant="light" :pending="save.pending" @click="save.execute()">{{ t('Lưu nháp') }} ({{ dirty.length }})</BaseButton>
+      <BaseButton v-if="ready.length" icon="save" variant="light" :pending="save.pending" @click="saveAll()">{{ t('Lưu nháp') }} ({{ ready.length }})</BaseButton>
       <template v-if="isLecturer">
-        <BaseButton v-if="holdable.length" icon="lock" variant="gray" @click="hold(holdable)">{{ t('Tạm giữ') }} ({{ holdable.length }})</BaseButton>
+        <BaseButton v-if="picked.length" icon="lock" variant="gray" @click="hold(picked)">{{ t('Tạm giữ') }} ({{ picked.length }})</BaseButton>
         <BaseButton icon="publish" :disabled="!picked.length" @click="publishRows(picked)">{{ t('Công bố') }}<template v-if="picked.length"> ({{ picked.length }})</template></BaseButton>
       </template>
     </template>
   </ListToolbar>
+  <NoticeBox v-if="clashing.length">{{ t('Điểm vừa được lưu ở nơi khác, cần chọn giá trị giữ lại: {list}.', { list: clashing.map((draft) => draft.fullName).join(', ') }) }}</NoticeBox>
   <NoticeBox v-if="undecided.length">{{ t('Chưa công bố {count} sinh viên vì còn minh chứng bắt buộc đang chờ duyệt: {list}.', { count: undecided.length, list: undecided.join(', ') }) }}</NoticeBox>
   <NoticeBox v-if="data && !criteria.length">{{ t('Kế hoạch này không dùng điểm của phía bạn.') }}</NoticeBox>
 
@@ -169,9 +192,9 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
         </thead>
         <tbody>
           <template v-for="row in rows" :key="row.enrollmentId">
-          <tr class="border-t border-row hover:bg-hover" :class="{ 'bg-brand-soft': chosen.includes(row.enrollmentId) && canPublish(row) }">
+          <tr class="border-t border-row hover:bg-hover" :class="{ 'bg-brand-soft': chosen.includes(row.enrollmentId) && canPick(row) }">
             <td v-if="isLecturer" class="pick">
-              <input v-if="canPublish(row)" v-model="chosen" type="checkbox" class="check" :value="row.enrollmentId" :aria-label="t('Chọn {name}', { name: row.fullName })" />
+              <input v-if="canPick(row)" v-model="chosen" type="checkbox" class="check" :value="row.enrollmentId" :aria-label="t('Chọn {name}', { name: row.fullName })" />
             </td>
             <td class="student">
               <RouterLink :to="{ name: 'evaluation-detail', params: { id: row.enrollmentId }, query: isSuper ? { kind } : {} }" class="link text-base font-bold">{{ row.fullName }}</RouterLink>
@@ -207,17 +230,17 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
           </tr>
           <tr v-if="row.canEdit && opened.has(keyOf(row)) && drafts[keyOf(row)]" class="scoring">
             <td :colspan="isLecturer ? 9 : 4">
+              <SheetClashes class="clashes" :draft="drafts[keyOf(row)]!" :criteria="criteria" @settle="(field, takeTheirs) => settle(drafts[keyOf(row)]!, field, takeTheirs)" />
               <div class="sheet">
                 <div class="criteria">
                   <label v-for="criterion in criteria" :key="criterion.id" class="criterion">
                     <span class="leading-snug font-semibold">{{ criterion.name }}</span>
                     <span class="field">
                       <input
-                        v-model.number="drafts[keyOf(row)]!.scores[criterion.id]"
+                        v-model.number="drafts[keyOf(row)]!.typed.scores[criterion.id]"
                         class="input score tabular-nums"
                         type="number" inputmode="decimal" min="0" :max="criterion.maxScore" step="0.01" placeholder="0"
                         :aria-label="`${row.fullName}: ${criterion.name}`"
-                        @input="drafts[keyOf(row)]!.isDirty = true"
                       />
                       <span class="max" aria-hidden="true">/ {{ formatNumber(criterion.maxScore) }}</span>
                     </span>
@@ -228,7 +251,7 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
                     <span class="block text-muted">{{ t('Quy về thang 10') }}</span>
                     <strong class="block text-3xl leading-tight font-extrabold tabular-nums" :class="ownScore(row) === null ? 'text-muted' : 'text-brand-ink'">{{ formatScore(ownScore(row)) }}</strong>
                   </div>
-                  <BaseButton icon="send" :disabled="ownScore(row) === null" @click="submit(row)">{{ t('Nộp điểm') }}</BaseButton>
+                  <BaseButton icon="send" :disabled="ownScore(row) === null || openClashes(drafts[keyOf(row)]!).length > 0" @click="submit(row)">{{ t('Nộp điểm') }}</BaseButton>
                 </div>
               </div>
             </td>
@@ -254,6 +277,7 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
 /* The sheet keeps to the visible width while the table behind it scrolls sideways. */
 .frame { container-type: inline-size; }
 .sheet { position: sticky; left: 16px; display: flex; width: calc(100cqw - 32px); align-items: stretch; gap: 20px; padding: 16px 18px; border: 1px solid var(--color-hover-line); border-radius: 14px; background: var(--color-surface); box-shadow: var(--shadow-panel); }
+.clashes { position: sticky; left: 16px; width: calc(100cqw - 32px); margin-bottom: 12px; }
 .criteria { display: grid; flex: 1; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 16px; }
 .criterion { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
 .field { position: relative; display: block; }
@@ -280,6 +304,7 @@ const publishRows = (some: EvaluationRow[]) => publish(some, some.filter((row) =
   .gradebook .scoring { padding-top: 0; }
   .gradebook .scoring td { padding: 0; }
   .sheet { position: static; width: auto; padding: 14px; }
+  .clashes { position: static; width: auto; }
   .criteria { grid-template-columns: 1fr; gap: 12px; }
   .criterion { flex-direction: row; align-items: center; gap: 12px; }
   .field { width: 124px; flex: none; }

@@ -35,7 +35,7 @@ EduPractic quản lý trọn một đợt kiến tập sư phạm: lập kế ho
 
 **Trong phạm vi:** 12 trang nghiệp vụ của prototype, đăng nhập, phân quyền, nhật ký thao tác.
 
-**Bổ sung theo đặc tả chức năng ngày 16/12/2026:** nhật ký kiến tập từng ngày, tài liệu và biểu mẫu, trao đổi hai chiều trong hệ thống, sinh viên tự xác nhận có mặt, ý kiến chỉ đạo của lãnh đạo, giảng viên quyết định công bố kết quả, số liệu toàn trường và so sánh giữa các khóa, ngành, khoa, cơ sở, giảng viên đóng hoặc mở lại việc nhận bài. Các quy tắc tương ứng là BR-27 đến BR-34.
+**Bổ sung theo đặc tả chức năng ngày 16/12/2026:** nhật ký kiến tập từng tuần, tài liệu và biểu mẫu, trao đổi hai chiều trong hệ thống, sinh viên tự xác nhận có mặt, ý kiến chỉ đạo của lãnh đạo, giảng viên quyết định công bố kết quả, số liệu toàn trường và so sánh giữa các khóa, ngành, khoa, cơ sở, giảng viên đóng hoặc mở lại việc nhận bài. Các quy tắc tương ứng là BR-27 đến BR-34.
 
 **Yêu cầu bổ sung ngày 16/12/2026** gồm tìm kiếm và lọc, đánh số thứ tự, phân trang, chọn nhiều bản ghi, thao tác theo quyền, xuất Excel và PDF, in phiếu, chấm điểm và xếp loại. Xem [ma trận chức năng và cách nghiệm thu YC01–YC05](Yeu-cau-Cursor-EduPractic.md).
 
@@ -55,7 +55,7 @@ Các hạng mục chưa được yêu cầu gồm gửi email hoặc SMS, nhập
 | Lần nộp | `Submission` | Một lần nộp cho một hạng mục. Bị trả lại thì nộp lần mới, lần cũ vẫn giữ |
 | Phiếu đánh giá | `Evaluation` | Điểm theo tiêu chí của một phía: giảng viên hoặc cơ sở |
 | Kết quả | `EnrollmentResult` | Điểm tổng hợp và xếp loại cuối cùng: chờ công bố, tạm giữ hoặc đã công bố |
-| Nhật ký kiến tập | `JournalEntry` | Một ngày kiến tập của một sinh viên |
+| Nhật ký kiến tập | `JournalEntry` | Một tuần kiến tập của một sinh viên |
 | Tự xác nhận có mặt | `CheckIn` | Sinh viên báo mình có mặt. Điểm danh của người hướng dẫn mới là kết quả |
 | Tài liệu, biểu mẫu | `Document` | Tệp gửi cho cả đợt hoặc cho một nhóm |
 | Tin nhắn | `Message` | Một câu hỏi, trả lời trong cuộc trao đổi của sinh viên hoặc của nhóm |
@@ -127,8 +127,8 @@ Cột "Nơi bảo đảm" cho biết quy tắc được chặn ở đâu. **CSDL
 | BR-08 | Người phê duyệt không được là người đã trình kế hoạch đó | CSDL |
 | BR-09 | Sau khi trình duyệt, thông tin kế hoạch và cấu hình đánh giá bị khóa | Service |
 | BR-10 | Hoạt động phải nằm trong thời gian của kế hoạch, giờ kết thúc sau giờ bắt đầu | Service, CSDL (giờ) |
-| BR-11 | Đổi lịch hoặc hủy hoạt động sau công bố phải có lý do và gửi thông báo cho nhóm | Service, CSDL (lý do hủy) |
-| BR-12 | Chỉ điểm danh sinh viên đang thuộc nhóm, từ khi hoạt động bắt đầu, mỗi người một lần mỗi hoạt động | Service, CSDL (một lần) |
+| BR-11 | Đổi lịch hoặc hủy hoạt động sau công bố phải có lý do và gửi thông báo cho nhóm. Đã có điểm danh hoặc sinh viên tự báo có mặt thì không dời sang ngày khác, phải hủy và tạo buổi mới | Service, CSDL (lý do hủy) |
+| BR-12 | Chỉ điểm danh sinh viên đang thuộc nhóm, từ khi hoạt động bắt đầu, mỗi người một lần mỗi hoạt động. Điểm danh đã lưu sửa được nhưng không gỡ về "chưa điểm danh". Người khác vừa ghi thì phải đối chiếu trước khi ghi đè | Service, CSDL (một lần) |
 | BR-13 | Mỗi hạng mục chỉ có một lần nộp đang chờ duyệt hoặc đã xác nhận | CSDL |
 | BR-14 | Hạng mục do phía nào phụ trách thì đúng người của phía đó trong nhóm được duyệt. Yêu cầu bổ sung phải có lý do | Service, CSDL (lý do) |
 | BR-15 | Nộp sau hạn vẫn được nhận nhưng bị đánh dấu nộp muộn. Giảng viên phụ trách nhóm nhận thông báo nộp trễ, kể cả khi hạng mục do giáo viên cơ sở duyệt | Service |
@@ -144,12 +144,12 @@ Cột "Nơi bảo đảm" cho biết quy tắc được chặn ở đâu. **CSDL
 | BR-25 | Không xóa vật lý dữ liệu đã phát sinh liên kết, chỉ khóa hoặc ngừng sử dụng | CSDL |
 | BR-26 | Nhật ký thao tác không thể sửa hoặc xóa | CSDL |
 | BR-27 | Sinh viên tự xác nhận có mặt từ 30 phút trước giờ bắt đầu đến hết ngày diễn ra, khi người hướng dẫn chưa điểm danh. Điểm danh của người hướng dẫn là kết quả cuối cùng | Service, CSDL (một lần) |
-| BR-28 | Mỗi sinh viên có một nhật ký cho mỗi ngày, trong thời gian kiến tập và không ở tương lai. Đã nộp thì không sửa hoặc xóa được cho đến khi được yêu cầu sửa | CSDL (một ngày), Service |
+| BR-28 | Mỗi sinh viên có một nhật ký cho mỗi tuần (thứ Hai đến Chủ nhật) của thời gian kiến tập, không ở tương lai. Tuần 1 là tuần chứa ngày bắt đầu đợt. Nội dung có định dạng, danh sách và tối đa 5 ảnh. Đã nộp thì không sửa hoặc xóa được cho đến khi được yêu cầu sửa | CSDL (một tuần), Service |
 | BR-29 | Giáo viên cơ sở xác nhận nhật ký, giảng viên kiểm tra và ghi nhận xét, mỗi bên chỉ làm phần của mình trong nhóm mình phụ trách. Cả hai bên đều yêu cầu sửa được khi nhật ký chưa được xác nhận, phải có lý do | Service |
 | BR-30 | Cán bộ quản lý gửi tài liệu cho cả đợt hoặc một nhóm và gắn được biểu mẫu với hạng mục hồ sơ. Người hướng dẫn chỉ gửi cho nhóm mình phụ trách. Chỉ người tải lên hoặc cán bộ quản lý xóa được | Service |
 | BR-31 | Cuộc trao đổi của sinh viên gồm sinh viên đó, giảng viên và giáo viên cơ sở của nhóm, cán bộ quản lý. Cuộc trao đổi của nhóm gồm hai người hướng dẫn và cán bộ quản lý, sinh viên không thấy | Service |
 | BR-32 | Lãnh đạo gửi ý kiến chỉ đạo từ khi kế hoạch được trình. Mỗi ý kiến được phản hồi một lần, không sửa, không xóa | Service |
-| BR-33 | Giảng viên phụ trách nhóm quyết định công bố hay tạm giữ kết quả. Tạm giữ phải có lý do, cán bộ quản lý thấy lý do, sinh viên chỉ thấy là chưa công bố. Cán bộ quản lý công bố thay được, nhưng công bố hàng loạt bỏ qua kết quả đang tạm giữ | Service, CSDL (lý do) |
+| BR-33 | Giảng viên phụ trách nhóm quyết định công bố hay tạm giữ kết quả. Tạm giữ phải có lý do, cán bộ quản lý thấy lý do, sinh viên chỉ thấy là chưa công bố. Cán bộ quản lý công bố thay được, nhưng công bố hàng loạt và "chọn tất cả" bỏ qua kết quả đang tạm giữ | Service, CSDL (lý do) |
 | BR-34 | Giảng viên đóng hoặc mở lại việc nhận một hạng mục, riêng cho từng nhóm mình phụ trách. Khi đã đóng, sinh viên không nộp hoặc thu hồi được và người duyệt không yêu cầu bổ sung được. Bài đã nộp vẫn được xác nhận. Sinh viên chưa nộp nhận thông báo khi đóng và khi mở lại | Service |
 
 Quy tắc BR-35 đến BR-42 về bài tập sau buổi nằm ở [tài liệu 13](13-bai-tap-sau-buoi.md).

@@ -25,6 +25,15 @@ export const fromDay = (value: string) => new Date(`${value}T00:00:00Z`);
 /** Today in Vietnam, comparable with a DATE column. */
 export const today = () => fromDay(dayOf(new Date()));
 
+const DAY = 86_400_000;
+/** The Monday of the week that holds this DATE. */
+export const mondayOf = (day: Date) => new Date(day.getTime() - ((day.getUTCDay() + 6) % 7) * DAY);
+export const sundayOf = (day: Date) => new Date(mondayOf(day).getTime() + 6 * DAY);
+/** Week 1 is the calendar week in which the placement starts. */
+export const weekNumber = (planStart: Date, weekStart: Date) => Math.round((weekStart.getTime() - mondayOf(planStart).getTime()) / (7 * DAY)) + 1;
+/** 2 (21/12/2026 – 27/12/2026) */
+export const formatWeek = (planStart: Date, weekStart: Date) => `${weekNumber(planStart, weekStart)} (${formatDate(weekStart)} – ${formatDate(sundayOf(weekStart))})`;
+
 export const userCode = (seq: number) => `TK${String(seq).padStart(3, '0')}`;
 export const activityCode = (seq: number) => `HD${String(seq).padStart(2, '0')}`;
 export const notificationCode = (seq: number) => `TB${String(seq).padStart(3, '0')}`;

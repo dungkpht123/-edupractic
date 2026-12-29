@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, toValue, watch, type MaybeRefOrGetter } from 'vue';
 import { EVERYTHING } from '@/api/client';
 import type { Paged, PlanRow, PlanStatus } from '@/api/types';
 import { usePlanStore } from '@/stores/plan';
@@ -6,6 +6,12 @@ import { useSessionStore } from '@/stores/session';
 import { useApiQuery } from './useApiQuery';
 
 const preferred: PlanStatus[] = ['PUBLISHED', 'APPROVED', 'SUBMITTED', 'DRAFT', 'CLOSED', 'CANCELLED'];
+
+/** The top bar follows the record on screen, so a link or Back never shows one plan and reads or writes another. */
+export function useRecordPlan(planId: MaybeRefOrGetter<string | undefined>) {
+  const store = usePlanStore();
+  watch(() => toValue(planId), (id) => { if (id) store.select(id); }, { immediate: true });
+}
 
 /** The plan chosen in the top bar. Until the user chooses, the running one is used. */
 export function useCurrentPlan() {

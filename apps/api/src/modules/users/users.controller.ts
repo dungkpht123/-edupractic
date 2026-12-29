@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Patch, Post, Put, Query } from '@nestj
 import { Id } from '../../common/dto.ts';
 import type { Role } from '../../generated/prisma/enums.ts';
 import { Access, OFFICE } from '../auth/access.ts';
-import { AuditExportQuery, AuditQuery, CreateUserDto, PersonDto, RolesDto, UsersExportQuery, UsersQuery } from './users.dto.ts';
+import { AuditExportQuery, AuditQuery, CreateUserDto, RolesDto, UpdateUserDto, UsersExportQuery, UsersQuery } from './users.dto.ts';
 import { UsersService } from './users.service.ts';
 
 const READERS: Role[] = ['ADMIN', ...OFFICE];
@@ -15,7 +15,7 @@ export class UsersController {
   @Access(...READERS) @Get('users') list(@Query() query: UsersQuery) { return this.users.list(query); }
   @Access(...READERS) @Get('users/export') exportUsers(@Query() query: UsersExportQuery) { return this.users.exportUsers(query); }
   @Access(...EDITORS) @Post('users') create(@Body() dto: CreateUserDto) { return this.users.create(dto); }
-  @Access(...EDITORS) @Patch('users/:id') update(@Id() id: string, @Body() dto: PersonDto) { return this.users.update(id, dto); }
+  @Access(...EDITORS) @Patch('users/:id') update(@Id() id: string, @Body() dto: UpdateUserDto) { return this.users.update(id, dto); }
   @Access(...EDITORS) @Put('users/:id/roles') setRoles(@Id() id: string, @Body() dto: RolesDto) { return this.users.setRoles(id, dto.roles); }
   /** The temporary password is shown in this answer only. */
   @Access(...EDITORS) @Post('users/:id/activate') @HttpCode(200) activate(@Id() id: string) { return this.users.activate(id); }

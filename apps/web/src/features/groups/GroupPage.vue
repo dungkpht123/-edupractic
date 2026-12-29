@@ -13,6 +13,7 @@ import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
 import { useDetailTitle } from '@/composables/pageTitle';
 import { useApiQuery } from '@/composables/useApiQuery';
+import { useRecordPlan } from '@/composables/useCurrentPlan';
 import { t } from '@/lib/i18n';
 import { useSessionStore } from '@/stores/session';
 import AddMembers from './AddMembers.vue';
@@ -23,6 +24,7 @@ const route = useRoute();
 const { data: group, error } = useApiQuery<GroupDetail>(`/groups/${route.params.id}`);
 const { data: plan } = useApiQuery<PlanDetail>(() => (group.value ? `/plans/${group.value.planId}` : null));
 useDetailTitle(() => group.value?.name);
+useRecordPlan(() => group.value?.planId);
 
 const canEdit = computed(() => session.acts('MANAGER') && ['APPROVED', 'PUBLISHED'].includes(plan.value?.status ?? ''));
 const isStudent = computed(() => session.role === 'STUDENT');

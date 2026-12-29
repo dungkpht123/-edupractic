@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { CalendarDays, Check, ChevronDown, GraduationCap } from '@lucide/vue';
 import { nextTick, useId, useTemplateRef, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { mayLeave } from '@/composables/leave';
 import { useMenu } from '@/composables/useMenu';
 import { useCurrentPlan } from '@/composables/useCurrentPlan';
 import { t } from '@/lib/i18n';
 
 const { plans, plan, planId, select } = useCurrentPlan();
+const route = useRoute();
+const router = useRouter();
 const open = useMenu();
 const listId = useId();
 const toggle = useTemplateRef<HTMLButtonElement>('toggle');
@@ -24,9 +28,19 @@ function close() {
   toggle.value?.focus({ preventScroll: true });
 }
 
-function choose(id: string) {
-  select(id);
+/** A record on screen belongs to the plan that is left: its page closes, and its id leaves the address. */
+const detailPages = ['evaluation-detail', 'students-detail', 'groups-detail'];
+async function choose(id: string) {
   close();
+  if (id === planId.value || !(await mayLeave())) return;
+  if (detailPages.includes(String(route.name))) {
+    await router.push({ name: route.meta.page! });
+  } else {
+    const { thread: _thread, item: _item, activity, open: _open, groupId: _group, requirementId: _requirement, page: _page, search, ...query } = route.query;
+    // The schedule searches for the activity it was opened with.
+    await router.replace({ query: { ...query, ...(search && !activity ? { search } : {}) } });
+  }
+  select(id);
 }
 
 function step(direction: number) {

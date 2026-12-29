@@ -28,8 +28,8 @@ const sameRoles = () => props.user!.roles.length === form.roles.length && form.r
 const save = useAction(
   async () => {
     if (!props.user) return api.post('/users', form);
-    await api.patch(`/users/${props.user.id}`, form);
-    if (!sameRoles()) await api.put(`/users/${props.user.id}/roles`, { roles: form.roles });
+    // One request, so a refused role leaves the other details as they were.
+    await api.patch(`/users/${props.user.id}`, { fullName: form.fullName, email: form.email, phone: form.phone, ...(sameRoles() ? {} : { roles: form.roles }) });
     if (props.user.id === session.user!.id) await session.reload();
   },
   { inline: true, success: () => (props.user ? t('Đã lưu tài khoản.') : t('Đã tạo tài khoản. Bấm Kích hoạt để cấp mật khẩu tạm.')), done: () => emit('close') },

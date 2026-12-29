@@ -22,6 +22,13 @@ rectangle "EduPractic" {
   usecase "Mở lại phiếu\nkèm lý do" as REOPEN
   usecase "UC20 Xem nhận xét\nvà kết quả của mình" as UC20
   usecase "UC22 Soạn và gửi\nthông báo" as UC22
+  usecase "UC26 Viết, nộp,\nxác nhận nhật ký tuần" as UC26
+  usecase "UC27 Tự xác nhận\ncó mặt" as UC27
+  usecase "UC28 Quản lý biểu mẫu,\ngửi tài liệu" as UC28
+  usecase "UC29 Hỏi đáp,\ntrao đổi" as UC29
+  usecase "UC31 Xem bảng điểm\ncủa nhóm" as UC31
+  usecase "UC33 Đóng, mở lại\nnhận bài" as UC33
+  usecase "UC34 Giao, nộp và duyệt\nbài tập sau buổi" as UC34
 }
 
 supervisor <|-- lecturer
@@ -30,20 +37,32 @@ supervisor <|-- mentor
 student --> VIEW
 student --> UC15
 student --> UC20
+student --> UC26
+student --> UC27
+student --> UC29
+student --> UC34
 
 supervisor --> UC14
 supervisor --> UC16
 supervisor --> UC17
 supervisor --> UC18
 supervisor --> VIEW
+supervisor --> UC26
+supervisor --> UC28
+supervisor --> UC29
+supervisor --> UC34
 lecturer --> UC13
 lecturer --> UC22
 lecturer --> UC19
+lecturer --> UC31
+lecturer --> UC33
 
 UC13 <-- manager
 UC19 <-- manager
 UC22 <-- manager
 REOPEN <-- manager
+manager --> UC28
+manager --> UC29
 
 REVISE ..> UC16 : <<extend>>
 REOPEN ..> UC18 : <<extend>>

@@ -13,7 +13,7 @@ import { type Db, PrismaService } from '../../db/prisma.service.ts';
 import { active, identityRow, person, studentIdentity } from '../../db/rows.ts';
 import { enrollmentScope, getEnrollment, getPlan, isOffice, lockEnrollments, lockPlan } from '../../db/scope.ts';
 import type { Evaluation, InternshipPlan } from '../../generated/prisma/client.ts';
-import type { ResultStatus, SupervisorKind } from '../../generated/prisma/enums.ts';
+import type { ResultStatus, SubmissionStatus, SupervisorKind } from '../../generated/prisma/enums.ts';
 import type { ResultsExportQuery, ResultsQuery } from './evaluation.dto.ts';
 
 const numberOrNull = (value: unknown) => (value === null || value === undefined ? null : Number(value));
@@ -40,15 +40,25 @@ export class ResultsService {
 
   async list(planId: string, query: ResultsQuery): Promise<Paged<ResultRow>> {
     const plan = await getPlan(this.db, planId);
-    const records = await this.db.enrollment.findMany({
-      where: { planId: plan.id, ...active },
-      include: { ...studentIdentity, evaluations: true, result: { include: { gradeLevel: true } } },
-      orderBy: { student: { studentCode: 'asc' } },
-    });
+    const [required, records] = await Promise.all([
+      this.db.evidenceRequirement.findMany({ where: { planId: plan.id, isMandatory: true }, orderBy: { dueAt: 'asc' }, select: { id: true, title: true } }),
+      this.db.enrollment.findMany({
+        where: { planId: plan.id, ...active },
+        include: {
+          ...studentIdentity, evaluations: true, result: { include: { gradeLevel: true } },
+          submissions: { where: { status: { in: ['SUBMITTED', 'CONFIRMED'] }, requirement: { isMandatory: true } }, select: { requirementId: true, status: true } },
+        },
+        orderBy: { student: { studentCode: 'asc' } },
+      }),
+    ]);
+    const evidence = (submissions: { requirementId: string; status: SubmissionStatus }[]): Pick<ResultRow, 'evidence' | 'missingEvidence'> => {
+      const missing = required.filter(({ id }) => !submissions.some((row) => row.requirementId === id && row.status === 'CONFIRMED')).map(({ title }) => title);
+      return { evidence: submissions.some((row) => row.status === 'SUBMITTED') ? 'WAITING' : missing.length ? 'MISSING' : 'COMPLETE', missingEvidence: missing };
+    };
     const rows = records.map<ResultRow>((e) => ({
       ...identityRow(e), lecturerForm: formCell(formOf(e.evaluations, 'LECTURER')), mentorForm: formCell(formOf(e.evaluations, 'MENTOR')),
       finalScore: numberOrNull(e.result?.finalScore), ...(e.result ? letterFor(Number(e.result.finalScore)) : { letter: null, point: null }), gradeLabel: e.result?.gradeLevel.label ?? null,
-      status: e.result?.status ?? 'NONE', holdReason: e.result?.holdReason ?? null,
+      status: e.result?.status ?? 'NONE', holdReason: e.result?.holdReason ?? null, ...evidence(e.submissions),
     }));
     const data = rows.filter((row) => !query.status || row.status === query.status);
     return { ...page(query, data, (row) => [row.studentCode, row.fullName, row.groupName, row.gradeLabel]), counts: countBy(rows, (row) => row.status) };

@@ -17,7 +17,7 @@ import type { Role } from '../../generated/prisma/enums.ts';
 import { AuthService } from '../auth/auth.service.ts';
 import { hashPassword, randomPassword } from '../auth/passwords.ts';
 import { createAccount, updateAccount } from './accounts.ts';
-import type { AuditExportQuery, AuditQuery, CreateUserDto, PersonDto, UsersExportQuery, UsersQuery } from './users.dto.ts';
+import type { AuditExportQuery, AuditQuery, CreateUserDto, UpdateUserDto, UsersExportQuery, UsersQuery } from './users.dto.ts';
 
 const withRoles = { roles: { select: { role: true }, orderBy: { role: 'asc' } } } satisfies Prisma.UserInclude;
 const userRow = (u: Prisma.UserGetPayload<{ include: typeof withRoles }>): UserRow => ({
@@ -67,34 +67,38 @@ export class UsersService {
     });
   }
 
-  update(id: string, dto: PersonDto) {
+  /** Details and roles of one form are saved together, or not at all. */
+  update(id: string, { roles, ...dto }: UpdateUserDto) {
     return this.db.write(async (tx) => {
-      const { username, fullName, email, phone } = await this.find(tx, id);
+      const { username, fullName, email, phone, roles: held } = await this.find(tx, id);
+      if (roles && !(roles.length === held.length && held.every(({ role }) => roles.includes(role)))) await this.changeRoles(tx, id, roles);
       await updateAccount(tx, id, dto);
       await audit(tx, 'user.update', stored('Cập nhật tài khoản {username}', { username }), { entityId: id, before: { fullName, email, phone }, after: dto });
     });
   }
 
   setRoles(id: string, roles: Role[]) {
+    return this.db.write((tx) => this.changeRoles(tx, id, roles));
+  }
+
+  private async changeRoles(tx: Db, id: string, roles: Role[]) {
     checkRoles(roles);
     protectAdmins(roles);
     if (id === currentUser().id && context().role !== 'SUPER_ADMIN') rule(t('Bạn không thể tự thay đổi vai trò của mình.'));
-    return this.db.write(async (tx) => {
-      const user = await this.find(tx, id);
-      const before = user.roles.map((row) => row.role);
-      if ((roles.includes('SUPER_ADMIN') || before.includes('SUPER_ADMIN')) && context().role !== 'SUPER_ADMIN') {
-        rule(t('Chỉ quản trị cấp cao mới cấp vai trò này.'));
-      }
-      if (id === currentUser().id && before.includes('ADMIN') && !roles.includes('ADMIN')) rule(t('Bạn không thể tự bỏ vai trò Quản trị viên của mình.'));
-      if (id === currentUser().id && before.includes('SUPER_ADMIN') && !roles.includes('SUPER_ADMIN')) rule(t('Bạn không thể tự bỏ vai trò Quản trị cấp cao của mình.'));
-      const profiles = { STUDENT: user.studentProfile, LECTURER: user.lecturerProfile, MENTOR: user.mentorProfile };
-      if (Object.entries(profiles).some(([role, profile]) => roles.includes(role as Role) && !profile)) {
-        rule(t('Người này chưa có hồ sơ phù hợp với vai trò. Cán bộ quản lý cần tạo hồ sơ trước.'));
-      }
-      await tx.userRole.deleteMany({ where: { userId: id, role: { notIn: roles } } });
-      await tx.userRole.createMany({ data: roles.filter((role) => !before.includes(role)).map((role) => ({ userId: id, role, grantedById: currentUser().id })) });
-      await audit(tx, 'user.roles', stored('Thay đổi vai trò của {username}', { username: user.username }), { entityId: id, before: { roles: before }, after: { roles } });
-    });
+    const user = await this.find(tx, id);
+    const before = user.roles.map((row) => row.role);
+    if ((roles.includes('SUPER_ADMIN') || before.includes('SUPER_ADMIN')) && context().role !== 'SUPER_ADMIN') {
+      rule(t('Chỉ quản trị cấp cao mới cấp vai trò này.'));
+    }
+    if (id === currentUser().id && before.includes('ADMIN') && !roles.includes('ADMIN')) rule(t('Bạn không thể tự bỏ vai trò Quản trị viên của mình.'));
+    if (id === currentUser().id && before.includes('SUPER_ADMIN') && !roles.includes('SUPER_ADMIN')) rule(t('Bạn không thể tự bỏ vai trò Quản trị cấp cao của mình.'));
+    const profiles = { STUDENT: user.studentProfile, LECTURER: user.lecturerProfile, MENTOR: user.mentorProfile };
+    if (Object.entries(profiles).some(([role, profile]) => roles.includes(role as Role) && !profile)) {
+      rule(t('Người này chưa có hồ sơ phù hợp với vai trò. Cán bộ quản lý cần tạo hồ sơ trước.'));
+    }
+    await tx.userRole.deleteMany({ where: { userId: id, role: { notIn: roles } } });
+    await tx.userRole.createMany({ data: roles.filter((role) => !before.includes(role)).map((role) => ({ userId: id, role, grantedById: currentUser().id })) });
+    await audit(tx, 'user.roles', stored('Thay đổi vai trò của {username}', { username: user.username }), { entityId: id, before: { roles: before }, after: { roles } });
   }
 
   activate(id: string) {

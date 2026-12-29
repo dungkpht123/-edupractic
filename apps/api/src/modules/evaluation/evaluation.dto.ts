@@ -6,6 +6,8 @@ export class ScoresDto {
   /** Criterion id to score. An empty value means "not scored yet". */
   @IsObject() scores: Record<string, unknown> = {};
   @OptionalText() comment: string | null = null;
+  /** The `version` this was typed over. Without it nothing is compared. */
+  @OptionalText(40) version?: string | null;
   /** Super Admin chooses the side. Other roles ignore this and keep their own. */
   @OptionalOneOf(SupervisorKind) kind?: SupervisorKind;
 }

@@ -68,7 +68,8 @@ async function copy() {
 
 function submit() {
   if (issued.value) emit('close');
-  else if (!codePending.value && form.username) save.execute();
+  // Only a new account waits for its code.
+  else if (props.mentor || (!codePending.value && form.username)) save.execute();
 }
 </script>
 

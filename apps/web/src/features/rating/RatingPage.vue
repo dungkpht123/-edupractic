@@ -32,12 +32,20 @@ const overall = ref(0);
 const hover = ref(0);
 const comment = ref('');
 const thanks = ref(false);
-watch(mine, (value) => {
+// What the form showed after it was last loaded or sent. A reload leaves the form alone once it was changed after that.
+const answers = () => JSON.stringify([overall.value, comment.value, scores]);
+let settled = answers();
+watch([mine, () => session.user?.id], ([value, userId], [, previousId]) => {
+  if (userId !== previousId) {
+    reset();
+    settled = answers();
+  }
+  if (answers() !== settled) return;
   for (const criterion of siteCriteria) scores[criterion] = value?.rating?.scores.find((row) => row.criterion === criterion)?.stars ?? 0;
   overall.value = value?.rating?.stars ?? 0;
   comment.value = value?.rating?.comment ?? '';
+  settled = answers();
 }, { immediate: true });
-watch(() => session.user?.id, () => reset());
 
 const answered = computed(() => siteCriteria.filter((criterion) => scores[criterion] > 0).length);
 const progress = computed(() => Math.round((answered.value / siteCriteria.length) * 100));
@@ -52,14 +60,17 @@ function reset() {
 }
 
 const send = useAction(
-  () => api.put('/site-ratings/mine', {
-    stars: overall.value,
-    scores: siteCriteria.map((criterion) => ({ criterion, stars: scores[criterion] })),
-    comment: comment.value,
-  }),
-  { done: () => { thanks.value = true; } },
+  async () => {
+    const sent = answers();
+    await api.put('/site-ratings/mine', {
+      stars: overall.value,
+      scores: siteCriteria.map((criterion) => ({ criterion, stars: scores[criterion] })),
+      comment: comment.value,
+    });
+    settled = sent;
+  },
+  { done: () => { thanks.value = answers() === settled; } },
 );
-
 </script>
 
 <template>

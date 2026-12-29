@@ -22,6 +22,9 @@ export class EvidenceController {
   @Access(...STAFF) @Get('plans/:id/submissions/export') exportList(@Id() id: string, @Query() query: EvidenceExportQuery) { return this.evidence.exportList(id, query); }
   @Access(...EVERYONE) @Get('enrollments/:id/submissions') ofStudent(@Id() id: string) { return this.evidence.ofStudent(id); }
 
+  /** Which plan an item belongs to, so a link from a notice can open the right one. */
+  @Access(...EVERYONE) @Get('requirements/:id') requirement(@Id() id: string) { return this.evidence.requirement(id); }
+
   @Access('STUDENT') @Post('enrollments/:id/requirements/:requirementId/submissions')
   @ApiConsumes('multipart/form-data') @UseInterceptors(FilesInterceptor('files', MAX_FILES + 1, uploads))
   submit(@Id() id: string, @Id('requirementId') requirementId: string, @Body() dto: SubmitDto, @UploadedFiles() files: Express.Multer.File[] = []) {

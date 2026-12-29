@@ -28,13 +28,13 @@ const revise = useAction((row: HomeworkStudentRow) => api.post(`/homework-submis
   <ul v-else class="mt-3">
     <li v-for="row in data.data" :key="row.enrollmentId" class="border-t border-row py-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div><b class="block text-base">{{ row.fullName }}</b><span class="text-xs text-muted">{{ row.studentCode }}</span></div>
+        <div><b class="block text-base">{{ row.fullName }}</b><span class="text-xs text-muted">{{ row.studentCode }}<template v-if="row.hasLeft"> · {{ t('Đã chuyển nhóm sau khi nộp') }}</template></span></div>
         <StatusPill kind="homework" :value="row.status" />
       </div>
       <HomeworkAttempts v-if="row.attempts.length" :attempts="row.attempts" class="mt-2.5" />
       <div v-if="row.canReview" class="mt-2.5 flex flex-wrap items-start gap-2">
-        <textarea v-model="comments[row.enrollmentId]" class="input min-h-10! min-w-[220px] flex-1" rows="1" maxlength="1000" :placeholder="t('Nhận xét, bắt buộc khi yêu cầu sửa')" :aria-label="t('Nhận xét cho {name}', { name: row.fullName })" />
-        <BaseButton icon="sendBack" variant="light" :disabled="!comments[row.enrollmentId]?.trim() || pass.pending || revise.pending" @click="revise.execute(row)">{{ t('Yêu cầu sửa') }}</BaseButton>
+        <textarea v-model="comments[row.enrollmentId]" class="input min-h-10! min-w-[220px] flex-1" rows="1" maxlength="1000" :placeholder="row.hasLeft ? t('Nhận xét') : t('Nhận xét, bắt buộc khi yêu cầu sửa')" :aria-label="t('Nhận xét cho {name}', { name: row.fullName })" />
+        <BaseButton v-if="!row.hasLeft" icon="sendBack" variant="light" :disabled="!comments[row.enrollmentId]?.trim() || pass.pending || revise.pending" @click="revise.execute(row)">{{ t('Yêu cầu sửa') }}</BaseButton>
         <BaseButton icon="confirm" :disabled="pass.pending || revise.pending" @click="pass.execute(row)">{{ t('Đạt') }}</BaseButton>
       </div>
     </li>

@@ -12,6 +12,10 @@ start
 :Lập lịch hoạt động của nhóm;
 |Sinh viên|
 :Tham gia hoạt động;
+if (Người hướng dẫn chưa điểm danh?) then (Có)
+  :Tự xác nhận có mặt;
+else (Không)
+endif
 |Giáo viên cơ sở|
 :Xác nhận tham gia,
 gửi nhận xét;
@@ -57,5 +61,13 @@ endif
 |Cán bộ quản lý|
 :Kết thúc kế hoạch,
 khóa dữ liệu của đợt;
+note left
+  Các luồng độc lập trong thời gian triển khai:
+  - Sinh viên viết một nhật ký mỗi tuần; giáo viên cơ sở xác nhận,
+    giảng viên kiểm tra. Có thể yêu cầu sửa kèm lý do.
+  - Người hướng dẫn có thể giao bài sau buổi; sinh viên nộp link/tệp,
+    người giao duyệt hoặc yêu cầu sửa. Bài tập không ảnh hưởng kết quả.
+  - Sinh viên và người hướng dẫn trao đổi qua tin nhắn trong hệ thống.
+end note
 stop
 @enduml

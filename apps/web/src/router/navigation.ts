@@ -62,7 +62,7 @@ export const navigation: { heading: Label; pages: PageDef[] }[] = [
       },
       {
         name: 'journal', path: '/journal', title: 'Nhật ký kiến tập', icon: NotebookPen, roles: participants, permits: ['journal.view'], needsPlan: true,
-        description: 'Sinh viên ghi nhật ký từng ngày; giáo viên cơ sở xác nhận, giảng viên kiểm tra.',
+        description: 'Sinh viên ghi nhật ký từng tuần; giáo viên cơ sở xác nhận, giảng viên kiểm tra.',
       },
       {
         name: 'tracking', path: '/tracking', title: 'Theo dõi & minh chứng', icon: FolderCheck, roles: participants, permits: ['evidence.staff', 'evidence.own'], needsPlan: true,

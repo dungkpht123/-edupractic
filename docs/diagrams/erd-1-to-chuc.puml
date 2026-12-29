@@ -25,6 +25,10 @@ entity user_roles {
   * user_id : uuid <<PK,FK>>
   * role : role <<PK>>
 }
+entity role_permissions {
+  * role : role <<PK>>
+  * code : varchar <<PK>>
+}
 entity refresh_tokens {
   * id : uuid <<PK>>
   --
@@ -117,8 +121,17 @@ entity enrollments {
   (group_id, plan_id) <<FK>>
   * status : enrollment_status
 }
+entity group_memberships {
+  * id : uuid <<PK>>
+  --
+  * enrollment_id : uuid <<FK>>
+  * group_id : uuid <<FK>>
+  * joined_at : timestamptz
+  left_at : timestamptz
+}
 
 users ||--o{ user_roles
+users |o--o{ user_roles : grants
 users ||--o{ refresh_tokens
 users ||--o| student_profiles
 users ||--o| lecturer_profiles
@@ -137,4 +150,6 @@ mentor_profiles |o--o{ internship_groups
 internship_groups |o--o{ enrollments
 student_profiles ||--o{ enrollments
 internship_plans ||--o{ enrollments
+internship_groups ||--o{ group_memberships
+enrollments ||--o{ group_memberships
 @enduml

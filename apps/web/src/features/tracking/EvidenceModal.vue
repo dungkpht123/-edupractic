@@ -6,6 +6,7 @@ import type { EvidenceItem, Items, SubmissionFile } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import NoticeBox from '@/components/NoticeBox.vue';
 import BaseModal from '@/components/BaseModal.vue';
+import EmptyState from '@/components/EmptyState.vue';
 import FormError from '@/components/FormError.vue';
 import FormField from '@/components/FormField.vue';
 import LoadState from '@/components/LoadState.vue';
@@ -56,7 +57,8 @@ const message = computed(() => submit.error || recall.error || accept.error || r
 
 <template>
   <BaseModal :title="item?.title ?? t('Minh chứng')" wide :keep-open="item?.canSubmit || item?.canReview" @close="emit('close')">
-    <LoadState v-if="!item" :error="error" />
+    <LoadState v-if="!data" :error="error" />
+    <EmptyState v-else-if="!item">{{ t('Không tìm thấy hạng mục này. Có thể hạng mục đã bị xóa hoặc thuộc đợt khác.') }}</EmptyState>
     <template v-else>
       <p class="text-sm leading-relaxed text-muted">
         <template v-if="studentName"><b class="text-ink">{{ studentName }}</b> · </template>

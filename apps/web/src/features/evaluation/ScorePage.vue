@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { api } from '@/api/client';
 import type { EvaluationForm, SupervisorKind } from '@/api/types';
@@ -11,14 +11,18 @@ import NoticeBox from '@/components/NoticeBox.vue';
 import SegmentedControl from '@/components/SegmentedControl.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { ask } from '@/composables/confirm';
+import { confirmDiscard, useLeaveGuard } from '@/composables/leave';
 import { useDetailTitle } from '@/composables/pageTitle';
 import { useAction } from '@/composables/useAction';
 import { useApiQuery } from '@/composables/useApiQuery';
+import { useRecordPlan } from '@/composables/useCurrentPlan';
 import { formatDateTime, formatNumber, formatScore } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { supervisorLabel } from '@/lib/labels';
 import { sideScore } from '@/lib/score';
+import { copySheet, type Draft, isDirty, openClashes, refreshDraft, settle, type Sheet, startDraft, toSheet } from '@/lib/scoreSheet';
 import { useSessionStore } from '@/stores/session';
+import SheetClashes from './SheetClashes.vue';
 
 const session = useSessionStore();
 const route = useRoute();
@@ -29,33 +33,58 @@ const formQuery = computed(() => (session.role === 'SUPER_ADMIN' ? { kind: kind.
 const { data: form, error } = useApiQuery<EvaluationForm>(`/enrollments/${id}/evaluation`, formQuery);
 useDetailTitle(() => (form.value ? t('Phiếu đánh giá: {name}', { name: form.value.fullName }) : undefined));
 
-// Filled once. A background refetch must not overwrite scores that are being typed.
-const draft = ref<{ scores: Record<string, number | ''>; comment: string }>();
+useRecordPlan(() => form.value?.planId);
+
+// One draft per side, so a super administrator can look at the other side without losing what was typed.
+const drafts = reactive<Partial<Record<SupervisorKind, Draft>>>({});
 watch(form, (value) => {
-  if (!value || draft.value) return;
-  draft.value = { scores: Object.fromEntries(value.criteria.map((c) => [c.id, c.score ?? ''])), comment: value.comment ?? '' };
+  if (!value) return;
+  const latest = toSheet(value.criteria.map((c) => [c.id, c.score]), value);
+  const draft = drafts[value.evaluatorKind];
+  drafts[value.evaluatorKind] = draft && value.canEdit ? refreshDraft(draft, latest) : startDraft(latest);
 }, { immediate: true });
-watch(kind, () => { draft.value = undefined; });
+// The previous side stays in `form` while the other one loads.
+const draft = computed(() => (form.value && (session.role !== 'SUPER_ADMIN' || form.value.evaluatorKind === kind.value) ? drafts[form.value.evaluatorKind] : undefined));
+const hasClash = computed(() => !!draft.value && openClashes(draft.value).length > 0);
+const unsaved = () => Object.values(drafts).filter(isDirty);
+useLeaveGuard(async () => {
+  if (!unsaved().length) return true;
+  if (!(await confirmDiscard(t('Phiếu có thay đổi chưa lưu. Rời trang sẽ mất phần này.')))) return false;
+  for (const one of unsaved()) Object.assign(one, startDraft(one.saved));
+  return true;
+});
 
 const total = computed(() => {
-  const scores = form.value?.criteria.map((c) => draft.value?.scores[c.id]) ?? [];
+  const scores = form.value?.criteria.map((c) => draft.value?.typed.scores[c.id]) ?? [];
   return scores.length > 0 && scores.every((score) => typeof score === 'number')
     ? sideScore(scores as number[], form.value!.criteria.map((c) => c.maxScore))
     : null;
 });
-const scores = () => (session.role === 'SUPER_ADMIN' ? { ...draft.value, kind: kind.value } : draft.value);
-const save = useAction(() => api.put(`/enrollments/${id}/evaluation`, scores()), { success: 'Đã lưu phiếu nháp.' });
-const submit = () =>
+const toSend = ({ typed, saved }: Draft): Sheet => ({ ...copySheet(typed), version: saved.version });
+const body = (sheet: Sheet, side: SupervisorKind) => ({ ...sheet, ...(session.role === 'SUPER_ADMIN' ? { kind: side } : {}) });
+const save = useAction(async () => {
+  const side = form.value!.evaluatorKind;
+  const sent = toSend(draft.value!);
+  const { version } = await api.put<{ version: string }>(`/enrollments/${id}/evaluation`, body(sent, side));
+  Object.assign(drafts[side]!, { saved: { ...sent, version }, clashes: [] });
+}, { success: 'Đã lưu phiếu nháp.' });
+const submit = () => {
+  // Exactly what the question shows is handed in, also when newer scores arrive while it is open.
+  const side = form.value!.evaluatorKind;
+  const sent = toSend(draft.value!);
   ask({
     title: t('Nộp phiếu đánh giá'),
     message: t('Nộp phiếu của {name} với điểm {score}? Sau khi nộp, chỉ cán bộ quản lý mới mở lại được.', { name: form.value!.fullName, score: formatScore(total.value) }),
     confirmLabel: t('Nộp phiếu'),
     success: 'Đã nộp phiếu đánh giá.',
     run: async () => {
-      await api.post(`/enrollments/${id}/evaluation/submit`, scores());
-      await router.push({ name: 'evaluation' });
+      await api.post(`/enrollments/${id}/evaluation/submit`, body(sent, side));
+      drafts[side] = startDraft(sent);
+      // The other side still holds something unsaved, so this screen stays.
+      if (!unsaved().length) await router.push({ name: 'evaluation' });
     },
   });
+};
 </script>
 
 <template>
@@ -69,7 +98,7 @@ const submit = () =>
     </template>
     <NoticeBox v-if="form.missingEvidence.length">{{ t('Minh chứng bắt buộc chưa được xác nhận: {list}.', { list: form.missingEvidence.join(', ') }) }}</NoticeBox>
     <p v-if="form.criteria.length === 0" class="py-8 text-center text-base text-muted">{{ t('Kế hoạch này không dùng điểm của phía bạn.') }}</p>
-    <form v-else @submit.prevent="submit">
+    <form v-else @submit.prevent="hasClash || submit()">
       <div class="overflow-x-auto">
         <table class="table-lines">
           <thead>
@@ -85,7 +114,7 @@ const submit = () =>
               <td class="px-[11px] py-3 text-center text-base tabular-nums">{{ formatNumber(criterion.maxScore) }}</td>
               <td class="px-[11px] py-3 text-center">
                 <input
-                  v-model.number="draft.scores[criterion.id]"
+                  v-model.number="draft.typed.scores[criterion.id]"
                   class="input text-center tabular-nums"
                   type="number"
                   min="0"
@@ -106,10 +135,11 @@ const submit = () =>
           </tfoot>
         </table>
       </div>
-      <FormField label="Nhận xét chung" optional class="mt-3"><textarea v-model="draft.comment" class="input" maxlength="2000" :disabled="!form.canEdit" /></FormField>
+      <FormField label="Nhận xét chung" optional class="mt-3"><textarea v-model="draft.typed.comment" class="input" maxlength="2000" :disabled="!form.canEdit" /></FormField>
+      <SheetClashes v-if="form.canEdit" class="mt-3" :draft="draft" :criteria="form.criteria" @settle="(field, takeTheirs) => settle(draft!, field, takeTheirs)" />
       <div v-if="form.canEdit" class="mt-4 flex flex-wrap justify-end gap-2">
-        <BaseButton icon="save" variant="light" :pending="save.pending" @click="save.execute()">{{ t('Lưu nháp') }}</BaseButton>
-        <BaseButton icon="send" type="submit">{{ t('Nộp phiếu') }}</BaseButton>
+        <BaseButton icon="save" variant="light" :disabled="hasClash" :pending="save.pending" @click="save.execute()">{{ t('Lưu nháp') }}</BaseButton>
+        <BaseButton icon="send" type="submit" :disabled="hasClash">{{ t('Nộp phiếu') }}</BaseButton>
       </div>
       <p v-else-if="form.submittedAt" class="mt-3 text-sm text-muted">
         {{ t('Đã nộp lúc {time}. Cần sửa, hãy đề nghị cán bộ quản lý mở lại phiếu.', { time: formatDateTime(form.submittedAt) }) }}

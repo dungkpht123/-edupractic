@@ -10,7 +10,7 @@ skinparam class {
   BorderColor #16834F
   HeaderBackgroundColor #E8F4EC
 }
-title ERD 2: lịch, minh chứng, đánh giá, thông báo, nhật ký
+title ERD 2: lịch, hồ sơ, bài tập, nhật ký, trao đổi và đánh giá
 
 entity "internship_plans\n(xem ERD 1)" as internship_plans #FFF0E4 {
   * id : uuid <<PK>>
@@ -42,6 +42,47 @@ entity attendances {
   * status : attendance_status
   * recorded_by_id : uuid <<FK>>
 }
+entity check_ins {
+  * activity_id : uuid <<PK,FK>>
+  * enrollment_id : uuid <<PK,FK>>
+  --
+  * checked_in_at : timestamptz
+}
+entity homework {
+  * id : uuid <<PK>>
+  --
+  * activity_id : uuid <<FK>>
+  * created_by_id : uuid <<FK>>
+  * given_by : supervisor_kind
+  * due_at : timestamptz
+}
+entity homework_submissions {
+  * id : uuid <<PK>>
+  --
+  * homework_id : uuid <<FK>>
+  * enrollment_id : uuid <<FK>>
+  * attempt_no : int
+  * status : submission_status
+  reviewed_by_id : uuid <<FK>>
+}
+entity homework_files {
+  * id : uuid <<PK>>
+  --
+  * submission_id : uuid <<FK>>
+  * storage_key : varchar <<UK>>
+}
+entity journal_entries {
+  * id : uuid <<PK>>
+  --
+  * enrollment_id : uuid <<FK>>
+  * week_start : date
+  * content : text
+  * content_text : text
+  * status : journal_status
+  reviewed_by_id : uuid <<FK>>
+  checked_by_id : uuid <<FK>>
+  * (enrollment_id, week_start) <<UK>>
+}
 entity evidence_requirements {
   * id : uuid <<PK>>
   --
@@ -49,6 +90,13 @@ entity evidence_requirements {
   * due_at : timestamptz
   * is_mandatory : boolean
   * reviewer_kind : supervisor_kind
+}
+entity submission_closures {
+  * group_id : uuid <<PK,FK>>
+  * requirement_id : uuid <<PK,FK>>
+  --
+  * closed_by_id : uuid <<FK>>
+  * closed_at : timestamptz
 }
 entity submissions {
   * id : uuid <<PK>>
@@ -66,6 +114,15 @@ entity submission_files {
   * storage_key : varchar <<UK>>
   * sha256 : char(64)
 }
+entity documents {
+  * id : uuid <<PK>>
+  --
+  * plan_id : uuid <<FK>>
+  group_id : uuid <<FK>>
+  requirement_id : uuid <<FK>>
+  * category : document_category
+  * uploaded_by_id : uuid <<FK>>
+}
 entity feedbacks {
   * id : uuid <<PK>>
   --
@@ -74,88 +131,62 @@ entity feedbacks {
   * author_id : uuid <<FK>>
   * status : feedback_status
 }
-entity evaluation_criteria {
+entity messages {
   * id : uuid <<PK>>
   --
-  * (plan_id, evaluator_kind, name) <<UK>>
-  * max_score : numeric(5,2)
+  enrollment_id : uuid <<FK>>
+  group_id : uuid <<FK>>
+  * author_id : uuid <<FK>>
+  * content : text
 }
-entity grade_levels {
-  * id : uuid <<PK>>
-  --
-  * (plan_id, label) <<UK>>
-  * (plan_id, min_score) <<UK>>
-  * is_passing : boolean
-}
-entity evaluations {
-  * id : uuid <<PK>>
-  --
-  * (enrollment_id, plan_id) <<FK>>
-  * (enrollment_id, evaluator_kind) <<UK>>
-  * evaluator_id : uuid <<FK>>
-  * status : evaluation_status
-  total_score : numeric(4,2)
-}
-entity evaluation_scores {
-  * evaluation_id : uuid <<PK,FK>>
-  * criterion_id : uuid <<PK,FK>>
-  --
-  * plan_id, evaluator_kind <<FK>>
-  * score : numeric(5,2)
-}
-entity enrollment_results {
-  * enrollment_id : uuid <<PK,FK>>
-  --
-  * (grade_level_id, plan_id) <<FK>>
-  * final_score : numeric(4,2)
-  * status : result_status
-  hold_reason : text
-}
-entity notifications {
-  * id : uuid <<PK>>
-  --
-  * seq : int <<UK>>
-  sender_id : uuid <<FK>>
-  target_role : role
-  target_plan_id : uuid <<FK>>
-  target_group_id : uuid <<FK>>
-  * status : notification_status
-}
-entity notification_recipients {
-  * notification_id : uuid <<PK,FK>>
+entity message_reads {
   * user_id : uuid <<PK,FK>>
+  * thread_id : uuid <<PK>>
   --
-  read_at : timestamptz
+  * read_at : timestamptz
 }
-entity audit_logs {
-  * id : bigint <<PK>>
+entity plan_directives {
+  * id : uuid <<PK>>
   --
-  actor_id : uuid <<FK>>
-  actor_role : role
-  * action : varchar
-  * entity_type, entity_id : varchar
-  before, after : jsonb
+  * plan_id : uuid <<FK>>
+  * author_id : uuid <<FK>>
+  answered_by_id : uuid <<FK>>
+  * content : text
+  answer : text
 }
-
 internship_groups ||--o{ activities
 activities ||--o{ attendances
 enrollments ||--o{ attendances
+activities ||--o{ check_ins
+enrollments ||--o{ check_ins
+activities ||--o{ homework
+users ||--o{ homework
+homework ||--o{ homework_submissions
+enrollments ||--o{ homework_submissions
+users |o--o{ homework_submissions : reviews
+homework_submissions ||--o{ homework_files
+enrollments ||--o{ journal_entries
+users |o--o{ journal_entries : reviews
+users |o--o{ journal_entries : checks
 internship_plans ||--o{ evidence_requirements
 evidence_requirements ||--o{ submissions
 enrollments ||--o{ submissions
 submissions ||--o{ submission_files
+internship_groups ||--o{ submission_closures
+evidence_requirements ||--o{ submission_closures
+users ||--o{ submission_closures
+internship_plans ||--o{ documents
+internship_groups |o--o{ documents
+evidence_requirements |o--o{ documents
+users ||--o{ documents
 enrollments ||--o{ feedbacks
 activities |o--o{ feedbacks
-internship_plans ||--o{ evaluation_criteria
-internship_plans ||--o{ grade_levels
-enrollments ||--o{ evaluations
-evaluations ||--o{ evaluation_scores
-evaluation_criteria ||--o{ evaluation_scores
-enrollments ||--o| enrollment_results
-grade_levels ||--o{ enrollment_results
-notifications ||--o{ notification_recipients
-internship_plans |o--o{ notifications
-internship_groups |o--o{ notifications
-users ||--o{ notification_recipients
-users |o--o{ audit_logs
+users ||--o{ feedbacks
+enrollments |o--o{ messages
+internship_groups |o--o{ messages
+users ||--o{ messages
+users ||--o{ message_reads
+internship_plans ||--o{ plan_directives
+users ||--o{ plan_directives : authors
+users |o--o{ plan_directives : answers
 @enduml

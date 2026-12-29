@@ -1,4 +1,4 @@
-import { locale } from './i18n';
+import { locale, t } from './i18n';
 
 // English uses en-GB, so dates stay day first in both languages.
 const timeZone = 'Asia/Ho_Chi_Minh';
@@ -23,6 +23,20 @@ export const formatScore = (value: number | null | undefined) =>
 export const formatPercent = (done: number, total: number) => (total === 0 ? '—' : `${Math.round((done / total) * 100)}%`);
 export const formatSize = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${formatNumber(Math.round((bytes / 1024 / 1024) * 10) / 10)} MB`;
+
+const DAY = 86_400_000;
+const shiftDay = (day: string, by: number) => new Date(Date.parse(day) + by * DAY).toISOString().slice(0, 10);
+const mondayOf = (day: string) => shiftDay(day, -((new Date(day).getUTCDay() + 6) % 7));
+export const sundayOf = (monday: string) => shiftDay(monday, 6);
+/** Tuần 2 (21/12/2026 – 27/12/2026) */
+export const formatWeek = ({ week, weekStart }: { week: number; weekStart: string }) =>
+  `${t('Tuần {week}', { week })} (${formatDateRange(weekStart, sundayOf(weekStart))})`;
+/** Calendar weeks from one day to another, newest first. Week 1 holds the first day. */
+export function weeksBetween(from: string, to: string) {
+  const weeks: { week: number; weekStart: string }[] = [];
+  for (let weekStart = mondayOf(from); weekStart <= to; weekStart = shiftDay(weekStart, 7)) weeks.unshift({ week: weeks.length + 1, weekStart });
+  return weeks;
+}
 
 /** <input type="datetime-local"> has no zone, so it is always read as Vietnam time. */
 export const toDateTimeInput = (iso: string) => inputFormat.format(new Date(iso)).replace(' ', 'T');

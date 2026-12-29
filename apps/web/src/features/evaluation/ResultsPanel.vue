@@ -76,10 +76,14 @@ const reopenForm = (row: ResultRow, formId: string, kind: SupervisorKind) =>
     <template #finalScore="{ row }"><b>{{ formatScore(row.finalScore) }}</b></template>
     <template #letter="{ row }"><LetterGrade v-if="row.letter" :letter="row.letter" /><template v-else>—</template></template>
     <template #point="{ row }">{{ formatScore(row.point) }}</template>
-    <template #status="{ row }"><StatusPill kind="result" :value="row.status" /><span v-if="row.holdReason" class="mt-1 block max-w-52 text-muted">{{ row.holdReason }}</span></template>
+    <template #status="{ row }"><StatusPill kind="result" :value="row.status" /><span v-if="row.holdReason" class="mt-1 block max-w-52 text-muted">{{ row.holdReason }}</span>
+      <span v-if="row.finalScore !== null && row.status !== 'PUBLISHED' && row.evidence !== 'COMPLETE'" class="mt-1 block max-w-52 text-accent-ink">
+        {{ row.evidence === 'WAITING' ? t('Chưa công bố được: minh chứng bắt buộc đang chờ duyệt') : t('Thiếu minh chứng bắt buộc') }}
+      </span>
+    </template>
     <template #actions="{ row }">
       <RowActions :actions="[
-        row.status === 'PUBLISHED' ? { label: t('Thu hồi'), icon: 'sendBack', run: () => recall(row), isDanger: true } : row.status !== 'NONE' && { label: t('Công bố'), icon: 'publish', run: () => publish([row]), isNext: true },
+        row.status === 'PUBLISHED' ? { label: t('Thu hồi'), icon: 'sendBack', run: () => recall(row), isDanger: true } : row.status !== 'NONE' && row.evidence !== 'WAITING' && { label: t('Công bố'), icon: 'publish', run: () => publish([row]), isNext: true },
       ]" />
     </template>
   </DataTable>

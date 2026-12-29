@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Dashboard, DashboardEvent, DashboardTask } from '@edupractic/contract';
 import { acts, context, currentUser } from '../../common/context.ts';
-import { formatPercent, formatScore, today } from '../../common/format.ts';
+import { formatPercent, formatScore, mondayOf, today } from '../../common/format.ts';
 import { render, t } from '../../common/i18n.ts';
 import { readFigures } from '../../db/figures.ts';
 import { PrismaService } from '../../db/prisma.service.ts';
@@ -181,7 +181,7 @@ export class DashboardService {
         include: { submissions: { where: { enrollmentId: mine.id }, orderBy: { attemptNo: 'desc' }, select: { status: true, reviewComment: true } }, closures: { where: { groupId: mine.groupId ?? { in: [] } } } },
       }) : [],
       this.db.journalEntry.count({ where: { enrollmentId, status: 'NEEDS_REVISION' } }),
-      this.db.journalEntry.count({ where: { enrollmentId, day: today() } }),
+      this.db.journalEntry.count({ where: { enrollmentId, weekStart: mondayOf(today()) } }),
     ]);
     const isWriting = plan?.status === 'PUBLISHED' && mine?.status === 'CONFIRMED' && !!mine.groupId;
     const journal: DashboardTask[] = [
@@ -190,7 +190,7 @@ export class DashboardService {
         at: null, badge: 'NEEDS_REVISION', badgeKind: 'evidence' as const, page: 'journal', query: { status: 'NEEDS_REVISION' },
       }] : []),
       ...(isWriting && !written && today() >= plan.startDate && today() <= plan.endDate ? [{
-        title: t('Nhật ký hôm nay'), detail: t('Bạn chưa ghi nhật ký cho hôm nay.'), detailKind: '' as const, at: null, badge: null, badgeKind: null, page: 'journal', query: {},
+        title: t('Nhật ký tuần này'), detail: t('Bạn chưa ghi nhật ký cho tuần này.'), detailKind: '' as const, at: null, badge: null, badgeKind: null, page: 'journal', query: {},
       }] : []),
     ];
     const upcoming = activities.filter((a) => activityDisplay(a) !== 'OVERDUE');

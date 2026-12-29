@@ -1,21 +1,24 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { api } from '@/api/client';
-import type { JournalRow } from '@/api/types';
+import type { JournalDetail, JournalRow } from '@/api/types';
 import BaseButton from '@/components/BaseButton.vue';
 import BaseModal from '@/components/BaseModal.vue';
 import DetailList from '@/components/DetailList.vue';
 import FormError from '@/components/FormError.vue';
 import FormField from '@/components/FormField.vue';
+import LoadState from '@/components/LoadState.vue';
 import StatusPill from '@/components/StatusPill.vue';
 import { useAction } from '@/composables/useAction';
-import { formatDate, formatDateTime } from '@/lib/format';
+import { useApiQuery } from '@/composables/useApiQuery';
+import { formatDateTime, formatWeek } from '@/lib/format';
 import { t, type Label } from '@/lib/i18n';
 
 /** One entry: to read, and to confirm (mentor), check (lecturer) or send back (both). */
 const props = defineProps<{ entry: JournalRow }>();
 const emit = defineEmits<{ close: [] }>();
 
+const { data: detail, error } = useApiQuery<JournalDetail>(() => `/journal/${props.entry.id}`);
 const comment = ref('');
 const step = (path: string, body: () => object, success: Label) =>
   useAction(() => api.post(`/journal/${props.entry.id}/${path}`, body()), { inline: true, success, done: () => emit('close') });
@@ -31,13 +34,17 @@ const reviews = computed(() => [
 </script>
 
 <template>
-  <BaseModal :title="t('Nhật ký ngày {day}', { day: formatDate(entry.day) })" wide :keep-open="canAct" @close="emit('close')">
+  <BaseModal :title="`${t('Nhật ký kiến tập')} · ${formatWeek(entry)}`" wide :keep-open="canAct" @close="emit('close')">
     <p class="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted">
       <b class="text-ink">{{ entry.studentCode }} – {{ entry.fullName }}</b><span>{{ entry.groupName }}</span><StatusPill kind="journal" :value="entry.status" />
     </p>
+    <p class="mb-1 text-xs font-[750] text-muted">{{ t('Nội dung công việc') }}</p>
+    <LoadState v-if="!detail" :error="error" />
+    <!-- The API cleans this text before it is stored, see modules/journal/content.ts. -->
+    <div v-else class="rich-text mb-4" v-html="detail.content" />
     <DetailList
       :items="[
-        { label: 'Nội dung công việc', value: entry.content, full: true }, { label: 'Bài học, vướng mắc', value: entry.reflection, full: true },
+        { label: 'Bài học, vướng mắc', value: entry.reflection, full: true },
         { label: 'Đã nộp', value: entry.submittedAt ? formatDateTime(entry.submittedAt) : null },
       ]"
     />

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { EvaluationBoard, EvaluationForm, EvaluationRow, ScoreSide, ScoreState } from '@edupractic/contract';
 import { statusCell } from '../../common/cells.ts';
 import { currentUser } from '../../common/context.ts';
-import { found, rule, stateChanged } from '../../common/errors.ts';
+import { fail, found, rule, stateChanged } from '../../common/errors.ts';
 import { formatNumber } from '../../common/format.ts';
 import { stored, t } from '../../common/i18n.ts';
 import { countBy, page, pickRows } from '../../common/list.ts';
@@ -20,6 +20,7 @@ import { settle } from './results.service.ts';
 
 const weightOf = (plan: { lecturerWeight: number | null; mentorWeight: number | null }, kind: SupervisorKind) =>
   (kind === 'LECTURER' ? plan.lecturerWeight : plan.mentorWeight) ?? 0;
+const versionOf = (form: { updatedAt: Date } | null | undefined) => form?.updatedAt.toISOString() ?? null;
 const scoreOrNull = (value: unknown) => (value === null || value === undefined ? null : Number(value));
 
 /** The school's side as the lecturer may see it: scored independently, so it opens once the lecturer's own form is in. */
@@ -58,7 +59,7 @@ export class EvaluationService {
       const state: ScoreState = !isLecturer || isOwnFormOpen ? status : !result ? 'WAITING' : result.status === 'AGGREGATED' ? 'READY' : result.status;
       const confirmed = e.submissions.filter((row) => row.status === 'CONFIRMED').length;
       return {
-        ...identityRow(e), status, state, totalScore: scoreOrNull(own?.totalScore), comment: own?.comment ?? null,
+        ...identityRow(e), status, state, totalScore: scoreOrNull(own?.totalScore), comment: own?.comment ?? null, version: versionOf(own),
         scores: Object.fromEntries(criteria.map(({ id }) => [id, scoreOrNull(own?.scores.find((s) => s.criterionId === id)?.score)])),
         canEdit: isOwnFormOpen && e.status === 'CONFIRMED' && plan.status === 'PUBLISHED',
         overall: isLecturer
@@ -111,11 +112,11 @@ export class EvaluationService {
     const mentor = enrollment.evaluations.find((row) => row.evaluatorKind === 'MENTOR');
     const criteria = await this.db.evaluationCriterion.findMany({ where: { planId, evaluatorKind }, orderBy: { sortOrder: 'asc' } });
     return {
-      ...identityRow(enrollment), evaluatorKind, status: form?.status ?? 'NOT_STARTED',
+      ...identityRow(enrollment), planId, evaluatorKind, status: form?.status ?? 'NOT_STARTED',
       criteria: criteria.map(({ id, name, maxScore }) => ({
         id, evaluatorKind, name, maxScore: Number(maxScore), score: scoreOrNull(form?.scores.find((s) => s.criterionId === id)?.score),
       })),
-      totalScore: scoreOrNull(form?.totalScore), comment: form?.comment ?? null, submittedAt: form?.submittedAt?.toISOString() ?? null,
+      totalScore: scoreOrNull(form?.totalScore), comment: form?.comment ?? null, version: versionOf(form), submittedAt: form?.submittedAt?.toISOString() ?? null,
       canEdit: form?.status !== 'SUBMITTED' && status === 'CONFIRMED' && plan.status === 'PUBLISHED' && weightOf(plan, evaluatorKind) > 0,
       missingEvidence: await missingEvidence(this.db, planId, enrollmentId),
       mentor: evaluatorKind === 'LECTURER' && weightOf(plan, 'MENTOR') > 0 ? mentorSide(mentor, weightOf(plan, 'LECTURER') > 0 && form?.status !== 'SUBMITTED') : null,
@@ -123,7 +124,7 @@ export class EvaluationService {
   }
 
   save(enrollmentId: string, dto: ScoresDto) {
-    return this.db.write(async (tx) => void (await this.saveDraft(tx, enrollmentId, dto)));
+    return this.db.write(async (tx) => ({ version: (await this.saveDraft(tx, enrollmentId, dto)).version }));
   }
 
   submit(enrollmentId: string, dto: ScoresDto) {
@@ -147,6 +148,8 @@ export class EvaluationService {
     if (weightOf(plan, evaluatorKind) === 0) rule(t('Kế hoạch này không dùng điểm của phía bạn.'));
     const form = await tx.evaluation.findUnique({ where: { enrollmentId_evaluatorKind: { enrollmentId, evaluatorKind } } });
     if (form?.status === 'SUBMITTED') stateChanged();
+    // A save replaces every score, so a screen that has not seen the latest ones may not save.
+    if (dto.version !== undefined && dto.version !== versionOf(form)) fail(409, 'STATE_CHANGED', t('Phiếu này vừa được lưu ở nơi khác. Hãy kiểm tra lại điểm rồi lưu lần nữa.'));
 
     const criteria = await tx.evaluationCriterion.findMany({ where: { planId, evaluatorKind }, orderBy: { sortOrder: 'asc' } });
     const scores = new Map<string, number>();
@@ -159,12 +162,13 @@ export class EvaluationService {
       scores.set(id, score);
     }
     const fields = { comment: dto.comment, evaluatorId: currentUser().id };
-    const { id: formId } = await tx.evaluation.upsert({
+    const saved = await tx.evaluation.upsert({
       where: { enrollmentId_evaluatorKind: { enrollmentId, evaluatorKind } }, create: { planId, enrollmentId, evaluatorKind, ...fields }, update: fields,
     });
+    const formId = saved.id;
     await tx.evaluationScore.deleteMany({ where: { evaluationId: formId } });
     await tx.evaluationScore.createMany({ data: [...scores].map(([criterionId, score]) => ({ evaluationId: formId, criterionId, planId, evaluatorKind, score })) });
-    return { formId, plan, planId, name: student.user.fullName, criteria, scores };
+    return { formId, version: versionOf(saved), plan, planId, name: student.user.fullName, criteria, scores };
   }
 
   /** BR-21. The office only, so whoever publishes cannot quietly change a score. The scores stay, so the evaluator only changes what was wrong. */

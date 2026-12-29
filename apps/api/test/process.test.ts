@@ -170,22 +170,28 @@ test('a student checks in once, near the time, and the supervisor still decides'
 test('the journal goes from the student to the mentor, and the lecturer checks it', async () => {
   const url = `/enrollments/${enrollmentOf.get(first)}/journal`;
   const list = `/plans/${planId}/journal`;
-  const entry = (day: string, content = 'Dự giờ tiết 2 lớp 10A1') => ({ day, content, reflection: 'Cần chuẩn bị kỹ hơn' });
-  await first.refused(422, 'POST', url, entry(dayFromNow(2)));
+  const entry = (weekStart: string, content = 'Dự giờ tiết 2 lớp 10A1') => ({ weekStart, content, reflection: 'Cần chuẩn bị kỹ hơn' });
+  await first.refused(422, 'POST', url, entry(dayFromNow(7)));
   await first.refused(422, 'POST', url, entry(dayFromNow(-40)));
   await first.refused(400, 'POST', url, entry('hôm qua'));
-  await second.refused(404, 'POST', url, entry(dayFromNow(-1)));
-  const { id } = await first.post(url, entry(dayFromNow(-1)));
-  await first.refused(409, 'POST', url, entry(dayFromNow(-1)), 'DUPLICATE');
-  const { id: other } = await first.post(url, entry(dayFromNow(-2), 'Chủ nhiệm lớp'));
-  await first.refused(409, 'PATCH', `/journal/${other}`, entry(dayFromNow(-1)), 'DUPLICATE');
+  await second.refused(404, 'POST', url, entry(dayFromNow(0)));
+  const { id } = await first.post(url, entry(dayFromNow(0)));
+  await first.refused(409, 'POST', url, entry(dayFromNow(0)), 'DUPLICATE');
+  const { id: other } = await first.post(url, entry(dayFromNow(-7), 'Chủ nhiệm lớp'));
+  await first.refused(409, 'PATCH', `/journal/${other}`, entry(dayFromNow(0)), 'DUPLICATE');
+
+  // Any day stands for its whole week, counted from the week in which the placement starts.
+  const weeks = (await first.get(list)).data;
+  const monday = new Date(weeks[0].weekStart);
+  assert.deepEqual([weeks[0].week - weeks[1].week, monday.getUTCDay(), weeks.map((row: any) => row.id)], [1, 1, [id, other]]);
+  await first.refused(409, 'POST', url, entry(new Date(monday.getTime() + 6 * 86_400_000).toISOString().slice(0, 10)), 'DUPLICATE');
 
   // A draft belongs to the student alone.
   for (const person of [lecturer, mentor, manager]) assert.equal((await person.get(list)).meta.total, 0);
   await mentor.refused(404, 'POST', `/journal/${id}/confirm`, {});
   assert.equal((await first.get(list)).data[0].canEdit, true);
   await first.post(`/journal/${id}/submit`);
-  await first.refused(422, 'PATCH', `/journal/${id}`, entry(dayFromNow(-1), 'Sửa lén'));
+  await first.refused(422, 'PATCH', `/journal/${id}`, entry(dayFromNow(0), 'Sửa lén'));
   await first.refused(422, 'DELETE', `/journal/${id}`);
   assert.equal((await inbox(mentor))[0].title, 'Nhật ký chờ xác nhận');
 
@@ -199,7 +205,7 @@ test('the journal goes from the student to the mentor, and the lecturer checks i
   await mentor.post(`/journal/${id}/request-revision`, { reason: 'Ghi rõ tên giáo viên dạy' });
   assert.equal((await inbox(first))[0].title, 'Nhật ký cần sửa');
   assert.ok((await first.get(`/dashboard?planId=${planId}`)).tasks.some((task: any) => task.page === 'journal' && task.badge === 'NEEDS_REVISION'));
-  await first.patch(`/journal/${id}`, entry(dayFromNow(-1), 'Dự giờ cô Lan, lớp 10A1'));
+  await first.patch(`/journal/${id}`, entry(dayFromNow(0), 'Dự giờ cô Lan, lớp 10A1'));
   await first.post(`/journal/${id}/submit`);
   // What is handed in again has to be checked again.
   let [row] = (await lecturer.get(`${list}?mine=1`)).data;
@@ -214,13 +220,48 @@ test('the journal goes from the student to the mentor, and the lecturer checks i
   await first.delete(`/journal/${other}`);
   // The file holds words and Vietnamese dates, not status codes or UTC times.
   const journal = await cellsOf(await leader.get(`${list}/export?format=xlsx`));
-  for (const text of ['Đã xác nhận', row.day.split('-').reverse().join('/')]) assert.ok(journal.includes(text), text);
+  for (const text of ['Đã xác nhận', row.weekStart.split('-').reverse().join('/')]) assert.ok(journal.some((cell) => cell.includes(text)), text);
   for (const url of [list, `/plans/${planId}/activities`, `/plans/${planId}/enrollments`, `/plans/${planId}/results`, `/plans/${planId}/submissions`, '/plans', '/users', '/audit-logs', '/lecturers']) {
     const codes = (await cellsOf(await manager.get(`${url}/export?format=xlsx`))).filter((text) => /^[A-Z]+(_[A-Z]+)+$|^(DRAFT|SUBMITTED|CONFIRMED|ONGOING|UPCOMING|OVERDUE|COMPLETED|ACTIVE|PENDING|NONE|MANAGER|STUDENT)$|^\d{4}-\d\d-\d\d/.test(text));
     assert.deepEqual(codes, [], url);
   }
   const { progress } = await manager.get(`/plans/${planId}/reports/summary`);
   assert.deepEqual(progress.find((m: any) => m.key === 'journals'), { key: 'journals', label: 'Nhật ký đã được xác nhận', done: 1, total: 1 });
+});
+
+test('a journal text keeps lists and small pictures, and nothing that could run', async () => {
+  const url = `/enrollments/${enrollmentOf.get(first)}/journal`;
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const img = `<img src="data:image/png;base64,${png}" alt="Lớp học">`;
+  const save = (content: string) => ({ weekStart: dayFromNow(-7), content });
+  for (const empty of ['', '<p></p>', '<p>&nbsp;</p>', img, '<script>alert(1)</script>']) await first.refused(422, 'POST', url, save(empty));
+  await first.refused(422, 'POST', url, save(`<p>x</p>${img.repeat(6)}`));
+  await first.refused(422, 'POST', url, save(`<p>${'a'.repeat(5001)}</p>`));
+  const large = Buffer.concat([Buffer.from(png, 'base64'), Buffer.alloc(201 * 1024)]).toString('base64');
+  await first.refused(422, 'POST', url, save(`<p>x</p><img src="data:image/png;base64,${large}">`));
+
+  const bad = '<script>alert(1)</script><img src="https://x.vn/a.png"><img src="data:image/svg+xml;base64,PHN2Zz4="><img src="data:image/png;base64,PHN2Zz4="><a href="javascript:alert(1)">bấm</a>';
+  const { id } = await first.post(url, save(`<h3 onclick="x()" style="color:red">Việc A &lt; B</h3><ul><li><p>Dự giờ</p></li><li><p>Chấm bài</p></li></ul>${img}${bad}`));
+  const { content, contentText } = await first.get(`/journal/${id}`);
+  assert.match(content, /^<h3>Việc A &lt; B<\/h3><ul><li><p>Dự giờ<\/p><\/li><li><p>Chấm bài<\/p><\/li><\/ul><img src="data:image\/webp;base64,UklGR/);
+  assert.equal(content.split('<img').length, 2);
+  assert.doesNotMatch(content, /script|javascript|onclick|style|svg|x\.vn/);
+  assert.equal(contentText, 'Việc A < B\n• Dự giờ\n• Chấm bài\nbấm\n[1 ảnh]');
+  const [row] = (await first.get(`/plans/${planId}/journal`)).data.filter((one: any) => one.id === id);
+  assert.deepEqual([row.contentText, 'content' in row], [contentText, false]);
+
+  // Five pictures of a normal size fit in one request.
+  const photo = Buffer.concat([Buffer.from(png, 'base64'), Buffer.alloc(150 * 1024)]).toString('base64');
+  await first.patch(`/journal/${id}`, save(`<p>Đủ ảnh</p>${`<img src="data:image/png;base64,${photo}">`.repeat(5)}`));
+  const stored = (await first.get(`/journal/${id}`)).content as string;
+  assert.deepEqual([stored.split('data:image/webp;').length, stored.includes('image/png')], [6, false]);
+  // What was read is saved again without loss.
+  await first.patch(`/journal/${id}`, save(stored));
+  assert.equal((await first.get(`/journal/${id}`)).content, stored);
+  await first.refused(422, 'PATCH', `/journal/${id}`, save(`<p>x</p><img src="data:image/png;base64,${Buffer.from(png, 'base64').subarray(0, 20).toString('base64')}">`));
+  // A draft is the student's alone.
+  for (const person of [mentor, lecturer, second]) await person.refused(404, 'GET', `/journal/${id}`);
+  await first.delete(`/journal/${id}`);
 });
 
 test('a student asks, the supervisors answer, and nobody else listens in', async () => {
@@ -428,7 +469,7 @@ test('the office reads the scores of a whole cohort, with letter grades', async 
 test('a closed plan keeps its journal, files and messages, but nothing can be added', async () => {
   await manager.post(`/enrollments/${enrollmentOf.get(third)}/withdraw`, { reason: 'Chuyển trường' });
   await manager.post(`/plans/${planId}/close`);
-  await first.refused(422, 'POST', `/enrollments/${enrollmentOf.get(first)}/journal`, { day: dayFromNow(-3), content: 'Muộn' }, 'PLAN_LOCKED');
+  await first.refused(422, 'POST', `/enrollments/${enrollmentOf.get(first)}/journal`, { weekStart: dayFromNow(-3), content: 'Muộn' }, 'PLAN_LOCKED');
   await first.refused(422, 'POST', `/threads/${enrollmentOf.get(first)}/messages`, { content: 'Muộn' }, 'PLAN_LOCKED');
   await lecturer.refused(422, 'POST', `/plans/${planId}/documents`, form({ category: 'GUIDE', title: 'Muộn', groupId }, pdf('a.pdf')), 'PLAN_LOCKED');
   assert.equal((await first.get(`/threads/${enrollmentOf.get(first)}`)).canWrite, false);

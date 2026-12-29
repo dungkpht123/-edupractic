@@ -12,6 +12,7 @@ export class JournalController {
   @Access(...EVERYONE) @Get('plans/:id/journal/export') exportList(@Id() id: string, @Query() query: JournalExportQuery) { return this.journal.exportList(id, query); }
 
   @Access('STUDENT') @Post('enrollments/:id/journal') create(@Id() id: string, @Body() dto: JournalDto) { return this.journal.create(id, dto); }
+  @Access(...EVERYONE) @Get('journal/:id') read(@Id() id: string) { return this.journal.read(id); }
   @Access('STUDENT') @Patch('journal/:id') update(@Id() id: string, @Body() dto: JournalDto) { return this.journal.update(id, dto); }
   @Access('STUDENT') @Delete('journal/:id') remove(@Id() id: string) { return this.journal.remove(id); }
   @Access('STUDENT') @Post('journal/:id/submit') submit(@Id() id: string) { return this.journal.submit(id); }

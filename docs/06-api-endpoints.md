@@ -54,7 +54,7 @@ Danh sách hoạt động, nhật ký, minh chứng, nhận xét, ghi danh, phi�
 | GET | `/users` | QT, QL, LĐ | Lọc theo vai trò, trạng thái |
 | GET | `/users/export` | QT, QL, LĐ | XLSX hoặc PDF cùng bộ lọc |
 | POST | `/users` | QT, QL | Tạo tài khoản quản trị, quản lý, lãnh đạo |
-| PATCH | `/users/:id` | QT, QL | Họ tên, email, điện thoại |
+| PATCH | `/users/:id` | QT, QL | Họ tên, email, điện thoại. Gửi kèm `roles` thì vai trò được đổi trong cùng giao dịch, sai một phần thì không lưu gì |
 | PUT | `/users/:id/roles` | QT, QL | Thay toàn bộ danh sách vai trò |
 | POST | `/users/:id/activate` | QT, QL | Cấp mật khẩu tạm, chỉ hiện một lần |
 | POST | `/users/:id/reset-password` | QT, QL | Như trên, thu hồi mọi phiên |
@@ -179,7 +179,7 @@ QL không thao tác được với tài khoản quản trị viên và không c�
 | POST | `/activities/:id/cancel` | QL, GV, CS | Bắt buộc lý do |
 | GET | `/activities/:id/attendances` | QL, LĐ, GV, CS | |
 | GET | `/activities/:id/attendances/export` | QL, LĐ, GV, CS | |
-| PUT | `/activities/:id/attendances` | GV, CS | Ghi cả danh sách nhóm |
+| PUT | `/activities/:id/attendances` | GV, CS | Chỉ gửi các dòng đã đổi, kèm `seenAt` (`recordedAt` đã đọc). Người khác vừa ghi dòng đó thì trả 409 |
 | POST | `/activities/:id/check-in` | SV | Tự xác nhận có mặt, BR-27 |
 
 Bài tập sau buổi có 12 endpoint, xem [mục 13.7](13-bai-tap-sau-buoi.md).
@@ -219,7 +219,7 @@ Bài tập sau buổi có 12 endpoint, xem [mục 13.7](13-bai-tap-sau-buoi.md).
 | GET | `/plans/:id/evaluations` | GV, CS | Bảng điểm của nhóm, kèm tiêu chí và điểm từng tiêu chí. GV có thêm `overall`: điểm cơ sở, tổng kết, xếp loại. CS nhận `overall` bằng `null` |
 | GET | `/plans/:id/evaluations/export` | GV, CS | Cùng phạm vi bảng điểm |
 | GET | `/enrollments/:id/evaluation` | GV, CS | Phiếu của phía mình, kèm tiêu chí. GV thấy điểm cơ sở sau khi nộp phiếu |
-| PUT | `/enrollments/:id/evaluation` | GV, CS | Lưu nháp, phía chấm lấy theo vai trò đang dùng |
+| PUT | `/enrollments/:id/evaluation` | GV, CS | Lưu nháp, phía chấm lấy theo vai trò đang dùng. Gửi kèm `version` đã đọc, phiếu đã đổi thì trả 409. Trả về `version` mới |
 | POST | `/enrollments/:id/evaluation/submit` | GV, CS | Phải chấm đủ tiêu chí. Đủ phiếu hai phía thì tính luôn kết quả |
 | POST | `/evaluations/:id/reopen` | QL | Bắt buộc lý do. Kết quả đã công bố phải thu hồi trước, kết quả chưa công bố bị bỏ để tính lại |
 | GET | `/plans/:id/results` | QL, LĐ | |
@@ -267,7 +267,8 @@ GV, CS nhận số liệu của các nhóm mình phụ trách, phân bố xếp 
 |---|---|---|---|
 | GET | `/plans/:id/journal` | QL, LĐ, GV, CS, SV | Bản nháp chỉ sinh viên thấy |
 | GET | `/plans/:id/journal/export` | QL, LĐ, GV, CS, SV | Cùng phạm vi danh sách |
-| POST | `/enrollments/:id/journal` | SV | Mỗi ngày một bản, BR-28 |
+| POST | `/enrollments/:id/journal` | SV | `weekStart` là một ngày bất kỳ trong tuần, server đưa về thứ Hai. Mỗi tuần một bản, BR-28 |
+| GET | `/journal/:id` | QL, LĐ, GV, CS, SV | Một nhật ký kèm `content` (HTML, ảnh nằm trong nội dung). Danh sách chỉ có `contentText` |
 | PATCH | `/journal/:id` | SV | Bản nháp hoặc cần sửa |
 | DELETE | `/journal/:id` | SV | Bản nháp |
 | POST | `/journal/:id/submit` | SV | Báo cho giáo viên cơ sở |

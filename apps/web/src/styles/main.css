@@ -145,6 +145,21 @@
 }
 
 @layer components {
+  /* Text from the editor, while it is written and where it is read. */
+  .rich-text {
+    @apply min-w-0 text-md leading-relaxed text-ink;
+    overflow-wrap: anywhere;
+  }
+  .rich-text > * + * { margin-top: 0.6em; }
+  .rich-text h3 { font-size: 1.12em; font-weight: 700; line-height: 1.4; }
+  .rich-text :is(ul, ol) { padding-left: 1.5em; }
+  .rich-text ul { list-style: disc; }
+  .rich-text ol { list-style: decimal; }
+  .rich-text li + li { margin-top: 0.25em; }
+  .rich-text li::marker { color: var(--color-brand); font-weight: 600; }
+  .rich-text blockquote { padding: 2px 0 2px 14px; border-left: 3px solid var(--color-hover-line); color: var(--color-muted); }
+  .rich-text a { color: var(--color-brand-ink); text-decoration: underline; }
+  .rich-text img { display: block; max-width: 100%; max-height: 320px; border: 1px solid var(--color-line); border-radius: 12px; }
   /* Every table: headings on one level, a line between columns and a firmer one under the headings. */
   .table-lines {
     @apply w-full border-collapse;

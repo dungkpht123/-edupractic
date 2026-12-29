@@ -16,7 +16,7 @@ import { useCurrentPlan } from '@/composables/useCurrentPlan';
 import { useListQuery } from '@/composables/useListQuery';
 import { useMyEnrollment } from '@/composables/useMyEnrollment';
 import { useSelection } from '@/composables/useSelection';
-import { formatDate } from '@/lib/format';
+import { formatDateRange, formatWeek, sundayOf } from '@/lib/format';
 import { t } from '@/lib/i18n';
 import { optionsOf } from '@/lib/labels';
 import { done, missing, sumOf, total, waiting } from '@/lib/stats';
@@ -42,7 +42,7 @@ const stats = computed(() => {
 });
 
 const columns = computed<Column[]>(() => [
-  { key: 'day', label: 'Ngày', nowrap: true, sort: true },
+  { key: 'weekStart', label: 'Tuần', nowrap: true, sort: true },
   ...(isStudent.value ? [] : [{ key: 'studentCode', label: 'Mã SV', nowrap: true } as const, { key: 'fullName', label: 'Họ và tên' } as const]),
   { key: 'content', label: 'Nội dung công việc' }, { key: 'status', label: 'Trạng thái' }, { key: 'actions', label: 'Thao tác', align: 'center' },
 ]);
@@ -54,7 +54,7 @@ const writing = ref<JournalRow | null>();
 const opened = ref<JournalRow>();
 const remove = (row: JournalRow) =>
   ask({
-    title: t('Xóa nhật ký'), message: t('Xóa bản nháp nhật ký ngày {day}?', { day: formatDate(row.day) }), confirmLabel: t('Xóa'), danger: true,
+    title: t('Xóa nhật ký'), message: t('Xóa bản nháp nhật ký {week}?', { week: formatWeek(row) }), confirmLabel: t('Xóa'), danger: true,
     success: 'Đã xóa bản nháp.', run: () => api.delete(`/journal/${row.id}`),
   });
 </script>
@@ -70,10 +70,10 @@ const remove = (row: JournalRow) =>
     <template v-if="isStudent && isOpen && enrollmentId" #actions><BaseButton icon="add" @click="writing = null">{{ t('Viết nhật ký') }}</BaseButton></template>
   </ListToolbar>
   <DataTable panel :columns="columns" :data="data" :error="error" :row-key="(row) => row.id" :min-width="isStudent ? 650 : 860" empty="Chưa có nhật ký nào." selectable :is-selected="picked.has" @toggle="picked.toggle" @toggle-page="picked.togglePage" @page="list.setPage" @page-size="list.setPageSize" @sort="list.setSort" :sort="list.sort.value" :dir="list.dir.value">
-    <template #day="{ row }"><b>{{ formatDate(row.day) }}</b></template>
+    <template #weekStart="{ row }"><b>{{ t('Tuần {week}', { week: row.week }) }}</b><br /><span class="text-muted">{{ formatDateRange(row.weekStart, sundayOf(row.weekStart)) }}</span></template>
     <template #studentCode="{ row }"><RouterLink :to="{ name: 'students-detail', params: { id: row.enrollmentId } }" class="link">{{ row.studentCode }}</RouterLink></template>
     <template #fullName="{ row }"><b>{{ row.fullName }}</b><br /><span class="text-muted">{{ row.groupName }}</span></template>
-    <template #content="{ row }"><div class="line-clamp-3 max-w-[60ch] whitespace-pre-line">{{ row.content }}</div></template>
+    <template #content="{ row }"><div class="line-clamp-3 max-w-[60ch] whitespace-pre-line">{{ row.contentText }}</div></template>
     <template #status="{ row }">
       <StatusPill kind="journal" :value="row.status" />
       <span v-if="row.checkedAt" class="mt-1 block text-xs text-muted">{{ t('Giảng viên đã kiểm tra') }}</span>

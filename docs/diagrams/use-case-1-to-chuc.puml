@@ -28,6 +28,8 @@ rectangle "EduPractic" {
   usecase "Trả lại kèm lý do" as RETURN
   usecase "UC24 Hủy kế hoạch\nkèm lý do" as CANCEL
   usecase "UC21 Xem báo cáo,\nthống kê" as UC21
+  usecase "UC30 Gửi và phản hồi\ný kiến chỉ đạo" as UC30
+  usecase "UC32 Xem số liệu toàn trường,\nso sánh các đơn vị" as UC32
 }
 
 user <|-- admin
@@ -56,6 +58,10 @@ manager --> UC21
 leader --> UC08
 leader --> CANCEL
 leader --> UC21
+leader --> UC30
+leader --> UC32
+manager --> UC30
+manager --> UC32
 
 UC12 ..> QUOTA : <<include>>
 RETURN ..> UC08 : <<extend>>
