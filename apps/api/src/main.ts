@@ -13,7 +13,14 @@ if (onRender) {
   const index = fileURLToPath(new URL('../../web/dist/index.html', import.meta.url));
   await access(index);
   app.set('trust proxy', 1);
-  app.useStaticAssets(web, { index: false, redirect: false });
+  app.useStaticAssets(web, {
+    index: false,
+    redirect: false,
+    // Files in assets/ have a hash in their name, so a changed file is always a new file.
+    setHeaders: (res, file) => {
+      if (/[\\/]assets[\\/]/.test(file)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    },
+  });
   app.use((req: Request, res: Response, next: NextFunction) => {
     if (!['GET', 'HEAD'].includes(req.method) || /^\/(api|assets)(\/|$)/i.test(req.path) ||
         /\.[^/]+$/.test(req.path) || !req.accepts('html')) return next();
